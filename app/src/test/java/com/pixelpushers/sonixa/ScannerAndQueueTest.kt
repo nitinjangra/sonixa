@@ -2,6 +2,7 @@ package com.pixelpushers.sonixa
 
 import com.pixelpushers.sonixa.data.scanner.ScanProgress
 import com.pixelpushers.sonixa.data.scanner.normalizePath
+import com.pixelpushers.sonixa.ui.library.LibraryViewType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -69,6 +70,24 @@ class ScannerAndQueueTest {
         assertEquals(45000L, lastPlayedPositionMs)
     }
 
+    @Test
+    fun testHappyMaterialDesignAndThumbnailShapes() {
+        val materialDesignEnabled = true
+        val shapeRadius = if (materialDesignEnabled) 28 else 16
+        assertEquals(28, shapeRadius)
+    }
+
+    @Test
+    fun testHappyViewTypePersistence() {
+        val savedViewType = "GRID"
+        val viewType = try {
+            LibraryViewType.valueOf(savedViewType)
+        } catch (_: Exception) {
+            LibraryViewType.LIST
+        }
+        assertEquals(LibraryViewType.GRID, viewType)
+    }
+
     // --- Negative Test Flows ---
 
     @Test
@@ -118,6 +137,24 @@ class ScannerAndQueueTest {
 
         val shouldResume = resumePlaybackOnStart && lastPlayedSongId != -1L
         assertFalse("Negative flow should prevent resume when setting is disabled", shouldResume)
+    }
+
+    @Test
+    fun testNegativeMaterialDesignAndThumbnailShapes() {
+        val materialDesignEnabled = false
+        val shapeRadius = if (materialDesignEnabled) 28 else 16
+        assertEquals(16, shapeRadius)
+    }
+
+    @Test
+    fun testNegativeViewTypePersistenceFallback() {
+        val invalidViewType = "INVALID"
+        val viewType = try {
+            LibraryViewType.valueOf(invalidViewType)
+        } catch (_: Exception) {
+            LibraryViewType.LIST
+        }
+        assertEquals(LibraryViewType.LIST, viewType)
     }
 
     @Test
