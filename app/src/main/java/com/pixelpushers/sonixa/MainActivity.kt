@@ -564,7 +564,8 @@ fun MainAppContent(
                             onBassBoostChange = { equalizerViewModel.setBassBoost(it) },
                             onVirtualizerChange = { equalizerViewModel.setVirtualizer(it) },
                             onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
-                            glassmorphicLevel = settings.glassmorphicLevel
+                            glassmorphicLevel = settings.glassmorphicLevel,
+                            materialDesignEnabled = settings.materialDesignEnabled
                         )
 
                         ScreenOverlay.QUEUE -> QueueScreen(

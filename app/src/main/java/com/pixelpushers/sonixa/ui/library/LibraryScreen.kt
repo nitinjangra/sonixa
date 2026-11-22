@@ -191,33 +191,80 @@ fun LibraryScreen(
                 )
             }
 
-            // Section Filter Chips
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LibrarySection.entries.forEach { section ->
-                    val isSelected = selectedSection == section
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            selectedSection = section
-                            selectedAlbumName = null
-                            if (section != LibrarySection.SONGS) {
-                                isBulkSelectActive = false
-                                selectedSongIds = emptySet()
-                            }
-                        },
-                        label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = Color.Black,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onSurface
+            // Section Filter Row / Connected Button Group
+            if (materialDesignEnabled) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LibrarySection.entries.forEachIndexed { index, section ->
+                        val isSelected = selectedSection == section
+                        val shape = when (index) {
+                            0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                            LibrarySection.entries.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+                            else -> RoundedCornerShape(6.dp)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(shape)
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable {
+                                    selectedSection = section
+                                    selectedAlbumName = null
+                                    if (section != LibrarySection.SONGS) {
+                                        isBulkSelectActive = false
+                                        selectedSongIds = emptySet()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = section.name.lowercase().replaceFirstChar { it.uppercase() },
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LibrarySection.entries.forEach { section ->
+                        val isSelected = selectedSection == section
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                selectedSection = section
+                                selectedAlbumName = null
+                                if (section != LibrarySection.SONGS) {
+                                    isBulkSelectActive = false
+                                    selectedSongIds = emptySet()
+                                }
+                            },
+                            label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = Color.Black,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = MaterialTheme.colorScheme.onSurface
+                            )
                         )
-                    )
+                    }
                 }
             }
 
