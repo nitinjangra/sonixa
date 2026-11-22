@@ -60,7 +60,8 @@ data class UserSettings(
     val pinnedAlbums: Set<String> = emptySet(),
     val pauseOnZeroVolume: Boolean = false,
     val libraryViewType: String = "LIST",
-    val playlistViewType: String = "LIST"
+    val playlistViewType: String = "LIST",
+    val glassmorphicLevel: Int = 3
 )
 
 @Singleton

@@ -960,13 +960,10 @@ fun AutoPlaylistRow(
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
-    ElevatedCard(
+    val radius = if (materialDesignEnabled) 28.dp else 16.dp
+    com.pixelpushers.sonixa.ui.components.GlassCard(
+        cornerRadius = radius,
         onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1018,13 +1015,10 @@ fun AutoPlaylistCard(
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
-    ElevatedCard(
+    val radius = if (materialDesignEnabled) 28.dp else 16.dp
+    com.pixelpushers.sonixa.ui.components.GlassCard(
+        cornerRadius = radius,
         onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
