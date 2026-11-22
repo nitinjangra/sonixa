@@ -42,6 +42,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -432,7 +434,7 @@ fun SearchResultRowItem(
                 onDismissRequest = { showMenu = false }
             ) {
                 DropdownMenuItem(
-                    text = { Text("Details") },
+                    text = { Text("File Info") },
                     leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                     onClick = {
                         showMenu = false
@@ -473,46 +475,64 @@ fun SongDetailsDialog(
     song: SongEntity,
     onDismiss: () -> Unit
 ) {
+    val file = java.io.File(song.path)
+    val fileSizeMb = if (file.exists()) String.format(java.util.Locale.getDefault(), "%.2f MB", file.length().toDouble() / (1024 * 1024)) else "Unknown"
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Details",
+                text = "File Info",
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DetailRow(label = "Title", value = song.title)
-                DetailRow(label = "Artist", value = song.artist)
-                DetailRow(label = "Album", value = song.album)
-                DetailRow(label = "Duration", value = formatDuration(song.duration))
-                DetailRow(label = "Format", value = if (song.isFlac) "FLAC (Lossless Audio)" else "Standard Audio")
-                DetailRow(label = "Location", value = song.path.ifEmpty { "Internal Storage" })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FileInfoRow("Title", song.title)
+                FileInfoRow("Artist", song.artist)
+                FileInfoRow("Album", song.album)
+                FileInfoRow("Format", if (song.isFlac) "FLAC Lossless" else song.mimeType.substringAfter("/").uppercase())
+                FileInfoRow("Sample Rate", "${song.sampleRate} Hz")
+                FileInfoRow("Bit Depth", "${if (song.bitDepth > 0) song.bitDepth else 16}-bit")
+                FileInfoRow("Bitrate", "${song.bitRate} kbps")
+                FileInfoRow("Duration", formatDuration(song.duration))
+                FileInfoRow("File Size", fileSizeMb)
+                FileInfoRow("Path", song.path)
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Close", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text("Close", color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
     )
 }
 
 @Composable
-fun DetailRow(label: String, value: String) {
-    Column {
+fun FileInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = value,
             fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
         )
     }
 }
