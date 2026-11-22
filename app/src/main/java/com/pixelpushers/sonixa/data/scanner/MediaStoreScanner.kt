@@ -161,21 +161,33 @@ class MediaStoreScanner @Inject constructor(
                         albumId
                     ).toString()
 
+                    var finalArtworkUri = albumArtUri
                     val isFlac = mimeType.contains("flac", ignoreCase = true) || path.endsWith(".flac", ignoreCase = true)
                     var sampleRate = 44100
                     var bitDepth = 16
                     var bitRate = 0
 
-                    if (isFlac && path.isNotEmpty() && file.exists()) {
+                    if (path.isNotEmpty() && file.exists()) {
                         try {
                             retriever.setDataSource(path)
-                            val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
-                            val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
-                            if (sr != null) sampleRate = sr.toIntOrNull() ?: 44100
-                            if (br != null) bitRate = (br.toIntOrNull() ?: 0) / 1000
+                            val artBytes = retriever.embeddedPicture
+                            if (artBytes != null && artBytes.isNotEmpty()) {
+                                val artFile = File(context.cacheDir, "art_${mediaStoreId}.jpg")
+                                if (!artFile.exists()) {
+                                    artFile.writeBytes(artBytes)
+                                }
+                                finalArtworkUri = artFile.absolutePath
+                            }
 
-                            if (sampleRate >= 88200 || bitRate > 1000) {
-                                bitDepth = 24
+                            if (isFlac) {
+                                val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
+                                val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                                if (sr != null) sampleRate = sr.toIntOrNull() ?: 44100
+                                if (br != null) bitRate = (br.toIntOrNull() ?: 0) / 1000
+
+                                if (sampleRate >= 88200 || bitRate > 1000) {
+                                    bitDepth = 24
+                                }
                             }
                         } catch (_: Exception) {
                             // Fallback defaults
@@ -192,7 +204,7 @@ class MediaStoreScanner @Inject constructor(
                         duration = duration,
                         path = path,
                         uri = contentUri,
-                        artworkUri = albumArtUri,
+                        artworkUri = finalArtworkUri,
                         mimeType = mimeType,
                         isFlac = isFlac,
                         sampleRate = sampleRate,

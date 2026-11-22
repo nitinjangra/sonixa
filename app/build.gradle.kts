@@ -93,6 +93,10 @@ dependencies {
     // Palette
     implementation(libs.androidx.palette.ktx)
 
+    // Recommended: Use the Compose BOM
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.material3)
+
     testImplementation(libs.androidx.core)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.junit)

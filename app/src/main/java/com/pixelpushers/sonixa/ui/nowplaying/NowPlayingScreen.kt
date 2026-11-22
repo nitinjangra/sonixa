@@ -145,6 +145,7 @@ fun NowPlayingScreen(
     if (queue.isEmpty()) return
 
     var showAddLyricsDialog by remember { mutableStateOf(false) }
+    var showFileInfoDialog by remember { mutableStateOf(false) }
     var lyricsInputText by remember { mutableStateOf("") }
     var showLyricsInThumbnailArea by remember { mutableStateOf(false) }
 
@@ -457,6 +458,13 @@ fun NowPlayingScreen(
                                         onClick = {
                                             showMenu = false
                                             onOpenLyrics()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("File Info") },
+                                        onClick = {
+                                            showMenu = false
+                                            showFileInfoDialog = true
                                         }
                                     )
                                 }
@@ -816,4 +824,62 @@ fun ShortcutItem(
             }
         }
     }
+
+//    if (showFileInfoDialog) {
+//        val file = java.io.File(song.path)
+//        val fileSizeMb = if (file.exists()) String.format(java.util.Locale.getDefault(), "%.2f MB", file.length().toDouble() / (1024 * 1024)) else "Unknown"
+//        AlertDialog(
+//            onDismissRequest = { showFileInfoDialog = false },
+//            title = { Text("File Info") },
+//            text = {
+//                Column(
+//                    verticalArrangement = Arrangement.spacedBy(6.dp)
+//                ) {
+//                    FileInfoRow("Title", song.title)
+//                    FileInfoRow("Artist", song.artist)
+//                    FileInfoRow("Album", song.album)
+//                    FileInfoRow("Format", if (song.isFlac) "FLAC Lossless" else song.mimeType.substringAfter("/").uppercase())
+//                    FileInfoRow("Sample Rate", "${song.sampleRate} Hz")
+//                    FileInfoRow("Bit Depth", "${if (song.bitDepth > 0) song.bitDepth else 16}-bit")
+//                    FileInfoRow("Bitrate", "${song.bitRate} kbps")
+//                    FileInfoRow("Duration", formatDuration(song.duration))
+//                    FileInfoRow("File Size", fileSizeMb)
+//                    FileInfoRow("Path", song.path)
+//                }
+//            },
+//            confirmButton = {
+//                Button(
+//                    onClick = { showFileInfoDialog = false },
+//                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+//                ) {
+//                    Text("Close", color = Color.Black)
+//                }
+//            }
+//        )
+//    }
+//}
+//
+//@Composable
+//fun FileInfoRow(label: String, value: String) {
+//    Row(
+//        modifier = Modifier.fillMaxWidth(),
+//        horizontalArrangement = Arrangement.SpaceBetween
+//    ) {
+//        Text(
+//            text = label,
+//            fontSize = 13.sp,
+//            fontWeight = FontWeight.SemiBold,
+//            color = MaterialTheme.colorScheme.onSurfaceVariant
+//        )
+//        Spacer(modifier = Modifier.width(16.dp))
+//        Text(
+//            text = value,
+//            fontSize = 13.sp,
+//            color = MaterialTheme.colorScheme.onSurface,
+//            maxLines = 3,
+//            overflow = TextOverflow.Ellipsis,
+//            textAlign = TextAlign.End,
+//            modifier = Modifier.weight(1f)
+//        )
+//    }
 }
