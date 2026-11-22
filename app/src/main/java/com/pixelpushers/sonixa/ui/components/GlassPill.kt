@@ -24,70 +24,72 @@ fun GlassPill(
     val shape = RoundedCornerShape(cornerRadius)
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
 
-    // High-readability frosted glass background fill with increased blur opacity
+    // Ultra-luxurious multi-stop frosted glass gradient fill
     val glassBackgroundBrush = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0x60FFFFFF), // High frosted top edge
-                Color(0x30FFFFFF), // Translucent mid highlight
-                Color(0xF812151E)  // Deep frosted base for maximum readability
+                Color(0x70FFFFFF), // Crystalline top edge highlight
+                Color(0x2EFFFFFF), // Translucent light refraction body
+                Color(0xFA0D1017)  // Deep rich frosted glass base with high contrast
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
                 Color(0xFFFFFFFF),
-                Color(0xF5F2F5F8)
+                Color(0xFAEDF2F7)
             )
         )
     }
 
-    // Specular border gradient (bright top rim fading down)
+    // Refractive 3D specular border gradient (brilliant rim fading down)
     val glassBorderBrush = if (isDark) {
-        Brush.verticalGradient(
+        Brush.linearGradient(
             colors = listOf(
-                Color(0xDDFFFFFF),
-                Color(0x55FFFFFF),
-                Color(0x22FFFFFF)
+                Color(0xFFFFFFFF), // Bright specular highlight edge
+                Color(0x77FFFFFF),
+                Color(0x22FFFFFF),
+                Color(0x55000000)
             )
         )
     } else {
-        Brush.verticalGradient(
+        Brush.linearGradient(
             colors = listOf(
-                Color(0xAA000000),
-                Color(0x44000000)
+                Color(0xCC000000),
+                Color(0x44000000),
+                Color(0x11000000)
             )
         )
     }
 
-    val glowSpotColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.5f else 0.3f)
+    val glowSpotColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.35f)
 
     Box(
         modifier = modifier
             .shadow(
-                elevation = 24.dp,
+                elevation = 28.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.7f),
+                ambientColor = Color.Black.copy(alpha = 0.75f),
                 spotColor = glowSpotColor
             )
             .clip(shape)
             .background(glassBackgroundBrush)
-            .border(width = 1.25.dp, brush = glassBorderBrush, shape = shape)
+            .border(width = 1.5.dp, brush = glassBorderBrush, shape = shape)
     ) {
-        // Top Specular Reflection Shine Layer
+        // Top Specular Crystalline Reflection Shine Layer
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (isDark) 0.30f else 0.50f),
-                            Color.White.copy(alpha = if (isDark) 0.08f else 0.15f),
+                            Color.White.copy(alpha = if (isDark) 0.35f else 0.6f),
+                            Color.White.copy(alpha = if (isDark) 0.10f else 0.2f),
                             Color.Transparent
                         ),
                         startY = 0f,
-                        endY = 100f
+                        endY = 120f
                     )
                 )
         )
