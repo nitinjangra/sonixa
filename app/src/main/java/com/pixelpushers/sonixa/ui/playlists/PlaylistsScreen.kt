@@ -960,7 +960,16 @@ fun AutoPlaylistRow(
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
+    val shape = if (materialDesignEnabled) {
+        when (title) {
+            "Favorites" -> RoundedCornerShape(topStart = 36.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 36.dp)
+            "Recently Played" -> RoundedCornerShape(topStart = 20.dp, topEnd = 36.dp, bottomStart = 36.dp, bottomEnd = 20.dp)
+            "Most Played" -> RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomStart = 16.dp, bottomEnd = 32.dp)
+            else -> RoundedCornerShape(topStart = 28.dp, topEnd = 16.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        }
+    } else {
+        RoundedCornerShape(16.dp)
+    }
     val containerColor = if (materialDesignEnabled) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
     } else {
@@ -1028,7 +1037,16 @@ fun AutoPlaylistCard(
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
+    val shape = if (materialDesignEnabled) {
+        when (title) {
+            "Favorites" -> RoundedCornerShape(topStart = 36.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 36.dp)
+            "Recently Played" -> RoundedCornerShape(topStart = 20.dp, topEnd = 36.dp, bottomStart = 36.dp, bottomEnd = 20.dp)
+            "Most Played" -> RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomStart = 16.dp, bottomEnd = 32.dp)
+            else -> RoundedCornerShape(topStart = 28.dp, topEnd = 16.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        }
+    } else {
+        RoundedCornerShape(16.dp)
+    }
     val containerColor = if (materialDesignEnabled) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
     } else {
