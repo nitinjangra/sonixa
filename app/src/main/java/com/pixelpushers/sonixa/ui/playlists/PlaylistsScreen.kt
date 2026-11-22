@@ -960,42 +960,55 @@ fun AutoPlaylistRow(
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val radius = if (materialDesignEnabled) 28.dp else 16.dp
-    com.pixelpushers.sonixa.ui.components.GlassCard(
-        cornerRadius = radius,
+    val shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
+    val containerColor = if (materialDesignEnabled) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+    }
+
+    androidx.compose.material3.ElevatedCard(
         onClick = onClick,
+        shape = shape,
+        colors = androidx.compose.material3.CardDefaults.elevatedCardColors(
+            containerColor = containerColor
+        ),
+        elevation = androidx.compose.material3.CardDefaults.elevatedCardElevation(
+            defaultElevation = if (materialDesignEnabled) 6.dp else 2.dp
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface),
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(if (materialDesignEnabled) 20.dp else 16.dp))
+                    .background(if (materialDesignEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
+                    tint = if (materialDesignEnabled) Color.Black else iconTint,
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(18.dp))
 
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "$songCount songs",
                     fontSize = 13.sp,
@@ -1015,49 +1028,61 @@ fun AutoPlaylistCard(
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val radius = if (materialDesignEnabled) 28.dp else 16.dp
-    com.pixelpushers.sonixa.ui.components.GlassCard(
-        cornerRadius = radius,
+    val shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp)
+    val containerColor = if (materialDesignEnabled) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+    }
+
+    androidx.compose.material3.ElevatedCard(
         onClick = onClick,
+        shape = shape,
+        colors = androidx.compose.material3.CardDefaults.elevatedCardColors(
+            containerColor = containerColor
+        ),
+        elevation = androidx.compose.material3.CardDefaults.elevatedCardElevation(
+            defaultElevation = if (materialDesignEnabled) 6.dp else 2.dp
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface),
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(if (materialDesignEnabled) 18.dp else 16.dp))
+                    .background(if (materialDesignEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
+                    tint = if (materialDesignEnabled) Color.Black else iconTint,
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = title,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = "$songCount songs",
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
