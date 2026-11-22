@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
@@ -27,6 +29,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,13 +52,21 @@ fun SetupWizardScreen(
     hasPermission: Boolean,
     onRequestPermission: () -> Unit,
     scanProgress: ScanProgress,
+    filterShortTracks: Boolean,
+    ignoreTracksSmallerThan1Mb: Boolean,
+    excludeHiddenFolders: Boolean,
+    skippedFolders: Set<String>,
+    onSetFilterShortTracks: (Boolean) -> Unit,
+    onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit,
+    onSetExcludeHiddenFolders: (Boolean) -> Unit,
     onAddIncludedFolder: (String) -> Unit,
     onAddSkippedFolder: (String) -> Unit,
+    onRemoveSkippedFolder: (String) -> Unit,
     onStartScan: () -> Unit,
     onCancelScan: () -> Unit,
     onCompleteSetup: () -> Unit
 ) {
-    var step by remember { mutableIntStateOf(1) } // 1: Permissions, 2: Music Folders, 3: Skipped Folders, 4: Scanning
+    var step by remember { mutableIntStateOf(1) } // 1: Permissions, 2: Filters, 3: Hidden & Skipped Folders, 4: Music Folders, 5: Scanning
 
     val includeFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -97,8 +109,9 @@ fun SetupWizardScreen(
                 Icon(
                     imageVector = when (step) {
                         1 -> Icons.Default.Mic
-                        2 -> Icons.Default.Folder
+                        2 -> Icons.Default.FilterList
                         3 -> Icons.Default.Folder
+                        4 -> Icons.Default.Folder
                         else -> Icons.Default.MusicNote
                     },
                     contentDescription = null,
@@ -112,8 +125,9 @@ fun SetupWizardScreen(
             Text(
                 text = when (step) {
                     1 -> "Welcome to Sonixa"
-                    2 -> "Choose Music Folders"
-                    3 -> "Manage Hidden Folders"
+                    2 -> "Scan Filters"
+                    3 -> "Hidden & Skipped Folders"
+                    4 -> "Choose Music Folders"
                     else -> "Scanning Your Library"
                 },
                 fontSize = 26.sp,
@@ -127,8 +141,9 @@ fun SetupWizardScreen(
             Text(
                 text = when (step) {
                     1 -> "Grant storage permissions to access your high-resolution local audio files."
-                    2 -> "Select specific folders on your device where your music is stored."
-                    3 -> "Optionally select folders to ignore or exclude from your music library."
+                    2 -> "Configure filters to exclude unwanted audio clips and short files."
+                    3 -> "Manage hidden folders and select specific folders to skip."
+                    4 -> "Select specific folders on your device where your music is stored."
                     else -> if (scanProgress.isScanning) "Scanning ${scanProgress.currentFolder.ifEmpty { "device storage" }}... (${scanProgress.scannedCount} tracks found)" else "Scan complete!"
                 },
                 fontSize = 15.sp,
@@ -175,20 +190,68 @@ fun SetupWizardScreen(
                 }
 
                 2 -> {
-                    Button(
-                        onClick = { includeFolderLauncher.launch(null) },
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(modifier = Modifier.padding(4.dp))
-                        Text(text = "Select Folder to Scan", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Filter tracks under 30 seconds",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "Exclude ringtones and audio clips shorter than 30s",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = filterShortTracks,
+                                onCheckedChange = onSetFilterShortTracks,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.Black,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                                )
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Ignore tracks smaller than 1MB",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "Exclude audio files with file size under 1 megabyte",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = ignoreTracksSmallerThan1Mb,
+                                onCheckedChange = onSetIgnoreTracksSmallerThan1Mb,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.Black,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                                )
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
                         onClick = { step = 3 },
@@ -203,8 +266,69 @@ fun SetupWizardScreen(
                 }
 
                 3 -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Exclude hidden folders",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "Ignore audio files in hidden folders (starting with .)",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = excludeHiddenFolders,
+                                onCheckedChange = onSetExcludeHiddenFolders,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.Black,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                                )
+                            )
+                        }
+
+                        Button(
+                            onClick = { skipFolderLauncher.launch(null) },
+                            shape = RoundedCornerShape(24.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = "Hidden / Skipped Folder Selection (${skippedFolders.size})", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
                     Button(
-                        onClick = { skipFolderLauncher.launch(null) },
+                        onClick = { step = 4 },
+                        shape = RoundedCornerShape(24.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Text(text = "Next", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                    }
+                }
+
+                4 -> {
+                    Button(
+                        onClick = { includeFolderLauncher.launch(null) },
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         modifier = Modifier
@@ -212,15 +336,15 @@ fun SetupWizardScreen(
                             .height(52.dp)
                     ) {
                         Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(modifier = Modifier.padding(4.dp))
-                        Text(text = "Select Folder to Skip (Optional)", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "Select Folder to Scan", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(
                         onClick = {
-                            step = 4
+                            step = 5
                             onStartScan()
                         },
                         shape = RoundedCornerShape(24.dp),
@@ -233,7 +357,7 @@ fun SetupWizardScreen(
                     }
                 }
 
-                4 -> {
+                5 -> {
                     if (scanProgress.isScanning) {
                         LinearProgressIndicator(
                             modifier = Modifier

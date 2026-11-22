@@ -60,6 +60,7 @@ import com.pixelpushers.sonixa.ui.lyrics.LyricsViewModel
 import com.pixelpushers.sonixa.ui.nowplaying.NowPlayingScreen
 import com.pixelpushers.sonixa.ui.nowplaying.NowPlayingViewModel
 import com.pixelpushers.sonixa.ui.permission.PermissionAndScanScreen
+import com.pixelpushers.sonixa.ui.permission.SetupWizardScreen
 import com.pixelpushers.sonixa.ui.playlists.AddToPlaylistSheet
 import com.pixelpushers.sonixa.ui.playlists.PlaylistsScreen
 import com.pixelpushers.sonixa.ui.playlists.PlaylistsViewModel
@@ -280,17 +281,24 @@ fun MainAppContent(
             appTheme = settings.theme,
             onSplashFinished = { showSplashScreen = false }
         )
-    } else if (!hasPermission || scanProgress.isScanning) {
-        PermissionAndScanScreen(
+    } else if (!hasPermission || !settings.hasScanned || scanProgress.isScanning) {
+        SetupWizardScreen(
             hasPermission = hasPermission,
-            scanProgress = scanProgress,
             onRequestPermission = onRequestPermission,
-            onContinueWithoutPermission = { },
-            onCancelScan = {
-                libraryViewModel.cancelScan()
-                settingsViewModel.setHasScanned(true)
-            },
-            onChooseFolder = onChooseFolder
+            scanProgress = scanProgress,
+            filterShortTracks = settings.filterShortTracks,
+            ignoreTracksSmallerThan1Mb = settings.ignoreTracksSmallerThan1Mb,
+            excludeHiddenFolders = settings.excludeHiddenFolders,
+            skippedFolders = settings.skippedFolderPaths,
+            onSetFilterShortTracks = { settingsViewModel.setFilterShortTracks(it) },
+            onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
+            onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
+            onAddIncludedFolder = { settingsViewModel.addIncludedFolder(it) },
+            onAddSkippedFolder = { settingsViewModel.addSkippedFolder(it) },
+            onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
+            onStartScan = { settingsViewModel.rescanLibrary() },
+            onCancelScan = { libraryViewModel.cancelScan() },
+            onCompleteSetup = { settingsViewModel.setHasScanned(true) }
         )
     } else {
         Scaffold(
