@@ -591,7 +591,8 @@ fun MainAppContent(
                         onDismiss = { showSleepTimerSheet = false },
                         onStartTimer = { minutes ->
                             nowPlayingViewModel.startSleepTimer(minutes)
-                        }
+                        },
+                        materialDesignEnabled = settings.materialDesignEnabled
                     )
                 }
 
