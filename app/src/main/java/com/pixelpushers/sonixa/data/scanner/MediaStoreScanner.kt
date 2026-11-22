@@ -238,6 +238,14 @@ class MediaStoreScanner @Inject constructor(
             if (scannedIds.isNotEmpty()) {
                 songDao.deleteOrphanedSongs(scannedIds)
             }
+
+            if (scannedSongs.isNotEmpty()) {
+                notificationRepository.addNotification(
+                    title = "Welcome to Sonixa 🎉",
+                    message = "Immerse yourself in every detail. Enjoy your music. We hope Sonixa makes every listening moment more enjoyable. 🎧",
+                    category = NotificationCategory.SYSTEM
+                )
+            }
         } catch (e: Exception) {
             if (_scanProgress.value.isScanning) {
                 localLogger.log("MediaStoreScanner", "Scan failed: ${e.message}")
