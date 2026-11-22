@@ -58,8 +58,10 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -394,14 +396,16 @@ fun LibraryScreen(
                             songs = songs,
                             pinnedArtists = pinnedArtists,
                             onTogglePin = onTogglePinArtist,
-                            onArtistClick = { selectedArtistName = it }
+                            onArtistClick = { selectedArtistName = it },
+                            materialDesignEnabled = materialDesignEnabled
                         )
                     } else {
                         ArtistsGrid(
                             songs = songs,
                             pinnedArtists = pinnedArtists,
                             onTogglePin = onTogglePinArtist,
-                            onArtistClick = { selectedArtistName = it }
+                            onArtistClick = { selectedArtistName = it },
+                            materialDesignEnabled = materialDesignEnabled
                         )
                     }
                 }
@@ -1530,7 +1534,8 @@ fun ArtistsList(
     songs: List<SongEntity>,
     pinnedArtists: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
-    onArtistClick: (String) -> Unit
+    onArtistClick: (String) -> Unit,
+    materialDesignEnabled: Boolean = true
 ) {
     val artists = remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
@@ -1547,71 +1552,89 @@ fun ArtistsList(
             )
     }
 
+    val shape = if (materialDesignEnabled) {
+        RoundedCornerShape(topStart = 28.dp, topEnd = 14.dp, bottomStart = 14.dp, bottomEnd = 28.dp)
+    } else {
+        RoundedCornerShape(16.dp)
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(bottom = 140.dp),
-        modifier = Modifier.fillMaxSize()
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
     ) {
         items(artists) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onArtistClick(artist.artistName) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            ElevatedCard(
+                onClick = { onArtistClick(artist.artistName) },
+                shape = shape,
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = if (materialDesignEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (materialDesignEnabled) 4.dp else 1.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = artist.artistName,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = artist.artistName,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(if (materialDesignEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = artist.artistName,
+                            tint = if (materialDesignEnabled) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (isPinned) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.Default.PushPin,
-                                contentDescription = "Pinned",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
                     }
 
-                    Text(
-                        text = "${artist.songCount} songs • ${artist.albumCount} albums",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                    Spacer(modifier = Modifier.width(16.dp))
 
-                IconButton(onClick = { onTogglePin(artist.artistName) }) {
-                    Icon(
-                        imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
-                        contentDescription = "Pin Artist",
-                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = artist.artistName,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (isPinned) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Default.PushPin,
+                                    contentDescription = "Pinned",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "${artist.songCount} songs • ${artist.albumCount} albums",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    IconButton(onClick = { onTogglePin(artist.artistName) }) {
+                        Icon(
+                            imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = "Pin Artist",
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1623,7 +1646,8 @@ fun ArtistsGrid(
     songs: List<SongEntity>,
     pinnedArtists: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
-    onArtistClick: (String) -> Unit
+    onArtistClick: (String) -> Unit,
+    materialDesignEnabled: Boolean = true
 ) {
     val artists = remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
@@ -1640,6 +1664,12 @@ fun ArtistsGrid(
             )
     }
 
+    val shape = if (materialDesignEnabled) {
+        RoundedCornerShape(topStart = 32.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 32.dp)
+    } else {
+        RoundedCornerShape(16.dp)
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
@@ -1649,77 +1679,84 @@ fun ArtistsGrid(
     ) {
         items(artists) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .clickable { onArtistClick(artist.artistName) }
-                    .padding(16.dp)
+            ElevatedCard(
+                onClick = { onArtistClick(artist.artistName) },
+                shape = shape,
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = if (materialDesignEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                ),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (materialDesignEnabled) 6.dp else 2.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = artist.artistName,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = artist.artistName,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (isPinned) {
-                            Spacer(modifier = Modifier.width(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .background(if (materialDesignEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.PushPin,
-                                contentDescription = "Pinned",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
+                                imageVector = Icons.Default.Person,
+                                contentDescription = artist.artistName,
+                                tint = if (materialDesignEnabled) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = artist.artistName,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (isPinned) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Default.PushPin,
+                                    contentDescription = "Pinned",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "${artist.songCount} songs • ${artist.albumCount} albums",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
-                    Text(
-                        text = "${artist.songCount} songs • ${artist.albumCount} albums",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                IconButton(
-                    onClick = { onTogglePin(artist.artistName) },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(28.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
-                        contentDescription = "Pin Artist",
-                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(16.dp)
-                    )
+                    IconButton(
+                        onClick = { onTogglePin(artist.artistName) },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = "Pin Artist",
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
