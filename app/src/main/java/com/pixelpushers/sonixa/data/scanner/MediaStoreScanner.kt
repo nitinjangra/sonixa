@@ -52,7 +52,8 @@ class MediaStoreScanner @Inject constructor(
         minDurationMs: Long = 30000L,
         excludeHiddenFolders: Boolean = true,
         skippedFolderPaths: Set<String> = emptySet(),
-        includedFolderPaths: Set<String> = emptySet()
+        includedFolderPaths: Set<String> = emptySet(),
+        ignoreTracksSmallerThan1Mb: Boolean = true
     ) = withContext(Dispatchers.IO) {
         _scanProgress.value = ScanProgress(isScanning = true, scannedCount = 0, currentFolder = "")
 
@@ -149,6 +150,11 @@ class MediaStoreScanner @Inject constructor(
                         if (!matchesIncluded) {
                             continue
                         }
+                    }
+
+                    // Check file size (< 1MB)
+                    if (ignoreTracksSmallerThan1Mb && file.exists() && file.length() < 1024 * 1024) {
+                        continue
                     }
 
                     val contentUri = ContentUris.withAppendedId(

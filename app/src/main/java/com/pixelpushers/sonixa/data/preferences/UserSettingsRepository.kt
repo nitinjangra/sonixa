@@ -61,7 +61,8 @@ data class UserSettings(
     val pauseOnZeroVolume: Boolean = false,
     val libraryViewType: String = "LIST",
     val playlistViewType: String = "LIST",
-    val glassmorphicLevel: Int = 3
+    val glassmorphicLevel: Int = 3,
+    val ignoreTracksSmallerThan1Mb: Boolean = true
 )
 
 @Singleton
@@ -101,6 +102,7 @@ class UserSettingsRepository @Inject constructor(
         val LIBRARY_VIEW_TYPE = stringPreferencesKey("library_view_type")
         val PLAYLIST_VIEW_TYPE = stringPreferencesKey("playlist_view_type")
         val GLASSMORPHIC_LEVEL = intPreferencesKey("glassmorphic_level")
+        val IGNORE_TRACKS_SMALLER_THAN_1MB = booleanPreferencesKey("ignore_tracks_smaller_than_1mb")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -144,8 +146,15 @@ class UserSettingsRepository @Inject constructor(
             pauseOnZeroVolume = prefs[Keys.PAUSE_ON_ZERO_VOLUME] ?: false,
             libraryViewType = prefs[Keys.LIBRARY_VIEW_TYPE] ?: "LIST",
             playlistViewType = prefs[Keys.PLAYLIST_VIEW_TYPE] ?: "LIST",
-            glassmorphicLevel = prefs[Keys.GLASSMORPHIC_LEVEL] ?: 3
+            glassmorphicLevel = prefs[Keys.GLASSMORPHIC_LEVEL] ?: 3,
+            ignoreTracksSmallerThan1Mb = prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] ?: true
         )
+    }
+
+    suspend fun setIgnoreTracksSmallerThan1Mb(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] = enabled
+        }
     }
 
     suspend fun setGlassmorphicLevel(level: Int) {
