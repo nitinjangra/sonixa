@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Book
@@ -48,10 +49,12 @@ enum class MainTab(
 fun GlassNavigationBar(
     selectedTab: MainTab,
     onTabSelected: (MainTab) -> Unit,
+    materialDesignEnabled: Boolean = true,
+    glassmorphicLevel: Int = 3,
     modifier: Modifier = Modifier
 ) {
-    // Reduced width by ~15px (220.dp -> 204.dp) for neat rounded corner alignment
     GlassPill(
+        glassmorphicLevel = glassmorphicLevel,
         modifier = modifier
             .width(204.dp)
             .height(56.dp),
@@ -65,7 +68,7 @@ fun GlassNavigationBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MainTab.entries.forEach { tab ->
+            MainTab.entries.forEachIndexed { index, tab ->
                 val isSelected = selectedTab == tab
 
                 val indicatorColor by animateColorAsState(
@@ -87,6 +90,16 @@ fun GlassNavigationBar(
                     label = "tab_scale"
                 )
 
+                val clipShape = if (materialDesignEnabled) {
+                    when (index) {
+                        0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                        MainTab.entries.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+                        else -> RoundedCornerShape(6.dp)
+                    }
+                } else {
+                    CircleShape
+                }
+
                 Box(
                     modifier = Modifier
                         .size(42.dp)
@@ -94,7 +107,7 @@ fun GlassNavigationBar(
                             scaleX = tabScale
                             scaleY = tabScale
                         }
-                        .clip(CircleShape)
+                        .clip(clipShape)
                         .background(indicatorColor)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },

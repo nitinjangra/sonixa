@@ -479,7 +479,9 @@ fun MainAppContent(
                     ) {
                         GlassNavigationBar(
                             selectedTab = selectedTab,
-                            onTabSelected = { selectedTab = it }
+                            onTabSelected = { selectedTab = it },
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            glassmorphicLevel = settings.glassmorphicLevel
                         )
                     }
                 }

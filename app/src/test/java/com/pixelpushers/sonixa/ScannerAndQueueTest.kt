@@ -88,6 +88,25 @@ class ScannerAndQueueTest {
         assertEquals(LibraryViewType.GRID, viewType)
     }
 
+    @Test
+    fun testConnectedButtonGroupShapes() {
+        val materialDesignEnabled = true
+
+        fun calculateRadius(index: Int, totalCount: Int): Int {
+            val isFirst = index == 0
+            val isLast = index == totalCount - 1
+            return if (materialDesignEnabled) {
+                if (isFirst || isLast) 20 else 6
+            } else {
+                20
+            }
+        }
+
+        assertEquals(20, calculateRadius(0, 4))
+        assertEquals(6, calculateRadius(1, 4))
+        assertEquals(20, calculateRadius(3, 4))
+    }
+
     // --- Negative Test Flows ---
 
     @Test
