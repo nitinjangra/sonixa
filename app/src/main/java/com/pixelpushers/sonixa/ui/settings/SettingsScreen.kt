@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,10 +26,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -86,6 +89,7 @@ fun SettingsScreen(
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
+    onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -93,12 +97,30 @@ fun SettingsScreen(
     var showSkippedFoldersSheet by remember { mutableStateOf(false) }
     var showThumbnailSheet by remember { mutableStateOf(false) }
     var showGlassmorphicSheet by remember { mutableStateOf(false) }
+    var showMusicScanPage by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        if (showMusicScanPage) {
+            MusicScanSettingsPage(
+                settings = settings,
+                onSetFilterShortTracks = onSetFilterShortTracks,
+                onSetExcludeHiddenFolders = onSetExcludeHiddenFolders,
+                onSetIgnoreTracksSmallerThan1Mb = onSetIgnoreTracksSmallerThan1Mb,
+                onChooseScanFolder = onChooseScanFolder,
+                onOpenSkippedFolders = { showSkippedFoldersSheet = true },
+                onScanNow = {
+                    onRescanMusic()
+                    showMusicScanPage = false
+                },
+                onBack = { showMusicScanPage = false }
+            )
+            return@Box
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -257,32 +279,10 @@ fun SettingsScreen(
                 }
                 item {
                     SettingsCard {
-                        SettingsRowSwitch(
-                            title = "Filter tracks under 30 seconds",
-                            subtitle = "Exclude ringtones and audio clips shorter than 30 seconds",
-                            checked = settings.filterShortTracks,
-                            onCheckedChange = onSetFilterShortTracks
-                        )
-                        SettingsRowSwitch(
-                            title = "Exclude hidden folders",
-                            subtitle = "Ignore audio files in hidden folders (starting with .)",
-                            checked = settings.excludeHiddenFolders,
-                            onCheckedChange = onSetExcludeHiddenFolders
-                        )
                         SettingsRowClickable(
-                            title = "Choose folders to scan",
-                            subtitle = "${settings.includedFolderPaths.size} custom folders selected",
-                            onClick = onChooseScanFolder
-                        )
-                        SettingsRowClickable(
-                            title = "Manage skipped folders",
-                            subtitle = "${settings.skippedFolderPaths.size} folders explicitly skipped",
-                            onClick = { showSkippedFoldersSheet = true }
-                        )
-                        SettingsRowClickable(
-                            title = "Rescan music library",
-                            subtitle = "Scan device for new or removed audio files",
-                            onClick = onRescanMusic
+                            title = "Music scan",
+                            subtitle = "Configure scan folders, filters, and scan library",
+                            onClick = { showMusicScanPage = true }
                         )
                     }
                 }
@@ -754,6 +754,118 @@ fun DefaultThumbnailSelectionSheet(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+fun MusicScanSettingsPage(
+    settings: UserSettings,
+    onSetFilterShortTracks: (Boolean) -> Unit,
+    onSetExcludeHiddenFolders: (Boolean) -> Unit,
+    onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit,
+    onChooseScanFolder: () -> Unit,
+    onOpenSkippedFolders: () -> Unit,
+    onScanNow: () -> Unit,
+    onBack: () -> Unit
+) {
+    BackHandler { onBack() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Music Scan",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 120.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                item {
+                    SettingsCard {
+                        SettingsRowSwitch(
+                            title = "Filter tracks under 30 seconds",
+                            subtitle = "Exclude ringtones and audio clips shorter than 30 seconds",
+                            checked = settings.filterShortTracks,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetFilterShortTracks
+                        )
+                        SettingsRowSwitch(
+                            title = "Exclude hidden folders",
+                            subtitle = "Ignore audio files in hidden folders (starting with .)",
+                            checked = settings.excludeHiddenFolders,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetExcludeHiddenFolders
+                        )
+                        SettingsRowSwitch(
+                            title = "Ignore tracks smaller than 1MB",
+                            subtitle = "Exclude audio files with file size under 1 megabyte",
+                            checked = settings.ignoreTracksSmallerThan1Mb,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetIgnoreTracksSmallerThan1Mb
+                        )
+                        SettingsRowClickable(
+                            title = "Choose folders to scan",
+                            subtitle = "${settings.includedFolderPaths.size} custom folders selected",
+                            onClick = onChooseScanFolder
+                        )
+                        SettingsRowClickable(
+                            title = "Manage skipped folders",
+                            subtitle = "${settings.skippedFolderPaths.size} folders explicitly skipped",
+                            onClick = onOpenSkippedFolders
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = onScanNow,
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text(
+                    text = "Scan Now",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }

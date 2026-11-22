@@ -104,17 +104,15 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setFilterShortTracks(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setFilterShortTracks(enabled)
-            rescanLibrary()
-        }
+        viewModelScope.launch { settingsRepository.setFilterShortTracks(enabled) }
     }
 
     fun setExcludeHiddenFolders(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setExcludeHiddenFolders(enabled)
-            rescanLibrary()
-        }
+        viewModelScope.launch { settingsRepository.setExcludeHiddenFolders(enabled) }
+    }
+
+    fun setIgnoreTracksSmallerThan1Mb(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setIgnoreTracksSmallerThan1Mb(enabled) }
     }
 
     fun setSongClickBehavior(behavior: SongClickBehavior) {

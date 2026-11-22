@@ -409,6 +409,7 @@ fun MainAppContent(
                         onChooseSkippedFolder = onChooseSkippedFolder,
                         onSetMaterialDesignEnabled = { settingsViewModel.setMaterialDesignEnabled(it) },
                         onSetMaterialYouEnabled = { settingsViewModel.setMaterialYouEnabled(it) },
+                        onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
                         onExportBackup = onExportBackup,
                         onRestoreBackup = onRestoreBackup,
                         onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) }
