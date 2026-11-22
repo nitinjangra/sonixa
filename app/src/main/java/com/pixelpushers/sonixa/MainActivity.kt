@@ -410,7 +410,8 @@ fun MainAppContent(
                         onSetMaterialDesignEnabled = { settingsViewModel.setMaterialDesignEnabled(it) },
                         onSetMaterialYouEnabled = { settingsViewModel.setMaterialYouEnabled(it) },
                         onExportBackup = onExportBackup,
-                        onRestoreBackup = onRestoreBackup
+                        onRestoreBackup = onRestoreBackup,
+                        onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) }
                     )
                 }
 
@@ -551,7 +552,8 @@ fun MainAppContent(
                             onPresetSelect = { equalizerViewModel.selectPreset(it) },
                             onBassBoostChange = { equalizerViewModel.setBassBoost(it) },
                             onVirtualizerChange = { equalizerViewModel.setVirtualizer(it) },
-                            onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING }
+                            onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
+                            glassmorphicLevel = settings.glassmorphicLevel
                         )
 
                         ScreenOverlay.QUEUE -> QueueScreen(

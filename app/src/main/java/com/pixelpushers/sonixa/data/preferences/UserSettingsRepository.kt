@@ -100,6 +100,7 @@ class UserSettingsRepository @Inject constructor(
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("pause_on_zero_volume")
         val LIBRARY_VIEW_TYPE = stringPreferencesKey("library_view_type")
         val PLAYLIST_VIEW_TYPE = stringPreferencesKey("playlist_view_type")
+        val GLASSMORPHIC_LEVEL = intPreferencesKey("glassmorphic_level")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -142,8 +143,15 @@ class UserSettingsRepository @Inject constructor(
             pinnedAlbums = prefs[Keys.PINNED_ALBUMS] ?: emptySet(),
             pauseOnZeroVolume = prefs[Keys.PAUSE_ON_ZERO_VOLUME] ?: false,
             libraryViewType = prefs[Keys.LIBRARY_VIEW_TYPE] ?: "LIST",
-            playlistViewType = prefs[Keys.PLAYLIST_VIEW_TYPE] ?: "LIST"
+            playlistViewType = prefs[Keys.PLAYLIST_VIEW_TYPE] ?: "LIST",
+            glassmorphicLevel = prefs[Keys.GLASSMORPHIC_LEVEL] ?: 3
         )
+    }
+
+    suspend fun setGlassmorphicLevel(level: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.GLASSMORPHIC_LEVEL] = level.coerceIn(0, 5)
+        }
     }
 
     suspend fun setLibraryViewType(type: String) {

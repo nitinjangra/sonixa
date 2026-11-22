@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelpushers.sonixa.service.EqualizerState
+import com.pixelpushers.sonixa.ui.components.GlassCard
 import com.pixelpushers.sonixa.ui.components.VisualizerSpectrumCanvas
 
 @Composable
@@ -60,6 +61,7 @@ fun EqualizerScreen(
     onBassBoostChange: (Int) -> Unit,
     onVirtualizerChange: (Int) -> Unit,
     onBack: () -> Unit,
+    glassmorphicLevel: Int = 3,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -121,21 +123,25 @@ fun EqualizerScreen(
 
             // Real-time Audio Visualizer Spectrum Card (if enabled)
             if (state.isEnabled) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(70.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-                    contentAlignment = Alignment.Center
+                GlassCard(
+                    glassmorphicLevel = glassmorphicLevel,
+                    cornerRadius = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    VisualizerSpectrumCanvas(
-                        waveform = null,
-                        color = MaterialTheme.colorScheme.primary,
+                    Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp)
-                    )
+                            .fillMaxWidth()
+                            .height(70.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VisualizerSpectrumCanvas(
+                            waveform = null,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -173,16 +179,17 @@ fun EqualizerScreen(
             val sliderTrackHeight = screenHeight * 0.36f
 
             // 5-Band Equalizer Card with True Vertical Sliders (36% Viewport Height, Greyed out when disabled)
-            Box(
+            GlassCard(
+                glassmorphicLevel = glassmorphicLevel,
+                cornerRadius = 24.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer(alpha = if (state.isEnabled) 1.0f else 0.4f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (state.isEnabled) 0.5f else 0.2f))
-                    .padding(vertical = 16.dp, horizontal = 8.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp, horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

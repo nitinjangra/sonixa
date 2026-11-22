@@ -24,8 +24,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -82,12 +85,14 @@ fun SettingsScreen(
     onSetMaterialYouEnabled: (Boolean) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onSetGlassmorphicLevel: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showThemeSheet by remember { mutableStateOf(false) }
     var showSongClickSheet by remember { mutableStateOf(false) }
     var showSkippedFoldersSheet by remember { mutableStateOf(false) }
     var showThumbnailSheet by remember { mutableStateOf(false) }
+    var showGlassmorphicSheet by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -159,6 +164,18 @@ fun SettingsScreen(
                                     onSetMaterialYouEnabled(it)
                                 }
                             }
+                        )
+                        SettingsRowClickable(
+                            title = "Glassmorphic effect level",
+                            subtitle = when (settings.glassmorphicLevel) {
+                                0 -> "Off (Solid Surfaces)"
+                                1 -> "Level 1 (Subtle)"
+                                2 -> "Level 2 (Light)"
+                                3 -> "Level 3 (Balanced)"
+                                4 -> "Level 4 (Heavy)"
+                                else -> "Level 5 (Ultra-Dense)"
+                            },
+                            onClick = { showGlassmorphicSheet = true }
                         )
                     }
                 }
@@ -362,6 +379,91 @@ fun SettingsScreen(
                 },
                 onDismiss = { showThumbnailSheet = false }
             )
+        }
+
+        if (showGlassmorphicSheet) {
+            GlassmorphicLevelSelectionSheet(
+                currentLevel = settings.glassmorphicLevel,
+                onSelectLevel = {
+                    onSetGlassmorphicLevel(it)
+                    showGlassmorphicSheet = false
+                },
+                onDismiss = { showGlassmorphicSheet = false }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassmorphicLevelSelectionSheet(
+    currentLevel: Int,
+    onSelectLevel: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+        ) {
+            Text(
+                text = "Glassmorphic Effect Level",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val levels = listOf(
+                0 to "Off (Solid Surfaces)",
+                1 to "Level 1 (Subtle Glass)",
+                2 to "Level 2 (Light Frosted)",
+                3 to "Level 3 (Balanced Crystal - Default)",
+                4 to "Level 4 (Heavy Frost)",
+                5 to "Level 5 (Ultra-Dense Opaque Glass)"
+            )
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(levels) { (level, label) ->
+                    val isSelected = currentLevel == level
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .clickable { onSelectLevel(level) }
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 16.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Selected",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

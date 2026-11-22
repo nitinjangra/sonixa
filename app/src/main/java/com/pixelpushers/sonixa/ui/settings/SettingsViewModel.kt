@@ -79,6 +79,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { backupManager.restoreBackup(uri) }
     }
 
+    fun setGlassmorphicLevel(level: Int) {
+        viewModelScope.launch { settingsRepository.setGlassmorphicLevel(level) }
+    }
+
     fun setMatchAlbumColors(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setMatchAlbumColors(enabled) }
     }
