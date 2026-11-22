@@ -344,7 +344,8 @@ fun MainAppContent(
                         } catch (_: Exception) {
                             LibraryViewType.LIST
                         },
-                        onViewTypeChange = { settingsViewModel.setLibraryViewType(it) }
+                        onViewTypeChange = { settingsViewModel.setLibraryViewType(it) },
+                        materialDesignEnabled = settings.materialDesignEnabled
                     )
 
                     MainTab.SEARCH -> SearchScreen(
@@ -358,7 +359,8 @@ fun MainAppContent(
                         onAddToQueue = { song -> nowPlayingViewModel.addToQueue(song) },
                         onTogglePlaylist = { playlistId, songId -> playlistsViewModel.addSongToPlaylist(playlistId, songId) },
                         onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
-                        onDeleteSong = { song -> searchViewModel.deleteSong(song) }
+                        onDeleteSong = { song -> searchViewModel.deleteSong(song) },
+                        materialDesignEnabled = settings.materialDesignEnabled
                     )
 
                     MainTab.PLAYLISTS -> PlaylistsScreen(

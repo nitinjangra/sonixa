@@ -131,7 +131,8 @@ fun LibraryScreen(
     onTogglePinArtist: (String) -> Unit = {},
     onTogglePinFolder: (String) -> Unit = {},
     viewType: LibraryViewType = LibraryViewType.LIST,
-    onViewTypeChange: (LibraryViewType) -> Unit = {}
+    onViewTypeChange: (LibraryViewType) -> Unit = {},
+    materialDesignEnabled: Boolean = true
 ) {
     var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
     var selectedAlbumName by remember { mutableStateOf<String?>(null) }

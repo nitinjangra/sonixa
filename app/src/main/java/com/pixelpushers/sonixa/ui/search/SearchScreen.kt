@@ -96,6 +96,7 @@ fun SearchScreen(
     onTogglePlaylist: (playlistId: Long, songId: Long) -> Unit,
     onCreatePlaylist: (String) -> Unit,
     onDeleteSong: (SongEntity) -> Unit,
+    materialDesignEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -227,7 +228,7 @@ fun SearchScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = if (materialDesignEnabled) RoundedCornerShape(32.dp) else RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
