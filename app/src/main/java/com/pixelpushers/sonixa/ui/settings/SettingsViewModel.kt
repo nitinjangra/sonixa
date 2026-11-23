@@ -8,6 +8,7 @@ import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.data.scanner.MediaStoreScanner
+import com.pixelpushers.sonixa.service.MusicPlayerManager
 import com.pixelpushers.sonixa.util.BackupManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +22,8 @@ import kotlin.random.Random
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: UserSettingsRepository,
     private val scanner: MediaStoreScanner,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val musicPlayerManager: MusicPlayerManager
 ) : ViewModel() {
 
     val settings: StateFlow<UserSettings> = settingsRepository.userSettingsFlow
@@ -184,12 +186,23 @@ class SettingsViewModel @Inject constructor(
     fun rescanLibrary() {
         viewModelScope.launch {
             val s = settings.value
+            val controller = musicPlayerManager.mediaController
+            val wasPlaying = controller?.isPlaying == true
+            if (wasPlaying) {
+                controller?.pause()
+            }
+
             scanner.scanMusic(
                 minDurationMs = if (s.filterShortTracks) 30000L else 0L,
                 excludeHiddenFolders = s.excludeHiddenFolders,
                 skippedFolderPaths = s.skippedFolderPaths,
-                includedFolderPaths = s.includedFolderPaths
+                includedFolderPaths = s.includedFolderPaths,
+                ignoreTracksSmallerThan1Mb = s.ignoreTracksSmallerThan1Mb
             )
+
+            if (wasPlaying) {
+                controller?.play()
+            }
         }
     }
 }
