@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -87,20 +88,27 @@ fun GlassPill(
         )
     }
 
-    Box(
-        modifier = modifier
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.5f * alphaMultiplier),
-                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f * alphaMultiplier)
-            )
-            .clip(shape)
-            .then(blurModifier)
-            .background(glassBackground)
-            .border(width = (0.75f + 0.45f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
-    ) {
-        content()
+    val rootModifier = modifier
+        .shadow(
+            elevation = elevation,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.5f * alphaMultiplier),
+            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f * alphaMultiplier)
+        )
+        .clip(shape)
+
+    Box(modifier = rootModifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(blurModifier) // Blur applies ONLY to background layer
+                .background(glassBackground)
+                .border(width = (0.75f + 0.45f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content()
+            }
+        }
     }
 }

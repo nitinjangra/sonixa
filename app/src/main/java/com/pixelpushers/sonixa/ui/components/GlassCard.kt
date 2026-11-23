@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -90,7 +91,7 @@ fun GlassCard(
         )
     }
 
-    val boxModifier = modifier
+    val rootModifier = modifier
         .shadow(
             elevation = elevation,
             shape = shape,
@@ -99,13 +100,28 @@ fun GlassCard(
             spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f * alphaMultiplier)
         )
         .clip(shape)
-        .then(blurModifier)
-        .background(glassBackground)
-        .border(width = (0.75f + 0.35f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
+
+    val innerContainer = @Composable {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(blurModifier) // Blur applies ONLY to background layer
+                .background(glassBackground)
+                .border(width = (0.75f + 0.35f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content()
+            }
+        }
+    }
 
     if (onClick != null) {
-        Box(modifier = boxModifier.clickable { onClick() }) { content() }
+        Box(modifier = rootModifier.clickable { onClick() }) {
+            innerContainer()
+        }
     } else {
-        Box(modifier = boxModifier) { content() }
+        Box(modifier = rootModifier) {
+            innerContainer()
+        }
     }
 }
