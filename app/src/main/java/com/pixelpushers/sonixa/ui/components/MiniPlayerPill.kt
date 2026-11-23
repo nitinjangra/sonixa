@@ -109,7 +109,7 @@ fun MiniPlayerPill(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Rotating & Shape-Morphing Album Artwork Thumbnail
+            // Album Artwork Thumbnail
             AnimatedContent(
                 targetState = song,
                 transitionSpec = {
@@ -118,18 +118,26 @@ fun MiniPlayerPill(
                 },
                 label = "mini_player_art_transition"
             ) { targetSong ->
+                val imageModifier = if (materialDesignEnabled) {
+                    Modifier
+                        .size(48.dp)
+                        .graphicsLayer {
+                            rotationZ = if (isPlaying) rotationAngle else 0f
+                        }
+                        .clip(currentThumbnailShape)
+                } else {
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                }
+
                 AsyncImage(
                     model = targetSong.artworkUri,
                     fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                     error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                     contentDescription = "Album cover",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .graphicsLayer {
-                            rotationZ = if (isPlaying) rotationAngle else 0f
-                        }
-                        .clip(currentThumbnailShape)
+                    modifier = imageModifier
                 )
             }
 
