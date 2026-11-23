@@ -1100,6 +1100,8 @@ fun SongsGrid(
                         Box(modifier = Modifier.fillMaxWidth()) {
                             AsyncImage(
                                 model = song.artworkUri,
+                                fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                                 contentDescription = song.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
