@@ -118,7 +118,7 @@ fun NowPlayingScreen(
     totalDurationMs: Long,
     isShuffleEnabled: Boolean,
     isRepeatEnabled: Boolean,
-    repeatMode: AppRepeatMode = AppRepeatMode.OFF,
+    repeatMode: AppRepeatMode = AppRepeatMode.ALL,
     isSleepTimerActive: Boolean,
     sleepTimerRemainingMs: Long,
     isEqualizerEnabled: Boolean = false,
