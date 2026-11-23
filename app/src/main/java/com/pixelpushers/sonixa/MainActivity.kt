@@ -451,6 +451,8 @@ fun MainAppContent(
                             song = playerState.currentSong,
                             isPlaying = playerState.isPlaying,
                             vibrationEnabled = settings.vibrationEnabled,
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            glassmorphicLevel = settings.glassmorphicLevel,
                             onTogglePlayPause = { nowPlayingViewModel.togglePlayPause() },
                             onNextTrack = { nowPlayingViewModel.skipToNext() },
                             onClick = { activeOverlay = ScreenOverlay.NOW_PLAYING },

@@ -98,10 +98,10 @@ fun MiniPlayerPill(
     GlassPill(
         glassmorphicLevel = glassmorphicLevel,
         modifier = modifier
-            .fillMaxWidth(0.9f)
+            .width(204.dp)
             .height(64.dp)
             .clickable { onClick() },
-        cornerRadius = 32.dp
+        cornerRadius = 28.dp
     ) {
         Row(
             modifier = Modifier
