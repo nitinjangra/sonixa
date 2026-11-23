@@ -108,9 +108,6 @@ class MainActivity : ComponentActivity() {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     val path = uri.path ?: ""
                     settingsViewModel.addIncludedFolder(path)
-                    settingsViewModel.setHasScanned(false)
-                    libraryViewModel.scanMusic()
-                    settingsViewModel.setHasScanned(true)
                 } catch (_: Exception) {}
             }
         }
@@ -139,7 +136,6 @@ class MainActivity : ComponentActivity() {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     val path = uri.path ?: ""
                     settingsViewModel.addSkippedFolder(path)
-                    libraryViewModel.scanMusic()
                 } catch (_: Exception) {}
             }
         }
