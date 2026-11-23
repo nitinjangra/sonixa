@@ -1684,19 +1684,16 @@ fun ArtistsList(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
+                    AsyncImage(
+                        model = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }?.artworkUri,
+                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                        contentDescription = artist.artistName,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(52.dp)
                             .clip(CircleShape)
-                            .background(if (materialDesignEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = artist.artistName,
-                            tint = if (materialDesignEnabled) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    )
 
                     Spacer(modifier = Modifier.width(16.dp))
 
@@ -1799,20 +1796,16 @@ fun ArtistsGrid(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
+                        AsyncImage(
+                            model = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }?.artworkUri,
+                            fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                            error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                            contentDescription = artist.artistName,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
-                                .background(if (materialDesignEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = artist.artistName,
-                                tint = if (materialDesignEnabled) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
+                        )
 
                         Spacer(modifier = Modifier.height(10.dp))
 
