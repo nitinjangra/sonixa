@@ -49,6 +49,7 @@ enum class MainTab(
 fun GlassNavigationBar(
     selectedTab: MainTab,
     onTabSelected: (MainTab) -> Unit,
+    onTabReselected: (MainTab) -> Unit = {},
     materialDesignEnabled: Boolean = true,
     glassmorphicLevel: Int = 3,
     modifier: Modifier = Modifier
@@ -112,7 +113,13 @@ fun GlassNavigationBar(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
-                        ) { onTabSelected(tab) },
+                        ) {
+                            if (isSelected) {
+                                onTabReselected(tab)
+                            } else {
+                                onTabSelected(tab)
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
