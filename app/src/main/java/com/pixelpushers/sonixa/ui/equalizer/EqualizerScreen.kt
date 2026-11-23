@@ -45,6 +45,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -391,6 +394,10 @@ fun VerticalSlider(
 
     Box(
         modifier = modifier
+            .semantics {
+                contentDescription = "Equalizer Frequency Band Slider"
+                stateDescription = "${if (value > 0) "+" else ""}${value.toInt()} dB"
+            }
             .pointerInput(enabled, valueRange) {
                 if (!enabled) return@pointerInput
                 detectVerticalDragGestures { change, dragAmount ->
