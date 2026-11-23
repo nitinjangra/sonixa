@@ -266,8 +266,8 @@ fun MainAppContent(
     }
 
     LaunchedEffect(playerState.currentSong?.id) {
-        playerState.currentSong?.id?.let { songId ->
-            lyricsViewModel.loadLyricsForSong(songId)
+        playerState.currentSong?.let { song ->
+            lyricsViewModel.loadLyricsForSong(song.id, song.path)
         }
     }
 

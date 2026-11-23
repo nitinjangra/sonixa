@@ -1,5 +1,6 @@
 package com.pixelpushers.sonixa.ui.lyrics
 
+import android.media.MediaMetadataRetriever
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixelpushers.sonixa.data.local.dao.LyricsDao
@@ -29,7 +30,7 @@ class LyricsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(LyricsUiState())
     val uiState: StateFlow<LyricsUiState> = _uiState.asStateFlow()
 
-    fun loadLyricsForSong(songId: Long, embeddedLrc: String? = null) {
+    fun loadLyricsForSong(songId: Long, filePath: String? = null) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, songId = songId)
 
@@ -46,13 +47,34 @@ class LyricsViewModel @Inject constructor(
                     isSynced = cached.isSynced,
                     isLoading = false
                 )
-            } else if (!embeddedLrc.isNullOrEmpty()) {
-                val lines = LrcParser.parse(embeddedLrc.orEmpty())
-                val isSynced = lines.isNotEmpty()
+                return@launch
+            }
+
+            var embedded: String? = null
+            if (!filePath.isNullOrEmpty()) {
+                try {
+                    val retriever = MediaMetadataRetriever()
+                    retriever.setDataSource(filePath)
+                    embedded = retriever.extractMetadata(36) // METADATA_KEY_LYRICS
+                    retriever.release()
+                } catch (_: Exception) {}
+            }
+
+            if (!embedded.isNullOrBlank()) {
+                val isSynced = embedded.contains("[") && embedded.contains("]")
+                val lines = if (isSynced) LrcParser.parse(embedded) else emptyList()
+                val entity = LyricsEntity(
+                    songId = songId,
+                    syncedLyrics = if (isSynced) embedded else null,
+                    plainLyrics = if (!isSynced) embedded else null,
+                    isSynced = isSynced
+                )
+                lyricsDao.insertLyrics(entity)
+
                 _uiState.value = LyricsUiState(
                     songId = songId,
                     lyricsLines = lines,
-                    plainText = if (!isSynced) embeddedLrc else "",
+                    plainText = if (!isSynced) embedded else "",
                     isSynced = isSynced,
                     isLoading = false
                 )
@@ -62,12 +84,10 @@ class LyricsViewModel @Inject constructor(
         }
     }
 
-    private fun String?.isNull_or_empty(): Boolean = this == null || this.isEmpty()
-
     fun saveLyrics(songId: Long, text: String) {
         viewModelScope.launch {
-            val lines = LrcParser.parse(text)
-            val isSynced = lines.isNotEmpty()
+            val isSynced = text.contains("[") && text.contains("]")
+            val lines = if (isSynced) LrcParser.parse(text) else emptyList()
 
             val entity = LyricsEntity(
                 songId = songId,
@@ -75,7 +95,6 @@ class LyricsViewModel @Inject constructor(
                 plainLyrics = if (!isSynced) text else null,
                 isSynced = isSynced
             )
-
             lyricsDao.insertLyrics(entity)
 
             _uiState.value = LyricsUiState(
