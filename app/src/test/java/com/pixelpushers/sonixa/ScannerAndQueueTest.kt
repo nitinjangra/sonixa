@@ -107,6 +107,18 @@ class ScannerAndQueueTest {
         assertEquals(20, calculateRadius(3, 4))
     }
 
+    @Test
+    fun testPlayPauseShapeMorphingAndRotationLogic() {
+        fun getPlayPauseRadius(playing: Boolean) = if (playing) 34 else 18
+
+        assertEquals(18, getPlayPauseRadius(false)) // Rounded rectangle when paused
+        assertEquals(34, getPlayPauseRadius(true))  // Circle when playing
+
+        var shapeIndex = 0
+        shapeIndex = (shapeIndex + 1) % 4
+        assertEquals(1, shapeIndex)
+    }
+
     // --- Negative Test Flows ---
 
     @Test

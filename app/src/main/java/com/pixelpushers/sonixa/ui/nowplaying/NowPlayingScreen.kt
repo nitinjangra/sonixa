@@ -7,6 +7,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -575,6 +576,29 @@ fun NowPlayingScreen(
                 label = "play_pause_scale"
             )
 
+            val prevInteractionSource = remember { MutableInteractionSource() }
+            val isPrevPressed by prevInteractionSource.collectIsPressedAsState()
+            val prevScale by animateFloatAsState(
+                targetValue = if (isPrevPressed) 0.82f else 1.0f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                label = "prev_scale"
+            )
+
+            val nextInteractionSource = remember { MutableInteractionSource() }
+            val isNextPressed by nextInteractionSource.collectIsPressedAsState()
+            val nextScale by animateFloatAsState(
+                targetValue = if (isNextPressed) 0.82f else 1.0f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                label = "next_scale"
+            )
+
+            val playPauseCornerRadiusDp by animateDpAsState(
+                targetValue = if (isPlaying) 34.dp else 18.dp,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                label = "play_pause_shape_morph"
+            )
+            val playPauseShape = RoundedCornerShape(playPauseCornerRadiusDp)
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -591,10 +615,22 @@ fun NowPlayingScreen(
                     )
                 }
 
-                IconButton(onClick = {
-                    if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onSkipToPrevious()
-                }, modifier = Modifier.size(48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .graphicsLayer {
+                            scaleX = prevScale
+                            scaleY = prevScale
+                        }
+                        .clickable(
+                            interactionSource = prevInteractionSource,
+                            indication = null
+                        ) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSkipToPrevious()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.SkipPrevious,
                         contentDescription = "Previous",
@@ -612,10 +648,10 @@ fun NowPlayingScreen(
                         }
                         .shadow(
                             elevation = if (isPlaying) 16.dp else 8.dp,
-                            shape = CircleShape,
+                            shape = playPauseShape,
                             spotColor = MaterialTheme.colorScheme.primary
                         )
-                        .clip(CircleShape)
+                        .clip(playPauseShape)
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable(
                             interactionSource = playPauseInteractionSource,
@@ -643,10 +679,22 @@ fun NowPlayingScreen(
                     }
                 }
 
-                IconButton(onClick = {
-                    if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onSkipToNext()
-                }, modifier = Modifier.size(48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .graphicsLayer {
+                            scaleX = nextScale
+                            scaleY = nextScale
+                        }
+                        .clickable(
+                            interactionSource = nextInteractionSource,
+                            indication = null
+                        ) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSkipToNext()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.SkipNext,
                         contentDescription = "Next",
