@@ -345,7 +345,12 @@ fun MainAppContent(
                             onTogglePinFolder = { settingsViewModel.togglePinFolder(it) },
                             onSongClick = { song -> playSongWithBehavior(song, songs) },
                             onPlayAll = { playlist -> playSongWithBehavior(playlist.first(), playlist) },
-                            onShuffleAll = { playlist -> playSongWithBehavior(playlist.shuffled().first(), playlist.shuffled()) },
+                            onShuffleAll = { playlist ->
+                                val shuffled = playlist.shuffled()
+                                if (shuffled.isNotEmpty()) {
+                                    playSongWithBehavior(shuffled.first(), shuffled)
+                                }
+                            },
                             onClearNotifications = { libraryViewModel.clearNotifications() },
                             onBulkDeleteSongs = { songsToDelete ->
                                 libraryViewModel.deleteSongs(songsToDelete.map { it.id })
@@ -404,7 +409,12 @@ fun MainAppContent(
                             },
                             onSongClick = { song, list -> playSongWithBehavior(song, list) },
                             onPlayAll = { list -> playSongWithBehavior(list.first(), list) },
-                            onShuffleAll = { list -> playSongWithBehavior(list.shuffled().first(), list.shuffled()) },
+                            onShuffleAll = { list ->
+                                val shuffled = list.shuffled()
+                                if (shuffled.isNotEmpty()) {
+                                    playSongWithBehavior(shuffled.first(), shuffled)
+                                }
+                            },
                             viewType = try {
                                 LibraryViewType.valueOf(settings.playlistViewType)
                             } catch (_: Exception) {
