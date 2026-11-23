@@ -477,7 +477,7 @@ fun SongDetailsDialog(
     onDismiss: () -> Unit
 ) {
     val file = java.io.File(song.path)
-    val fileSizeMb = if (file.exists()) String.format(java.util.Locale.getDefault(), "%.2f MB", file.length().toDouble() / (1024 * 1024)) else "Unknown"
+    val fileSizeMb = if (file.exists()) String.format(java.util.Locale.ROOT, "%.2f MB", file.length().toDouble() / (1024 * 1024)) else "Unknown"
 
     AlertDialog(
         onDismissRequest = onDismiss,
