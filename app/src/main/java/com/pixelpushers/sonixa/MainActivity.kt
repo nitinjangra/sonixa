@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -19,8 +20,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -314,120 +318,132 @@ fun MainAppContent(
                     .padding(innerPadding)
                     .nestedScroll(nestedScrollConnection)
             ) {
-                // Tab Content
-                when (selectedTab) {
-                    MainTab.LIBRARY -> LibraryScreen(
-                        songs = songs,
-                        currentPlayingSongId = playerState.currentSong?.id,
-                        isNowPlayingPillPresent = playerState.currentSong != null,
-                        notifications = notifications,
-                        playlists = playlists,
-                        pinnedAlbums = settings.pinnedAlbums,
-                        pinnedArtists = settings.pinnedArtists,
-                        pinnedFolders = settings.pinnedFolders,
-                        onTogglePinAlbum = { settingsViewModel.togglePinAlbum(it) },
-                        onTogglePinArtist = { settingsViewModel.togglePinArtist(it) },
-                        onTogglePinFolder = { settingsViewModel.togglePinFolder(it) },
-                        onSongClick = { song -> playSongWithBehavior(song, songs) },
-                        onPlayAll = { playlist -> playSongWithBehavior(playlist.first(), playlist) },
-                        onShuffleAll = { playlist -> playSongWithBehavior(playlist.shuffled().first(), playlist.shuffled()) },
-                        onClearNotifications = { libraryViewModel.clearNotifications() },
-                        onBulkDeleteSongs = { songsToDelete ->
-                            libraryViewModel.deleteSongs(songsToDelete.map { it.id })
-                        },
-                        onBulkAddToPlaylist = { playlistId, songIds ->
-                            songIds.forEach { songId ->
+                // Tab Content with Smooth Slide & Fade Transition
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(300)) + slideInHorizontally(animationSpec = tween(300)) { if (targetState.ordinal > initialState.ordinal) it / 3 else -it / 3 })
+                            .togetherWith(
+                                fadeOut(animationSpec = tween(300)) + slideOutHorizontally(animationSpec = tween(300)) { if (targetState.ordinal > initialState.ordinal) -it / 3 else it / 3 }
+                            )
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    label = "tab_transition"
+                ) { tab ->
+                    when (tab) {
+                        MainTab.LIBRARY -> LibraryScreen(
+                            songs = songs,
+                            currentPlayingSongId = playerState.currentSong?.id,
+                            isNowPlayingPillPresent = playerState.currentSong != null,
+                            notifications = notifications,
+                            playlists = playlists,
+                            pinnedAlbums = settings.pinnedAlbums,
+                            pinnedArtists = settings.pinnedArtists,
+                            pinnedFolders = settings.pinnedFolders,
+                            onTogglePinAlbum = { settingsViewModel.togglePinAlbum(it) },
+                            onTogglePinArtist = { settingsViewModel.togglePinArtist(it) },
+                            onTogglePinFolder = { settingsViewModel.togglePinFolder(it) },
+                            onSongClick = { song -> playSongWithBehavior(song, songs) },
+                            onPlayAll = { playlist -> playSongWithBehavior(playlist.first(), playlist) },
+                            onShuffleAll = { playlist -> playSongWithBehavior(playlist.shuffled().first(), playlist.shuffled()) },
+                            onClearNotifications = { libraryViewModel.clearNotifications() },
+                            onBulkDeleteSongs = { songsToDelete ->
+                                libraryViewModel.deleteSongs(songsToDelete.map { it.id })
+                            },
+                            onBulkAddToPlaylist = { playlistId, songIds ->
+                                songIds.forEach { songId ->
+                                    playlistsViewModel.addSongToPlaylist(playlistId, songId)
+                                }
+                            },
+                            onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
+                            onRescanMusic = { settingsViewModel.rescanLibrary() },
+                            onChooseFolders = { selectedTab = MainTab.SETTINGS },
+                            viewType = try {
+                                LibraryViewType.valueOf(settings.libraryViewType)
+                            } catch (_: Exception) {
+                                LibraryViewType.LIST
+                            },
+                            onViewTypeChange = { settingsViewModel.setLibraryViewType(it) },
+                            materialDesignEnabled = settings.materialDesignEnabled
+                        )
+
+                        MainTab.SEARCH -> SearchScreen(
+                            query = searchQuery,
+                            searchResults = searchResults,
+                            currentPlayingSongId = playerState.currentSong?.id,
+                            playlists = playlists,
+                            onQueryChange = { searchViewModel.updateQuery(it) },
+                            onClearQuery = { searchViewModel.clearQuery() },
+                            onSongClick = { song -> playSongWithBehavior(song, searchResults) },
+                            onAddToQueue = { song -> nowPlayingViewModel.addToQueue(song) },
+                            onTogglePlaylist = { playlistId, songId -> playlistsViewModel.addSongToPlaylist(playlistId, songId) },
+                            onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
+                            onDeleteSong = { song -> searchViewModel.deleteSong(song) },
+                            materialDesignEnabled = settings.materialDesignEnabled
+                        )
+
+                        MainTab.PLAYLISTS -> PlaylistsScreen(
+                            playlists = playlists,
+                            favorites = favorites,
+                            recentlyPlayed = recentlyPlayed,
+                            mostPlayed = mostPlayed,
+                            allSongs = songs,
+                            currentPlayingSongId = playerState.currentSong?.id,
+                            onCreatePlaylist = { playlistsViewModel.createPlaylist(it) },
+                            onAddSongToPlaylist = { playlistId, songId ->
                                 playlistsViewModel.addSongToPlaylist(playlistId, songId)
-                            }
-                        },
-                        onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
-                        onRescanMusic = { settingsViewModel.rescanLibrary() },
-                        onChooseFolders = { selectedTab = MainTab.SETTINGS },
-                        viewType = try {
-                            LibraryViewType.valueOf(settings.libraryViewType)
-                        } catch (_: Exception) {
-                            LibraryViewType.LIST
-                        },
-                        onViewTypeChange = { settingsViewModel.setLibraryViewType(it) },
-                        materialDesignEnabled = settings.materialDesignEnabled
-                    )
+                            },
+                            onDeletePlaylist = { playlistId ->
+                                playlistsViewModel.deletePlaylist(playlistId)
+                            },
+                            getSongsForPlaylist = { playlistId ->
+                                playlistsViewModel.getSongsForPlaylist(playlistId)
+                            },
+                            getSongCountForPlaylist = { playlistId ->
+                                playlistsViewModel.getSongCountForPlaylist(playlistId)
+                            },
+                            onSongClick = { song, list -> playSongWithBehavior(song, list) },
+                            onPlayAll = { list -> playSongWithBehavior(list.first(), list) },
+                            onShuffleAll = { list -> playSongWithBehavior(list.shuffled().first(), list.shuffled()) },
+                            viewType = try {
+                                LibraryViewType.valueOf(settings.playlistViewType)
+                            } catch (_: Exception) {
+                                LibraryViewType.LIST
+                            },
+                            onViewTypeChange = { settingsViewModel.setPlaylistViewType(it) },
+                            materialDesignEnabled = settings.materialDesignEnabled
+                        )
 
-                    MainTab.SEARCH -> SearchScreen(
-                        query = searchQuery,
-                        searchResults = searchResults,
-                        currentPlayingSongId = playerState.currentSong?.id,
-                        playlists = playlists,
-                        onQueryChange = { searchViewModel.updateQuery(it) },
-                        onClearQuery = { searchViewModel.clearQuery() },
-                        onSongClick = { song -> playSongWithBehavior(song, searchResults) },
-                        onAddToQueue = { song -> nowPlayingViewModel.addToQueue(song) },
-                        onTogglePlaylist = { playlistId, songId -> playlistsViewModel.addSongToPlaylist(playlistId, songId) },
-                        onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
-                        onDeleteSong = { song -> searchViewModel.deleteSong(song) },
-                        materialDesignEnabled = settings.materialDesignEnabled
-                    )
-
-                    MainTab.PLAYLISTS -> PlaylistsScreen(
-                        playlists = playlists,
-                        favorites = favorites,
-                        recentlyPlayed = recentlyPlayed,
-                        mostPlayed = mostPlayed,
-                        allSongs = songs,
-                        currentPlayingSongId = playerState.currentSong?.id,
-                        onCreatePlaylist = { playlistsViewModel.createPlaylist(it) },
-                        onAddSongToPlaylist = { playlistId, songId ->
-                            playlistsViewModel.addSongToPlaylist(playlistId, songId)
-                        },
-                        onDeletePlaylist = { playlistId ->
-                            playlistsViewModel.deletePlaylist(playlistId)
-                        },
-                        getSongsForPlaylist = { playlistId ->
-                            playlistsViewModel.getSongsForPlaylist(playlistId)
-                        },
-                        getSongCountForPlaylist = { playlistId ->
-                            playlistsViewModel.getSongCountForPlaylist(playlistId)
-                        },
-                        onSongClick = { song, list -> playSongWithBehavior(song, list) },
-                        onPlayAll = { list -> playSongWithBehavior(list.first(), list) },
-                        onShuffleAll = { list -> playSongWithBehavior(list.shuffled().first(), list.shuffled()) },
-                        viewType = try {
-                            LibraryViewType.valueOf(settings.playlistViewType)
-                        } catch (_: Exception) {
-                            LibraryViewType.LIST
-                        },
-                        onViewTypeChange = { settingsViewModel.setPlaylistViewType(it) },
-                        materialDesignEnabled = settings.materialDesignEnabled
-                    )
-
-                    MainTab.SETTINGS -> SettingsScreen(
-                        settings = settings,
-                        onSetTheme = { settingsViewModel.setTheme(it) },
-                        onSetMatchAlbumColors = { settingsViewModel.setMatchAlbumColors(it) },
-                        onSetGaplessPlayback = { settingsViewModel.setGaplessPlayback(it) },
-                        onSetHighResOutput = { settingsViewModel.setHighResOutput(it) },
-                        onSetShowFormatBadges = { settingsViewModel.setShowFormatBadges(it) },
-                        onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
-                        onSetSongClickBehavior = { settingsViewModel.setSongClickBehavior(it) },
-                        onSetDefaultThumbnailIndex = { settingsViewModel.setDefaultThumbnailIndex(it) },
-                        onSetResumePlaybackOnStart = { settingsViewModel.setResumePlaybackOnStart(it) },
-                        onSetPauseOnAudioDisconnect = { settingsViewModel.setPauseOnAudioDisconnect(it) },
-                        onSetPauseOnZeroVolume = { settingsViewModel.setPauseOnZeroVolume(it) },
-                        onGenerateRandomTheme = { settingsViewModel.generateRandomVectorTheme() },
-                        onAddSkippedFolder = { settingsViewModel.addSkippedFolder(it) },
-                        onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
-                        onOpenEqualizer = { activeOverlay = ScreenOverlay.EQUALIZER },
-                        onRescanMusic = { settingsViewModel.rescanLibrary() },
-                        onSetFilterShortTracks = { settingsViewModel.setFilterShortTracks(it) },
-                        onSetVibrationEnabled = { settingsViewModel.setVibrationEnabled(it) },
-                        onChooseScanFolder = onChooseFolder,
-                        onChooseSkippedFolder = onChooseSkippedFolder,
-                        onSetMaterialDesignEnabled = { settingsViewModel.setMaterialDesignEnabled(it) },
-                        onSetMaterialYouEnabled = { settingsViewModel.setMaterialYouEnabled(it) },
-                        onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
-                        onExportBackup = onExportBackup,
-                        onRestoreBackup = onRestoreBackup,
-                        onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) }
-                    )
+                        MainTab.SETTINGS -> SettingsScreen(
+                            settings = settings,
+                            onSetTheme = { settingsViewModel.setTheme(it) },
+                            onSetMatchAlbumColors = { settingsViewModel.setMatchAlbumColors(it) },
+                            onSetGaplessPlayback = { settingsViewModel.setGaplessPlayback(it) },
+                            onSetHighResOutput = { settingsViewModel.setHighResOutput(it) },
+                            onSetShowFormatBadges = { settingsViewModel.setShowFormatBadges(it) },
+                            onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
+                            onSetSongClickBehavior = { settingsViewModel.setSongClickBehavior(it) },
+                            onSetDefaultThumbnailIndex = { settingsViewModel.setDefaultThumbnailIndex(it) },
+                            onSetResumePlaybackOnStart = { settingsViewModel.setResumePlaybackOnStart(it) },
+                            onSetPauseOnAudioDisconnect = { settingsViewModel.setPauseOnAudioDisconnect(it) },
+                            onSetPauseOnZeroVolume = { settingsViewModel.setPauseOnZeroVolume(it) },
+                            onGenerateRandomTheme = { settingsViewModel.generateRandomVectorTheme() },
+                            onAddSkippedFolder = { settingsViewModel.addSkippedFolder(it) },
+                            onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
+                            onOpenEqualizer = { activeOverlay = ScreenOverlay.EQUALIZER },
+                            onRescanMusic = { settingsViewModel.rescanLibrary() },
+                            onSetFilterShortTracks = { settingsViewModel.setFilterShortTracks(it) },
+                            onSetVibrationEnabled = { settingsViewModel.setVibrationEnabled(it) },
+                            onChooseScanFolder = onChooseFolder,
+                            onChooseSkippedFolder = onChooseSkippedFolder,
+                            onSetMaterialDesignEnabled = { settingsViewModel.setMaterialDesignEnabled(it) },
+                            onSetMaterialYouEnabled = { settingsViewModel.setMaterialYouEnabled(it) },
+                            onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
+                            onExportBackup = onExportBackup,
+                            onRestoreBackup = onRestoreBackup,
+                            onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) }
+                        )
+                    }
                 }
 
                 // Floating Glass Pills (Mini Player pinned, Navigation Bar scroll-hiding)

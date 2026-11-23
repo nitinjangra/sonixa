@@ -59,7 +59,7 @@ fun GlassNavigationBar(
         modifier = modifier
             .width(204.dp)
             .height(56.dp),
-        cornerRadius = 28.dp
+        cornerRadius = 24.dp
     ) {
         Row(
             modifier = Modifier
