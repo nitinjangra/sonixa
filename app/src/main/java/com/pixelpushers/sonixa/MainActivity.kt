@@ -174,7 +174,11 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     onChooseFolder = { folderPickerLauncher.launch(null) },
                     onChooseSkippedFolder = { skippedFolderPickerLauncher.launch(null) },
-                    onExportBackup = { exportBackupLauncher.launch("Sonixa_Backup.json") },
+                    onExportBackup = {
+                        val dateFormat = java.text.SimpleDateFormat("dd_MM_yyyy_HHmmss", java.util.Locale.getDefault())
+                        val timestamp = dateFormat.format(java.util.Date())
+                        exportBackupLauncher.launch("Sonixa_Backup_$timestamp.json")
+                    },
                     onRestoreBackup = { restoreBackupLauncher.launch(arrayOf("application/json", "*/*")) }
                 )
             }

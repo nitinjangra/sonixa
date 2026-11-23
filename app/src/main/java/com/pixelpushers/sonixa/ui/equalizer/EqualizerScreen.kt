@@ -261,40 +261,19 @@ fun EqualizerScreen(
                                     .height(sliderTrackHeight),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (materialDesignEnabled) {
-                                    Slider(
-                                        value = levelDb.toFloat(),
-                                        onValueChange = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onBandLevelChange(bandIndex, it.toInt())
-                                        },
-                                        valueRange = -12f..12f,
-                                        enabled = state.isEnabled,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = Color.White,
-                                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                                            inactiveTrackColor = MaterialTheme.colorScheme.background
-                                        ),
-                                        modifier = Modifier
-                                            .width(sliderTrackHeight)
-                                            .height(48.dp)
-                                            .graphicsLayer(rotationZ = -90f)
-                                    )
-                                } else {
-                                    VerticalSlider(
-                                        value = levelDb.toFloat(),
-                                        onValueChange = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onBandLevelChange(bandIndex, it.toInt())
-                                        },
-                                        valueRange = -12f..12f,
-                                        enabled = state.isEnabled,
-                                        activeColor = MaterialTheme.colorScheme.primary,
-                                        inactiveColor = MaterialTheme.colorScheme.background,
-                                        thumbColor = Color.White,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
+                                VerticalSlider(
+                                    value = levelDb.toFloat(),
+                                    onValueChange = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onBandLevelChange(bandIndex, it.toInt())
+                                    },
+                                    valueRange = -12f..12f,
+                                    enabled = state.isEnabled,
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    inactiveColor = if (materialDesignEnabled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.background,
+                                    thumbColor = if (materialDesignEnabled) MaterialTheme.colorScheme.primary else Color.White,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
