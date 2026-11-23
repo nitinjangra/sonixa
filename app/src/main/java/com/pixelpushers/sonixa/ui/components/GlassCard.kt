@@ -1,5 +1,6 @@
 package com.pixelpushers.sonixa.ui.components
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -39,21 +42,33 @@ fun GlassCard(
     }
 
     val alphaMultiplier = glassmorphicLevel / 5f
-    val elevation = (glassmorphicLevel * 5).dp
+    val elevation = (glassmorphicLevel * 7).dp
+
+    val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && glassmorphicLevel >= 4) {
+        Modifier.graphicsLayer {
+            renderEffect = android.graphics.RenderEffect.createBlurEffect(
+                glassmorphicLevel * 6f,
+                glassmorphicLevel * 6f,
+                android.graphics.Shader.TileMode.CLAMP
+            ).asComposeRenderEffect()
+        }
+    } else {
+        Modifier
+    }
 
     val glassBackground = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.15f * alphaMultiplier + 0.1f),
-                Color.White.copy(alpha = 0.05f * alphaMultiplier),
-                Color(0xEE12151E).copy(alpha = 0.5f + 0.5f * alphaMultiplier)
+                Color.White.copy(alpha = 0.3f * alphaMultiplier + 0.15f),
+                Color.White.copy(alpha = 0.12f * alphaMultiplier + 0.05f),
+                Color(0xFF080B10).copy(alpha = 0.75f + 0.24f * alphaMultiplier)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.8f + 0.2f * alphaMultiplier),
-                Color(0xE6F0F4F8).copy(alpha = 0.7f + 0.3f * alphaMultiplier)
+                Color.White.copy(alpha = 0.9f + 0.1f * alphaMultiplier),
+                Color(0xFFE2E8F0).copy(alpha = 0.85f + 0.15f * alphaMultiplier)
             )
         )
     }
@@ -61,15 +76,15 @@ fun GlassCard(
     val glassBorder = if (isDark) {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.7f * alphaMultiplier),
-                Color.White.copy(alpha = 0.25f * alphaMultiplier),
+                Color.White.copy(alpha = 0.85f * alphaMultiplier),
+                Color.White.copy(alpha = 0.35f * alphaMultiplier),
                 Color.Transparent
             )
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
-                Color.Black.copy(alpha = 0.5f * alphaMultiplier),
+                Color.Black.copy(alpha = 0.6f * alphaMultiplier),
                 Color.Transparent
             )
         )
@@ -80,12 +95,13 @@ fun GlassCard(
             elevation = elevation,
             shape = shape,
             clip = false,
-            ambientColor = Color.Black.copy(alpha = 0.3f * alphaMultiplier),
-            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f * alphaMultiplier)
+            ambientColor = Color.Black.copy(alpha = 0.4f * alphaMultiplier),
+            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f * alphaMultiplier)
         )
         .clip(shape)
+        .then(blurModifier)
         .background(glassBackground)
-        .border(width = (0.5f + 0.2f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
+        .border(width = (0.75f + 0.35f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
 
     if (onClick != null) {
         Box(modifier = boxModifier.clickable { onClick() }) { content() }
