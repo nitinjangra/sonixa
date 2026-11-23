@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -78,11 +79,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -169,7 +172,42 @@ fun LibraryScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(selectedSection) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragOffset += dragAmount
+                    },
+                    onDragEnd = {
+                        val threshold = 40f
+                        val currentIdx = LibrarySection.entries.indexOf(selectedSection)
+                        if (dragOffset < -threshold) {
+                            // Swipe Left -> next section
+                            val nextIdx = (currentIdx + 1).coerceAtMost(LibrarySection.entries.size - 1)
+                            selectedSection = LibrarySection.entries[nextIdx]
+                            selectedAlbumName = null
+                            selectedArtistName = null
+                            selectedFolderPath = null
+                        } else if (dragOffset > threshold) {
+                            // Swipe Right -> previous section
+                            val prevIdx = (currentIdx - 1).coerceAtLeast(0)
+                            selectedSection = LibrarySection.entries[prevIdx]
+                            selectedAlbumName = null
+                            selectedArtistName = null
+                            selectedFolderPath = null
+                        }
+                        dragOffset = 0f
+                    },
+                    onDragCancel = {
+                        dragOffset = 0f
+                    }
+                )
+            }
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             Row(
