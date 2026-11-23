@@ -249,11 +249,15 @@ fun MainAppContent(
 
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                if (delta < -12f) {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = consumed.y
+                if (delta < -8f) {
                     isPillVisibleByScroll = false
-                } else if (delta > 12f) {
+                } else if (delta > 8f) {
                     isPillVisibleByScroll = true
                 }
                 return Offset.Zero
