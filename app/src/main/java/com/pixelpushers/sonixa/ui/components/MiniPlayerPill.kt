@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,7 +99,7 @@ fun MiniPlayerPill(
     GlassPill(
         glassmorphicLevel = glassmorphicLevel,
         modifier = modifier
-            .width(204.dp)
+            .fillMaxWidth(0.9f)
             .height(64.dp)
             .clickable { onClick() },
         cornerRadius = 28.dp
@@ -143,7 +144,7 @@ fun MiniPlayerPill(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // Animated Title & Artist
+            // Animated Title & Artist (Reverted width & song name layout)
             AnimatedContent(
                 targetState = song,
                 transitionSpec = {
@@ -153,27 +154,24 @@ fun MiniPlayerPill(
                 modifier = Modifier.weight(1f),
                 label = "mini_player_text_transition"
             ) { targetSong ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = targetSong.title,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        overflow = TextOverflow.Ellipsis
                     )
-
+                    Spacer(modifier = Modifier.height(1.dp))
                     Text(
-                        text = " • ${targetSong.artist}",
-                        fontSize = 13.sp,
+                        text = targetSong.artist,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
