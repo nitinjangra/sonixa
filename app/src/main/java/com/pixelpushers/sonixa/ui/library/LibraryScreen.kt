@@ -1523,6 +1523,7 @@ fun AlbumsList(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else RoundedCornerShape(12.dp)
                 AsyncImage(
                     model = album.artworkUri,
                     fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
@@ -1531,7 +1532,7 @@ fun AlbumsList(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(thumbShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
 
@@ -1619,6 +1620,7 @@ fun AlbumsGrid(
                     .fillMaxWidth()
                     .clickable { onAlbumClick(album.albumName) }
             ) {
+                val thumbShape = if (isPinned) RoundedCornerShape(topStart = 36.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 36.dp) else RoundedCornerShape(16.dp)
                 Box {
                     AsyncImage(
                         model = album.artworkUri,
@@ -1629,7 +1631,7 @@ fun AlbumsGrid(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(thumbShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     )
 
@@ -1726,6 +1728,7 @@ fun ArtistsList(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else CircleShape
                     AsyncImage(
                         model = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }?.artworkUri,
                         fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
@@ -1734,7 +1737,7 @@ fun ArtistsList(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(CircleShape)
+                            .clip(thumbShape)
                     )
 
                     Spacer(modifier = Modifier.width(16.dp))
@@ -1805,12 +1808,6 @@ fun ArtistsGrid(
             )
     }
 
-    val shape = if (materialDesignEnabled) {
-        RoundedCornerShape(topStart = 32.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 32.dp)
-    } else {
-        RoundedCornerShape(16.dp)
-    }
-
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
@@ -1821,6 +1818,14 @@ fun ArtistsGrid(
         items(artists) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
             val firstSong = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }
+
+            val cardShape = if (materialDesignEnabled) {
+                if (isPinned) RoundedCornerShape(topStart = 36.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 36.dp)
+                else RoundedCornerShape(topStart = 32.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 32.dp)
+            } else {
+                RoundedCornerShape(16.dp)
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1830,7 +1835,7 @@ fun ArtistsGrid(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(shape)
+                        .clip(cardShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     AsyncImage(
