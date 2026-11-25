@@ -36,8 +36,12 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -80,6 +84,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +95,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -160,6 +166,9 @@ fun LibraryScreen(
     }
 
     val libraryViewType = viewType
+    val songsListState = rememberLazyListState()
+    val songsGridState = rememberLazyGridState()
+
     var isBulkSelectActive by remember { mutableStateOf(false) }
     var selectedSongIds by remember { mutableStateOf(setOf<Long>()) }
 
@@ -494,7 +503,8 @@ fun LibraryScreen(
                             onSelectToggle = toggleSelectSong,
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
-                            onChooseFolders = onChooseFolders
+                            onChooseFolders = onChooseFolders,
+                            listState = songsListState
                         )
                     } else {
                         SongsGrid(
@@ -505,7 +515,8 @@ fun LibraryScreen(
                             onSelectToggle = toggleSelectSong,
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
-                            onChooseFolders = onChooseFolders
+                            onChooseFolders = onChooseFolders,
+                            gridState = songsGridState
                         )
                     }
                 }
@@ -1025,7 +1036,17 @@ fun LibraryScreen(
 
         // Floating "Shuffle All" FAB for Songs List
         val isSongsSection = selectedSection == LibrarySection.SONGS && songs.isNotEmpty() && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
-        val fabBottomPadding = if (isNowPlayingPillPresent) 160.dp else 88.dp
+        val fabBottomPadding = if (isNowPlayingPillPresent) 176.dp else 104.dp
+
+        val isFabExpanded by remember {
+            derivedStateOf {
+                if (libraryViewType == LibraryViewType.LIST) {
+                    songsListState.firstVisibleItemIndex == 0 && songsListState.firstVisibleItemScrollOffset < 100
+                } else {
+                    songsGridState.firstVisibleItemIndex == 0 && songsGridState.firstVisibleItemScrollOffset < 100
+                }
+            }
+        }
 
         AnimatedVisibility(
             visible = isSongsSection,
@@ -1035,35 +1056,73 @@ fun LibraryScreen(
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = fabBottomPadding)
         ) {
-            FloatingActionButton(
-                onClick = {
-                    val shuffled = songs.shuffled()
-                    if (shuffled.isNotEmpty()) {
-                        onShuffleAll(shuffled)
-                    }
-                },
-                shape = RoundedCornerShape(24.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.Black,
-                elevation = FloatingActionButtonDefaults.elevation(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            val onClickShuffle = {
+                val shuffled = songs.shuffled()
+                if (shuffled.isNotEmpty()) {
+                    onShuffleAll(shuffled)
+                }
+            }
+
+            if (materialDesignEnabled) {
+                FloatingActionButton(
+                    onClick = onClickShuffle,
+                    shape = RoundedCornerShape(24.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.Black,
+                    elevation = FloatingActionButtonDefaults.elevation(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Shuffle,
-                        contentDescription = "Shuffle All",
-                        tint = Color.Black,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Shuffle All",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shuffle,
+                            contentDescription = "Shuffle All",
+                            tint = Color.Black,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        AnimatedVisibility(visible = isFabExpanded) {
+                            Row {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Shuffle All",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .shadow(8.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable { onClickShuffle() }
+                        .padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Shuffle,
+                            contentDescription = "Shuffle All",
+                            tint = Color.Black,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        AnimatedVisibility(visible = isFabExpanded) {
+                            Row {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Shuffle All",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1079,7 +1138,8 @@ fun SongsList(
     onSelectToggle: (Long) -> Unit = {},
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
-    onChooseFolders: () -> Unit = {}
+    onChooseFolders: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState()
 ) {
     if (songs.isEmpty()) {
         EmptyLibraryState(
@@ -1088,6 +1148,7 @@ fun SongsList(
         )
     } else {
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = 160.dp),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -1114,7 +1175,8 @@ fun SongsGrid(
     onSelectToggle: (Long) -> Unit,
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
-    onChooseFolders: () -> Unit = {}
+    onChooseFolders: () -> Unit = {},
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
     if (songs.isEmpty()) {
         EmptyLibraryState(
@@ -1123,6 +1185,7 @@ fun SongsGrid(
         )
     } else {
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
