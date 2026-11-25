@@ -426,6 +426,7 @@ fun MainAppContent(
 
                         MainTab.SETTINGS -> SettingsScreen(
                             settings = settings,
+                            songs = songs,
                             onSetTheme = { settingsViewModel.setTheme(it) },
                             onSetMatchAlbumColors = { settingsViewModel.setMatchAlbumColors(it) },
                             onSetGaplessPlayback = { settingsViewModel.setGaplessPlayback(it) },

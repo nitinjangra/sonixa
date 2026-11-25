@@ -1,10 +1,13 @@
 package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
+import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -92,6 +96,7 @@ fun SettingsScreen(
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
     onSetStartDefaultTimerOnPlayback: (Boolean) -> Unit = {},
+    songs: List<SongEntity> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -101,6 +106,7 @@ fun SettingsScreen(
     var showGlassmorphicSheet by remember { mutableStateOf(false) }
     var showMusicScanPage by remember { mutableStateOf(false) }
     var showDefaultSleepTimerSheet by remember { mutableStateOf(false) }
+    var showDiagnosticsDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -115,12 +121,19 @@ fun SettingsScreen(
                 onSetIgnoreTracksSmallerThan1Mb = onSetIgnoreTracksSmallerThan1Mb,
                 onChooseScanFolder = onChooseScanFolder,
                 onOpenSkippedFolders = { showSkippedFoldersSheet = true },
+                onOpenDiagnostics = { showDiagnosticsDialog = true },
                 onScanNow = {
                     onRescanMusic()
                     showMusicScanPage = false
                 },
                 onBack = { showMusicScanPage = false }
             )
+            if (showDiagnosticsDialog) {
+                MusicLibraryDiagnosticsDialog(
+                    songs = songs,
+                    onDismiss = { showDiagnosticsDialog = false }
+                )
+            }
             return@Box
         }
 
@@ -865,6 +878,7 @@ fun MusicScanSettingsPage(
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit,
     onChooseScanFolder: () -> Unit,
     onOpenSkippedFolders: () -> Unit,
+    onOpenDiagnostics: () -> Unit = {},
     onScanNow: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -941,6 +955,11 @@ fun MusicScanSettingsPage(
                             title = "Manage skipped folders",
                             subtitle = "${settings.skippedFolderPaths.size} folders explicitly skipped",
                             onClick = onOpenSkippedFolders
+                        )
+                        SettingsRowClickable(
+                            title = "Music library format diagnostics",
+                            subtitle = "Analyze audio formats and check for file health",
+                            onClick = onOpenDiagnostics
                         )
                     }
                 }
@@ -1056,4 +1075,101 @@ fun SkippedFoldersSheet(
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
+
+@Composable
+fun MusicLibraryDiagnosticsDialog(
+    songs: List<SongEntity>,
+    onDismiss: () -> Unit
+) {
+    val totalSongs = songs.size
+    val formatGroups = songs.groupBy { 
+        if (it.isFlac) "FLAC Lossless" else it.mimeType.substringAfter("/").uppercase() 
+    }
+    val missingFiles = songs.filter { it.path.isNotEmpty() && !java.io.File(it.path).exists() }
+    val lowBitrateSongs = songs.filter { !it.isFlac && it.bitRate < 192 && it.bitRate > 0 }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Library Format Diagnostics",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = "Total Track Count: $totalSongs",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Audio Formats Breakdown:",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                formatGroups.forEach { (format, list) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "• $format", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(text = "${list.size} tracks", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Format Health & Issues Analysis:",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                if (missingFiles.isEmpty()) {
+                    Text(
+                        text = "✓ All track file paths exist and are accessible on storage.",
+                        fontSize = 13.sp,
+                        color = Color(0xFF10B981)
+                    )
+                } else {
+                    Text(
+                        text = "⚠ Found ${missingFiles.size} missing/inaccessible file paths.",
+                        fontSize = 13.sp,
+                        color = Color(0xFFEF4444)
+                    )
+                }
+
+                if (lowBitrateSongs.isNotEmpty()) {
+                    Text(
+                        text = "ℹ ${lowBitrateSongs.size} lossy tracks detected under 192 kbps.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "✓ Excellent audio quality profile across library tracks.",
+                        fontSize = 13.sp,
+                        color = Color(0xFF10B981)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text("Close", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
 }
