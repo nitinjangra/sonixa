@@ -573,7 +573,17 @@ fun MainAppContent(
                             },
                             onDismiss = { activeOverlay = ScreenOverlay.NONE },
                             onOpenEqualizer = { activeOverlay = ScreenOverlay.EQUALIZER },
-                            onOpenSleepTimer = { showSleepTimerSheet = true },
+                            onOpenSleepTimer = {
+                                if (settings.defaultSleepTimerMinutes != 0) {
+                                    if (playerState.isSleepTimerActive) {
+                                        nowPlayingViewModel.stopSleepTimer()
+                                    } else {
+                                        nowPlayingViewModel.startSleepTimer(settings.defaultSleepTimerMinutes)
+                                    }
+                                } else {
+                                    showSleepTimerSheet = true
+                                }
+                            },
                             onOpenLyrics = {
                                 playerState.currentSong?.let { lyricsViewModel.loadLyricsForSong(it.id) }
                                 activeOverlay = ScreenOverlay.LYRICS
@@ -632,6 +642,10 @@ fun MainAppContent(
                         },
                         onStopTimer = {
                             nowPlayingViewModel.stopSleepTimer()
+                        },
+                        onOpenSettings = {
+                            activeOverlay = ScreenOverlay.NONE
+                            selectedTab = MainTab.SETTINGS
                         },
                         materialDesignEnabled = settings.materialDesignEnabled
                     )

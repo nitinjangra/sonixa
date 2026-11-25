@@ -91,6 +91,7 @@ fun SettingsScreen(
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
+    onSetStartDefaultTimerOnPlayback: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -255,6 +256,13 @@ fun SettingsScreen(
                             title = "Default sleep timer duration",
                             subtitle = if (settings.defaultSleepTimerMinutes == -1) "End of Track" else "${settings.defaultSleepTimerMinutes} minutes",
                             onClick = { showDefaultSleepTimerSheet = true }
+                        )
+                        SettingsRowSwitch(
+                            title = "Start default timer on playback",
+                            subtitle = "Automatically start default sleep timer when music starts playing",
+                            checked = settings.startDefaultTimerOnPlayback,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetStartDefaultTimerOnPlayback
                         )
                     }
                 }

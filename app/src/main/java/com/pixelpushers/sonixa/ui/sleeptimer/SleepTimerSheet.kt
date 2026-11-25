@@ -48,6 +48,7 @@ fun SleepTimerSheet(
     onDismiss: () -> Unit,
     onStartTimer: (minutes: Int) -> Unit,
     onStopTimer: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     materialDesignEnabled: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState()
@@ -163,6 +164,28 @@ fun SleepTimerSheet(
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
                 )
+            } else if (defaultMinutes == 0) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "Default timer is not set.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Configure in Settings →",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            onDismiss()
+                            onOpenSettings()
+                        }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))

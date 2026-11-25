@@ -49,8 +49,8 @@ class NowPlayingViewModel @Inject constructor(
     val playerState: StateFlow<PlayerState> = _playerState.asStateFlow()
 
     private var sleepTimerJob: Job? = null
-
     private var hasRestoredLastPlayed = false
+    private var hasAutoStartedTimerOnSession = false
 
     init {
         // Observe database changes so queue and currentSong are always in sync with DB updates
@@ -170,6 +170,11 @@ class NowPlayingViewModel @Inject constructor(
 
         viewModelScope.launch {
             songDao.incrementPlayCount(song.id)
+            val settings = userSettingsRepository.userSettingsFlow.first()
+            if (settings.startDefaultTimerOnPlayback && !hasAutoStartedTimerOnSession && !_playerState.value.isSleepTimerActive && settings.defaultSleepTimerMinutes != 0) {
+                hasAutoStartedTimerOnSession = true
+                startSleepTimer(settings.defaultSleepTimerMinutes)
+            }
         }
     }
 

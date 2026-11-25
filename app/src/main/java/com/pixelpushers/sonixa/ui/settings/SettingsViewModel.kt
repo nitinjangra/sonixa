@@ -89,6 +89,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setDefaultSleepTimerMinutes(minutes) }
     }
 
+    fun setStartDefaultTimerOnPlayback(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setStartDefaultTimerOnPlayback(enabled) }
+    }
+
     fun setMatchAlbumColors(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setMatchAlbumColors(enabled) }
     }
