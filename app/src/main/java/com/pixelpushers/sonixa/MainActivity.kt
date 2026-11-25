@@ -624,6 +624,7 @@ fun MainAppContent(
                 if (showSleepTimerSheet) {
                     SleepTimerSheet(
                         isTimerActive = playerState.isSleepTimerActive,
+                        sleepTimerRemainingMs = playerState.sleepTimerRemainingMs,
                         defaultMinutes = settings.defaultSleepTimerMinutes,
                         onDismiss = { showSleepTimerSheet = false },
                         onStartTimer = { minutes ->
