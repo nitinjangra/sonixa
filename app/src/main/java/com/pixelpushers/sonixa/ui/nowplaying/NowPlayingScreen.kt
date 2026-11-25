@@ -1,6 +1,8 @@
 package com.pixelpushers.sonixa.ui.nowplaying
 
 import androidx.activity.compose.BackHandler
+import com.pixelpushers.sonixa.ui.components.FileInfoDialog
+import java.util.Locale
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
@@ -790,6 +792,16 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+
+        if (showFileInfoDialog) {
+            val currentSong = queue.getOrNull(currentIndex) ?: queue.firstOrNull()
+            if (currentSong != null) {
+                FileInfoDialog(
+                    song = currentSong,
+                    onDismiss = { showFileInfoDialog = false }
+                )
+            }
+        }
     }
 }
 
@@ -894,62 +906,6 @@ fun ShortcutItem(
             }
         }
     }
-
-//    if (showFileInfoDialog) {
-//        val file = java.io.File(song.path)
-//        val fileSizeMb = if (file.exists()) String.format(java.util.Locale.getDefault(), "%.2f MB", file.length().toDouble() / (1024 * 1024)) else "Unknown"
-//        AlertDialog(
-//            onDismissRequest = { showFileInfoDialog = false },
-//            title = { Text("File Info") },
-//            text = {
-//                Column(
-//                    verticalArrangement = Arrangement.spacedBy(6.dp)
-//                ) {
-//                    FileInfoRow("Title", song.title)
-//                    FileInfoRow("Artist", song.artist)
-//                    FileInfoRow("Album", song.album)
-//                    FileInfoRow("Format", if (song.isFlac) "FLAC Lossless" else song.mimeType.substringAfter("/").uppercase())
-//                    FileInfoRow("Sample Rate", "${song.sampleRate} Hz")
-//                    FileInfoRow("Bit Depth", "${if (song.bitDepth > 0) song.bitDepth else 16}-bit")
-//                    FileInfoRow("Bitrate", "${song.bitRate} kbps")
-//                    FileInfoRow("Duration", formatDuration(song.duration))
-//                    FileInfoRow("File Size", fileSizeMb)
-//                    FileInfoRow("Path", song.path)
-//                }
-//            },
-//            confirmButton = {
-//                Button(
-//                    onClick = { showFileInfoDialog = false },
-//                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-//                ) {
-//                    Text("Close", color = Color.Black)
-//                }
-//            }
-//        )
-//    }
-//}
-//
-//@Composable
-//fun FileInfoRow(label: String, value: String) {
-//    Row(
-//        modifier = Modifier.fillMaxWidth(),
-//        horizontalArrangement = Arrangement.SpaceBetween
-//    ) {
-//        Text(
-//            text = label,
-//            fontSize = 13.sp,
-//            fontWeight = FontWeight.SemiBold,
-//            color = MaterialTheme.colorScheme.onSurfaceVariant
-//        )
-//        Spacer(modifier = Modifier.width(16.dp))
-//        Text(
-//            text = value,
-//            fontSize = 13.sp,
-//            color = MaterialTheme.colorScheme.onSurface,
-//            maxLines = 3,
-//            overflow = TextOverflow.Ellipsis,
-//            textAlign = TextAlign.End,
-//            modifier = Modifier.weight(1f)
-//        )
-//    }
 }
+
+
