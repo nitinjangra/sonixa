@@ -67,6 +67,8 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1019,6 +1021,51 @@ fun LibraryScreen(
                 onClear = onClearNotifications,
                 onDismiss = { showNotificationsSheet = false }
             )
+        }
+
+        // Floating "Shuffle All" FAB for Songs List
+        val isSongsSection = selectedSection == LibrarySection.SONGS && songs.isNotEmpty() && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
+        val fabBottomPadding = if (isNowPlayingPillPresent) 160.dp else 88.dp
+
+        AnimatedVisibility(
+            visible = isSongsSection,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = fabBottomPadding)
+        ) {
+            FloatingActionButton(
+                onClick = {
+                    val shuffled = songs.shuffled()
+                    if (shuffled.isNotEmpty()) {
+                        onShuffleAll(shuffled)
+                    }
+                },
+                shape = RoundedCornerShape(24.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.Black,
+                elevation = FloatingActionButtonDefaults.elevation(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = "Shuffle All",
+                        tint = Color.Black,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Shuffle All",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
+            }
         }
     }
 }
