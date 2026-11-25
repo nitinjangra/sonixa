@@ -119,6 +119,18 @@ class ScannerAndQueueTest {
         assertEquals(1, shapeIndex)
     }
 
+    @Test
+    fun testCrossfadeVolumeEnvelopeCalculation() {
+        val crossfadeSeconds = 5
+        val crossfadeMs = crossfadeSeconds * 1000L
+        val durMs = 180000L
+        val posMs = 177000L
+        val remainingMs = durMs - posMs
+
+        val fadeOutFraction = (remainingMs.toFloat() / crossfadeMs).coerceIn(0.05f, 1f)
+        assertEquals(0.6f, fadeOutFraction, 0.01f)
+    }
+
     // --- Negative Test Flows ---
 
     @Test

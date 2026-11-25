@@ -108,16 +108,47 @@ class MusicPlayerManager @Inject constructor(
             } catch (_: Exception) {}
         }, MoreExecutors.directExecutor())
 
+        var isCrossfading = false
+
         scope.launch {
             while (true) {
-                delay(500)
+                delay(100)
                 mediaController?.let { controller ->
                     val active = controller.isPlaying || (controller.playWhenReady && controller.playbackState != Player.STATE_ENDED)
+                    val pos = controller.currentPosition.coerceAtLeast(0L)
+                    val dur = controller.duration.coerceAtLeast(0L)
+
                     _playbackState.value = _playbackState.value.copy(
                         isPlaying = active,
-                        currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
-                        durationMs = controller.duration.coerceAtLeast(0L)
+                        currentPositionMs = pos,
+                        durationMs = dur
                     )
+
+                    // Crossfade & Gapless volume envelope
+                    try {
+                        val settings = settingsRepository.userSettingsFlow.first()
+                        val crossfadeMs = settings.crossfadeSeconds * 1000L
+
+                        if (controller.isPlaying && crossfadeMs > 0 && dur > crossfadeMs * 2) {
+                            val remainingMs = dur - pos
+                            if (remainingMs in 1..crossfadeMs && controller.hasNextMediaItem()) {
+                                val fadeOutFraction = (remainingMs.toFloat() / crossfadeMs).coerceIn(0.05f, 1f)
+                                controller.volume = fadeOutFraction
+                                isCrossfading = true
+                            } else if (isCrossfading && pos in 0..crossfadeMs) {
+                                val fadeInFraction = (pos.toFloat() / crossfadeMs).coerceIn(0.05f, 1f)
+                                controller.volume = fadeInFraction
+                            } else if (isCrossfading && pos > crossfadeMs) {
+                                controller.volume = 1.0f
+                                isCrossfading = false
+                            }
+                        } else {
+                            if (controller.volume != 1.0f) {
+                                controller.volume = 1.0f
+                            }
+                            isCrossfading = false
+                        }
+                    } catch (_: Exception) {}
                 }
             }
         }
