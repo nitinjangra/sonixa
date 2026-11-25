@@ -228,6 +228,14 @@ class NowPlayingViewModel @Inject constructor(
         )
     }
 
+    fun stopSleepTimer() {
+        sleepTimerJob?.cancel()
+        _playerState.value = _playerState.value.copy(
+            isSleepTimerActive = false,
+            sleepTimerRemainingMs = 0L
+        )
+    }
+
     fun startSleepTimer(minutes: Int) {
         sleepTimerJob?.cancel()
         if (minutes <= 0) {

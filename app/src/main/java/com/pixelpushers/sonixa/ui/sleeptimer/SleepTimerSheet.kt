@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SleepTimerSheet(
+    isTimerActive: Boolean = false,
     onDismiss: () -> Unit,
     onStartTimer: (minutes: Int) -> Unit,
+    onStopTimer: () -> Unit = {},
     materialDesignEnabled: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState()
@@ -61,7 +63,7 @@ fun SleepTimerSheet(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Sleep Timer",
+                text = if (isTimerActive) "Sleep Timer Active" else "Sleep Timer",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -69,86 +71,101 @@ fun SleepTimerSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            if (materialDesignEnabled) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    options.forEachIndexed { index, min ->
-                        val isSelected = selectedMinutes == min
-                        val labelText = if (min == -1) "End of Track" else "$min min"
-                        val shape = when (index) {
-                            0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-                            options.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
-                            else -> RoundedCornerShape(6.dp)
-                        }
+            if (!isTimerActive) {
+                if (materialDesignEnabled) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        options.forEachIndexed { index, min ->
+                            val isSelected = selectedMinutes == min
+                            val labelText = if (min == -1) "End of Track" else "$min min"
+                            val shape = when (index) {
+                                0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                                options.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+                                else -> RoundedCornerShape(6.dp)
+                            }
 
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(shape)
-                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { selectedMinutes = min },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = labelText,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(shape)
+                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable { selectedMinutes = min },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = labelText,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        options.forEach { min ->
+                            val isSelected = selectedMinutes == min
+                            val labelText = if (min == -1) "End of Track" else "$min min"
+
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedMinutes = min },
+                                label = { Text(labelText) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = Color.Black
+                                )
                             )
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(28.dp))
             } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    options.forEach { min ->
-                        val isSelected = selectedMinutes == min
-                        val labelText = if (min == -1) "End of Track" else "$min min"
-
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedMinutes = min },
-                            label = { Text(labelText) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.Black
-                            )
-                        )
-                    }
-                }
+                Text(
+                    text = "A sleep timer is currently running. Tap below to stop it.",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(28.dp))
             }
-
-            Spacer(modifier = Modifier.height(28.dp))
 
             Button(
                 onClick = {
-                    onStartTimer(selectedMinutes)
+                    if (isTimerActive) {
+                        onStopTimer()
+                    } else {
+                        onStartTimer(selectedMinutes)
+                    }
                     onDismiss()
                 },
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isTimerActive) Color(0xFFEF4444) else MaterialTheme.colorScheme.primary
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
                 Text(
-                    text = "Start Timer",
+                    text = if (isTimerActive) "Stop Timer" else "Start Timer",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = if (isTimerActive) Color.White else Color.Black
                 )
             }
 

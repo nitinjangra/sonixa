@@ -622,9 +622,13 @@ fun MainAppContent(
                 // Sleep Timer Sheet
                 if (showSleepTimerSheet) {
                     SleepTimerSheet(
+                        isTimerActive = playerState.isSleepTimerActive,
                         onDismiss = { showSleepTimerSheet = false },
                         onStartTimer = { minutes ->
                             nowPlayingViewModel.startSleepTimer(minutes)
+                        },
+                        onStopTimer = {
+                            nowPlayingViewModel.stopSleepTimer()
                         },
                         materialDesignEnabled = settings.materialDesignEnabled
                     )
