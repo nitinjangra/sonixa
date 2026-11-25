@@ -62,7 +62,8 @@ data class UserSettings(
     val libraryViewType: String = "LIST",
     val playlistViewType: String = "LIST",
     val glassmorphicLevel: Int = 3,
-    val ignoreTracksSmallerThan1Mb: Boolean = true
+    val ignoreTracksSmallerThan1Mb: Boolean = true,
+    val dismissedNotificationTitles: Set<String> = emptySet()
 )
 
 @Singleton
@@ -103,6 +104,7 @@ class UserSettingsRepository @Inject constructor(
         val PLAYLIST_VIEW_TYPE = stringPreferencesKey("playlist_view_type")
         val GLASSMORPHIC_LEVEL = intPreferencesKey("glassmorphic_level")
         val IGNORE_TRACKS_SMALLER_THAN_1MB = booleanPreferencesKey("ignore_tracks_smaller_than_1mb")
+        val DISMISSED_NOTIFICATION_TITLES = stringSetPreferencesKey("dismissed_notification_titles")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -147,8 +149,23 @@ class UserSettingsRepository @Inject constructor(
             libraryViewType = prefs[Keys.LIBRARY_VIEW_TYPE] ?: "LIST",
             playlistViewType = prefs[Keys.PLAYLIST_VIEW_TYPE] ?: "LIST",
             glassmorphicLevel = prefs[Keys.GLASSMORPHIC_LEVEL] ?: 3,
-            ignoreTracksSmallerThan1Mb = prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] ?: true
+            ignoreTracksSmallerThan1Mb = prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] ?: true,
+            dismissedNotificationTitles = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet()
         )
+    }
+
+    suspend fun dismissNotification(title: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet()
+            prefs[Keys.DISMISSED_NOTIFICATION_TITLES] = current + title
+        }
+    }
+
+    suspend fun dismissAllNotifications(titles: List<String>) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet()
+            prefs[Keys.DISMISSED_NOTIFICATION_TITLES] = current + titles
+        }
     }
 
     suspend fun setIgnoreTracksSmallerThan1Mb(enabled: Boolean) {
