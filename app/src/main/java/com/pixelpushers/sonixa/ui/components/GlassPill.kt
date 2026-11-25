@@ -1,7 +1,6 @@
 package com.pixelpushers.sonixa.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -55,23 +54,6 @@ fun GlassPill(
         )
     }
 
-    val glassBorder = if (isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.95f * alphaMultiplier),
-                Color.White.copy(alpha = 0.4f * alphaMultiplier),
-                Color.Transparent
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.Black.copy(alpha = 0.7f * alphaMultiplier),
-                Color.Transparent
-            )
-        )
-    }
-
     Box(
         modifier = modifier
             .shadow(
@@ -83,7 +65,6 @@ fun GlassPill(
             )
             .clip(shape)
             .background(glassBackground)
-            .border(width = (0.75f + 0.45f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
     ) {
         content()
     }

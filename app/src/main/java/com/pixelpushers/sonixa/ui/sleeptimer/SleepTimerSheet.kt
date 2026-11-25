@@ -41,13 +41,14 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun SleepTimerSheet(
     isTimerActive: Boolean = false,
+    defaultMinutes: Int = 15,
     onDismiss: () -> Unit,
     onStartTimer: (minutes: Int) -> Unit,
     onStopTimer: () -> Unit = {},
     materialDesignEnabled: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState()
-    var selectedMinutes by remember { mutableIntStateOf(15) }
+    var selectedMinutes by remember { mutableIntStateOf(if (defaultMinutes == 0) 15 else defaultMinutes) }
 
     val options = listOf(15, 30, 45, 60, -1) // -1 for End of track
 

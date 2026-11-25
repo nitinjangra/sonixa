@@ -63,7 +63,8 @@ data class UserSettings(
     val playlistViewType: String = "LIST",
     val glassmorphicLevel: Int = 3,
     val ignoreTracksSmallerThan1Mb: Boolean = true,
-    val dismissedNotificationTitles: Set<String> = emptySet()
+    val dismissedNotificationTitles: Set<String> = emptySet(),
+    val defaultSleepTimerMinutes: Int = 15
 )
 
 @Singleton
@@ -105,6 +106,7 @@ class UserSettingsRepository @Inject constructor(
         val GLASSMORPHIC_LEVEL = intPreferencesKey("glassmorphic_level")
         val IGNORE_TRACKS_SMALLER_THAN_1MB = booleanPreferencesKey("ignore_tracks_smaller_than_1mb")
         val DISMISSED_NOTIFICATION_TITLES = stringSetPreferencesKey("dismissed_notification_titles")
+        val DEFAULT_SLEEP_TIMER_MINUTES = intPreferencesKey("default_sleep_timer_minutes")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -150,8 +152,15 @@ class UserSettingsRepository @Inject constructor(
             playlistViewType = prefs[Keys.PLAYLIST_VIEW_TYPE] ?: "LIST",
             glassmorphicLevel = prefs[Keys.GLASSMORPHIC_LEVEL] ?: 3,
             ignoreTracksSmallerThan1Mb = prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] ?: true,
-            dismissedNotificationTitles = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet()
+            dismissedNotificationTitles = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet(),
+            defaultSleepTimerMinutes = prefs[Keys.DEFAULT_SLEEP_TIMER_MINUTES] ?: 15
         )
+    }
+
+    suspend fun setDefaultSleepTimerMinutes(minutes: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_SLEEP_TIMER_MINUTES] = minutes
+        }
     }
 
     suspend fun dismissNotification(title: String) {

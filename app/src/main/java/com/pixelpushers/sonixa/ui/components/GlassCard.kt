@@ -1,7 +1,6 @@
 package com.pixelpushers.sonixa.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,23 +57,6 @@ fun GlassCard(
         )
     }
 
-    val glassBorder = if (isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.85f * alphaMultiplier),
-                Color.White.copy(alpha = 0.35f * alphaMultiplier),
-                Color.Transparent
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.Black.copy(alpha = 0.6f * alphaMultiplier),
-                Color.Transparent
-            )
-        )
-    }
-
     val boxModifier = modifier
         .shadow(
             elevation = elevation,
@@ -85,7 +67,6 @@ fun GlassCard(
         )
         .clip(shape)
         .background(glassBackground)
-        .border(width = (0.75f + 0.35f * glassmorphicLevel).dp, brush = glassBorder, shape = shape)
 
     if (onClick != null) {
         Box(modifier = boxModifier.clickable { onClick() }) { content() }

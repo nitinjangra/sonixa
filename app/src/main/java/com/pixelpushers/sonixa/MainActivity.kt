@@ -451,7 +451,8 @@ fun MainAppContent(
                             onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
                             onExportBackup = onExportBackup,
                             onRestoreBackup = onRestoreBackup,
-                            onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) }
+                            onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
+                            onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) }
                         )
                     }
                 }
@@ -623,6 +624,7 @@ fun MainAppContent(
                 if (showSleepTimerSheet) {
                     SleepTimerSheet(
                         isTimerActive = playerState.isSleepTimerActive,
+                        defaultMinutes = settings.defaultSleepTimerMinutes,
                         onDismiss = { showSleepTimerSheet = false },
                         onStartTimer = { minutes ->
                             nowPlayingViewModel.startSleepTimer(minutes)

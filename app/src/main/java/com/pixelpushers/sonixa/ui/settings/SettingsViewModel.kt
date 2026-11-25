@@ -85,6 +85,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setGlassmorphicLevel(level) }
     }
 
+    fun setDefaultSleepTimerMinutes(minutes: Int) {
+        viewModelScope.launch { settingsRepository.setDefaultSleepTimerMinutes(minutes) }
+    }
+
     fun setMatchAlbumColors(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setMatchAlbumColors(enabled) }
     }

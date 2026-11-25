@@ -90,6 +90,7 @@ fun SettingsScreen(
     onRestoreBackup: () -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
+    onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -98,6 +99,7 @@ fun SettingsScreen(
     var showThumbnailSheet by remember { mutableStateOf(false) }
     var showGlassmorphicSheet by remember { mutableStateOf(false) }
     var showMusicScanPage by remember { mutableStateOf(false) }
+    var showDefaultSleepTimerSheet by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -249,6 +251,11 @@ fun SettingsScreen(
                             checked = settings.vibrationEnabled,
                             onCheckedChange = onSetVibrationEnabled
                         )
+                        SettingsRowClickable(
+                            title = "Default sleep timer duration",
+                            subtitle = if (settings.defaultSleepTimerMinutes == -1) "End of Track" else "${settings.defaultSleepTimerMinutes} minutes",
+                            onClick = { showDefaultSleepTimerSheet = true }
+                        )
                     }
                 }
 
@@ -390,6 +397,90 @@ fun SettingsScreen(
                 },
                 onDismiss = { showGlassmorphicSheet = false }
             )
+        }
+
+        if (showDefaultSleepTimerSheet) {
+            DefaultSleepTimerSelectionSheet(
+                currentMinutes = settings.defaultSleepTimerMinutes,
+                onSelectMinutes = {
+                    onSetDefaultSleepTimerMinutes(it)
+                    showDefaultSleepTimerSheet = false
+                },
+                onDismiss = { showDefaultSleepTimerSheet = false }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DefaultSleepTimerSelectionSheet(
+    currentMinutes: Int,
+    onSelectMinutes: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+        ) {
+            Text(
+                text = "Default Sleep Timer Duration",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val options = listOf(
+                15 to "15 minutes",
+                30 to "30 minutes",
+                45 to "45 minutes",
+                60 to "60 minutes",
+                -1 to "End of Track"
+            )
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(options) { (min, label) ->
+                    val isSelected = currentMinutes == min
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .clickable { onSelectMinutes(min) }
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 16.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Selected",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
