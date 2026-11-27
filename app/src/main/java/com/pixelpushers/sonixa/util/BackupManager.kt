@@ -149,21 +149,27 @@ class BackupManager @Inject constructor(
             }
             if (json.has("pinnedFolders")) {
                 val array = json.getJSONArray("pinnedFolders")
+                val folders = mutableSetOf<String>()
                 for (i in 0 until array.length()) {
-                    settingsRepository.togglePinFolder(array.getString(i))
+                    folders.add(array.getString(i))
                 }
+                settingsRepository.setPinnedFolders(folders)
             }
             if (json.has("pinnedArtists")) {
                 val array = json.getJSONArray("pinnedArtists")
+                val artists = mutableSetOf<String>()
                 for (i in 0 until array.length()) {
-                    settingsRepository.togglePinArtist(array.getString(i))
+                    artists.add(array.getString(i))
                 }
+                settingsRepository.setPinnedArtists(artists)
             }
             if (json.has("pinnedAlbums")) {
                 val array = json.getJSONArray("pinnedAlbums")
+                val albums = mutableSetOf<String>()
                 for (i in 0 until array.length()) {
-                    settingsRepository.togglePinAlbum(array.getString(i))
+                    albums.add(array.getString(i))
                 }
+                settingsRepository.setPinnedAlbums(albums)
             }
 
             // Restore Playlists

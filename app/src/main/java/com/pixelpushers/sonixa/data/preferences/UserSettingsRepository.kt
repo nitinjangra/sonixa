@@ -261,6 +261,24 @@ class UserSettingsRepository @Inject constructor(
         }
     }
 
+    suspend fun setPinnedFolders(folders: Set<String>) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PINNED_FOLDERS] = folders
+        }
+    }
+
+    suspend fun setPinnedArtists(artists: Set<String>) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PINNED_ARTISTS] = artists
+        }
+    }
+
+    suspend fun setPinnedAlbums(albums: Set<String>) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PINNED_ALBUMS] = albums
+        }
+    }
+
     private suspend fun <T> updatePreference(key: Preferences.Key<T>, value: T) {
         context.dataStore.edit { prefs ->
             prefs[key] = value
