@@ -122,7 +122,8 @@ fun SettingsScreen(
                 onSetIgnoreTracksSmallerThan1Mb = onSetIgnoreTracksSmallerThan1Mb,
                 onChooseScanFolder = onChooseScanFolder,
                 onRemoveIncludedFolder = onRemoveIncludedFolder,
-                onOpenSkippedFolders = { showSkippedFoldersSheet = true },
+                onChooseSkippedFolder = onChooseSkippedFolder,
+                onRemoveSkippedFolder = onRemoveSkippedFolder,
                 onOpenDiagnostics = { showDiagnosticsDialog = true },
                 onScanNow = {
                     onRescanMusic()
@@ -880,7 +881,8 @@ fun MusicScanSettingsPage(
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit,
     onChooseScanFolder: () -> Unit,
     onRemoveIncludedFolder: (String) -> Unit = {},
-    onOpenSkippedFolders: () -> Unit,
+    onChooseSkippedFolder: () -> Unit = {},
+    onRemoveSkippedFolder: (String) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onScanNow: () -> Unit,
     onBack: () -> Unit
@@ -888,6 +890,7 @@ fun MusicScanSettingsPage(
     BackHandler { onBack() }
 
     var showIncludedFoldersSheet by remember { mutableStateOf(false) }
+    var showSkippedFoldersSheet by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -959,7 +962,7 @@ fun MusicScanSettingsPage(
                         SettingsRowClickable(
                             title = "Manage skipped folders",
                             subtitle = "${settings.skippedFolderPaths.size} folders explicitly skipped",
-                            onClick = onOpenSkippedFolders
+                            onClick = { showSkippedFoldersSheet = true }
                         )
                         SettingsRowClickable(
                             title = "Music library format diagnostics",
@@ -1000,6 +1003,18 @@ fun MusicScanSettingsPage(
                 },
                 onRemoveFolder = onRemoveIncludedFolder,
                 onDismiss = { showIncludedFoldersSheet = false }
+            )
+        }
+
+        if (showSkippedFoldersSheet) {
+            SkippedFoldersSheet(
+                skippedFolders = settings.skippedFolderPaths,
+                onChooseFolderToSkip = {
+                    showSkippedFoldersSheet = false
+                    onChooseSkippedFolder()
+                },
+                onRemoveFolder = onRemoveSkippedFolder,
+                onDismiss = { showSkippedFoldersSheet = false }
             )
         }
     }
