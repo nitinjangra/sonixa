@@ -169,7 +169,7 @@ class BackupManager @Inject constructor(
                             for (j in 0 until songIdsArray.length()) {
                                 val songId = songIdsArray.getLong(j)
                                 playlistDao.addSongToPlaylist(
-                                    PlaylistSongCrossRef(playlistId = targetPlaylist.id, songId = songId)
+                                    PlaylistSongCrossRef(playlistId = targetPlaylist.id, songId = songId, position = j)
                                 )
                             }
                         }
