@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.2.0] - 2026-03-31
+
+### Added
+- **Customizable Thumbnail Styles & Placeholders**:
+  - User-selectable song, album, and artist thumbnail styles and fallback art placeholders backed by DataStore persistence.
+- **Recent Search History & Filtering**:
+  - Persistent recent search query history (up to 15 items) with quick re-query, individual dismissal, and category filter chips (`All`, `Songs`, `Artists`, `Albums`).
+- **Ambidextrous Hand Orientation**:
+  - Configurable left- or right-handed control placement mirroring floating action buttons (FABs), search triggers, and scan buttons.
+- **Included Folders Management & Folder Picker Fixes**:
+  - Included scan folders management sheet (`IncludedFoldersSheet`) allowing users to view, manage, and remove custom included scan directories.
+  - Robust Storage Access Framework tree URI persistence and URL-encoded path normalization (`%3A`).
+- **Fullscreen Glassmorphic Congratulation Banner & Theme Enhancements**:
+  - Celebratory 2-second initial scan completion modal covering the full screen with dynamic glass blur adaptation (`glassmorphicLevel`).
+  - Prioritized custom and random vector theme accent color application bypassing Material You dynamic color override constraints.
+- **UI Polish & Material Design Integration**:
+  - Extended Material 3 expressively rounded card shapes across dialogs (`FileInfoDialog`) and sheets.
+
+---
+
 ## [2.1.0] - 2026-03-31
 
 ### Added
