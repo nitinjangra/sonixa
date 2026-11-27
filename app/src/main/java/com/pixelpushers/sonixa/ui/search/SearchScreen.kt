@@ -1,6 +1,10 @@
 package com.pixelpushers.sonixa.ui.search
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
+import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +35,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +68,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +87,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.ui.library.formatDuration
@@ -84,30 +95,52 @@ import com.pixelpushers.sonixa.ui.playlists.AddToPlaylistSheet
 import com.pixelpushers.sonixa.ui.theme.SonixaTheme
 import kotlinx.coroutines.launch
 
+enum class SearchFilterCategory(val label: String) {
+    ALL("All"),
+    SONGS("Songs"),
+    ARTISTS("Artists"),
+    ALBUMS("Albums")
+}
+
 @Composable
 fun SearchScreen(
     query: String,
     searchResults: List<SongEntity>,
+    recentSearches: List<String> = emptyList(),
     currentPlayingSongId: Long?,
     playlists: List<PlaylistEntity>,
     onQueryChange: (String) -> Unit,
     onClearQuery: () -> Unit,
-    onSongClick: (SongEntity) -> Unit,
+    onAddRecentSearch: (String) -> Unit = {},
+    onRemoveRecentSearch: (String) -> Unit = {},
+    onClearRecentSearches: () -> Unit = {},
+    onSongClick: (SongEntity, List<SongEntity>) -> Unit,
     onAddToQueue: (SongEntity) -> Unit,
-    onTogglePlaylist: (playlistId: Long, songId: Long) -> Unit,
+    onTogglePlaylist: (playlistId: Long, songId: Long, Boolean) -> Unit,
     onCreatePlaylist: (String) -> Unit,
     onDeleteSong: (SongEntity) -> Unit,
     materialDesignEnabled: Boolean = true,
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
+    defaultSongThumbnailIndex: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var userInteractedWithResults by remember { mutableStateOf(false) }
     var selectedSongForDetails by remember { mutableStateOf<SongEntity?>(null) }
     var selectedSongForDelete by remember { mutableStateOf<SongEntity?>(null) }
     var selectedSongForPlaylist by remember { mutableStateOf<SongEntity?>(null) }
+    var isSearchExpanded by remember { mutableStateOf(query.isNotBlank()) }
+
+    LaunchedEffect(query) {
+        if (query.isNotBlank()) {
+            isSearchExpanded = true
+        }
+    }
 
     val isScrolled by remember {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 30 }
@@ -122,7 +155,24 @@ fun SearchScreen(
         else -> 84.dp
     }
 
-    val showSearchBar = !isScrolled && !userInteractedWithResults
+    val searchButtonAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.BottomStart else Alignment.BottomEnd
+    val searchButtonPadding = if (handOrientation == HandOrientation.LEFT) Modifier.padding(start = 20.dp, bottom = searchBarBottomPadding) else Modifier.padding(end = 20.dp, bottom = searchBarBottomPadding)
+
+    val showSearchBar = isSearchExpanded && !isScrolled && !userInteractedWithResults
+    var searchFilter by remember { mutableStateOf(SearchFilterCategory.ALL) }
+    val filteredResults = remember(searchResults, searchFilter, query) {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isBlank()) {
+            emptyList()
+        } else {
+            when (searchFilter) {
+                SearchFilterCategory.SONGS -> searchResults.filter { it.title.contains(trimmedQuery, ignoreCase = true) }
+                SearchFilterCategory.ARTISTS -> searchResults.filter { it.artist.contains(trimmedQuery, ignoreCase = true) }
+                SearchFilterCategory.ALBUMS -> searchResults.filter { it.album.contains(trimmedQuery, ignoreCase = true) }
+                SearchFilterCategory.ALL -> searchResults
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -146,22 +196,82 @@ fun SearchScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (query.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 128.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Type to search your music library",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 15.sp
-                    )
+                if (recentSearches.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = 140.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Recent Searches",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            TextButton(onClick = {
+                                onClearRecentSearches()
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Cleared recent search history")
+                                }
+                            }) {
+                                Text(
+                                    text = "Clear All",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        recentSearches.forEach { term ->
+                            RecentSearchRow(
+                                term = term,
+                                onClick = {
+                                    onQueryChange(term)
+                                    onAddRecentSearch(term)
+                                    isSearchExpanded = true
+                                },
+                                onRemove = {
+                                    onRemoveRecentSearch(term)
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Removed \"$term\" from recent searches")
+                                    }
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = 128.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Type to search your music library",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 15.sp
+                        )
+                    }
                 }
-            } else if (searchResults.isEmpty()) {
+            } else if (filteredResults.isEmpty()) {
                 NoSearchResultsState(
                     query = query,
-                    onClearSearch = onClearQuery
+                    activeFilter = searchFilter,
+                    onResetFilter = { searchFilter = SearchFilterCategory.ALL },
+                    onClearSearch = {
+                        searchFilter = SearchFilterCategory.ALL
+                        onClearQuery()
+                    }
                 )
             } else {
                 LazyColumn(
@@ -169,13 +279,13 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = 160.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(searchResults, key = { it.id }) { song ->
+                    items(filteredResults, key = { it.id }) { song ->
                         SearchResultRowItem(
                             song = song,
                             isPlaying = song.id == currentPlayingSongId,
                             onClick = {
                                 userInteractedWithResults = true
-                                onSongClick(song)
+                                onSongClick(song, filteredResults)
                             },
                             onShowDetails = { selectedSongForDetails = song },
                             onAddToPlaylist = { selectedSongForPlaylist = song },
@@ -185,14 +295,15 @@ fun SearchScreen(
                                     snackbarHostState.showSnackbar("Added \"${song.title}\" to Now Playing list")
                                 }
                             },
-                            onDelete = { selectedSongForDelete = song }
+                            onDelete = { selectedSongForDelete = song },
+                            defaultSongThumbnailIndex = defaultSongThumbnailIndex
                         )
                     }
                 }
             }
         }
 
-        // Search Bar pinned just above keyboard, hidden when scrolled/interacted with results
+        // Search Bar pinned just above keyboard, shown when isSearchExpanded is true
         AnimatedVisibility(
             visible = showSearchBar,
             enter = fadeIn() + slideInVertically { it / 2 },
@@ -202,54 +313,113 @@ fun SearchScreen(
                 .imePadding()
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = searchBarBottomPadding)
         ) {
-            Box(contentAlignment = Alignment.BottomCenter) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = {
-                        userInteractedWithResults = false
-                        onQueryChange(it)
-                    },
-                    placeholder = { Text("Songs, artists, albums...") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search icon",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = onClearQuery) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Clear search",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = if (materialDesignEnabled) RoundedCornerShape(32.dp) else RoundedCornerShape(24.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = Color.Transparent
-                    ),
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Column(
                     modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (query.isNotBlank()) {
+                        SearchFilterChipsRow(
+                            selectedFilter = searchFilter,
+                            onSelectFilter = { searchFilter = it }
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = {
+                            userInteractedWithResults = false
+                            onQueryChange(it)
+                        },
+                        placeholder = { Text("Songs, artists, albums...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Search icon",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = {
+                                    searchFilter = SearchFilterCategory.ALL
+                                    onClearQuery()
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Clear search",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                IconButton(onClick = { isSearchExpanded = false }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Close search",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = if (materialDesignEnabled) RoundedCornerShape(32.dp) else RoundedCornerShape(24.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.Transparent
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                    )
+                }
+            }
+        }
+
+        // Floating Search Button on Bottom-Right or Bottom-Left Corner Alignment when search bar is collapsed
+        AnimatedVisibility(
+            visible = !isSearchExpanded && !isScrolled,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(searchButtonAlignment)
+                .imePadding()
+                .then(searchButtonPadding)
+        ) {
+            FloatingActionButton(
+                onClick = {
+                    isSearchExpanded = true
+                    coroutineScope.launch {
+                        kotlinx.coroutines.delay(100)
+                        focusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
+                },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.Black,
+                modifier = Modifier.size(56.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Open search",
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
 
-        // Center aligned Top Anchor Button with filled up arrow icon when search bar is hidden
+        // Scroll-to-Top Button matching hand orientation
         AnimatedVisibility(
-            visible = !showSearchBar && (isScrolled || userInteractedWithResults),
+            visible = !showSearchBar && isScrolled,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(searchButtonAlignment)
                 .imePadding()
-                .padding(bottom = searchBarBottomPadding)
+                .then(searchButtonPadding)
         ) {
             FloatingActionButton(
                 onClick = {
@@ -282,7 +452,8 @@ fun SearchScreen(
         selectedSongForDetails?.let { song ->
             FileInfoDialog(
                 song = song,
-                onDismiss = { selectedSongForDetails = null }
+                onDismiss = { selectedSongForDetails = null },
+                materialDesignEnabled = materialDesignEnabled
             )
         }
 
@@ -291,9 +462,7 @@ fun SearchScreen(
             AddToPlaylistSheet(
                 playlists = playlists,
                 onTogglePlaylist = { playlistId, isChecked ->
-                    if (isChecked) {
-                        onTogglePlaylist(playlistId, song.id)
-                    }
+                    onTogglePlaylist(playlistId, song.id, isChecked)
                 },
                 onCreateNewPlaylist = onCreatePlaylist,
                 onDismiss = { selectedSongForPlaylist = null }
@@ -318,6 +487,81 @@ fun SearchScreen(
 }
 
 @Composable
+fun RecentSearchRow(
+    term: String,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = term,
+            fontSize = 15.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        IconButton(
+            onClick = onRemove,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Remove search term",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun SearchFilterChipsRow(
+    selectedFilter: SearchFilterCategory,
+    onSelectFilter: (SearchFilterCategory) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SearchFilterCategory.entries.forEach { filter ->
+            val isSelected = selectedFilter == filter
+            FilterChip(
+                selected = isSelected,
+                onClick = { onSelectFilter(filter) },
+                label = { Text(filter.label) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    labelColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
+        }
+    }
+}
+
+@Composable
 fun SearchResultRowItem(
     song: SongEntity,
     isPlaying: Boolean,
@@ -325,7 +569,8 @@ fun SearchResultRowItem(
     onShowDetails: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onAddToQueue: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    defaultSongThumbnailIndex: Int = 0
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -336,15 +581,24 @@ fun SearchResultRowItem(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AsyncImage(
-            model = song.artworkUri,
-            contentDescription = song.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        )
+        if (!song.artworkUri.isNullOrBlank()) {
+            AsyncImage(
+                model = song.artworkUri,
+                contentDescription = song.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        } else {
+            DefaultSongPlaceholder(
+                styleIndex = defaultSongThumbnailIndex,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -510,6 +764,8 @@ fun DeleteSongDialog(
 @Composable
 fun NoSearchResultsState(
     query: String,
+    activeFilter: SearchFilterCategory = SearchFilterCategory.ALL,
+    onResetFilter: () -> Unit = {},
     onClearSearch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -596,7 +852,11 @@ fun NoSearchResultsState(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "We couldn't find \"$query\". Check the spelling or try another word.",
+                text = if (activeFilter != SearchFilterCategory.ALL) {
+                    "We couldn't find \"$query\" under ${activeFilter.label}. Try selecting another filter or clear search."
+                } else {
+                    "We couldn't find \"$query\". Check the spelling or try another word."
+                },
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -605,6 +865,26 @@ fun NoSearchResultsState(
             )
 
             Spacer(modifier = Modifier.height(28.dp))
+
+            if (activeFilter != SearchFilterCategory.ALL) {
+                Button(
+                    onClick = onResetFilter,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text(
+                        text = "Show all results",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             OutlinedButton(
                 onClick = onClearSearch,
@@ -648,13 +928,17 @@ fun SearchScreenPreview() {
                     folderPath = "Music"
                 )
             ),
+            recentSearches = listOf("Sonic", "Symphony"),
             currentPlayingSongId = 1L,
             playlists = emptyList(),
             onQueryChange = {},
             onClearQuery = {},
-            onSongClick = {},
+            onAddRecentSearch = {},
+            onRemoveRecentSearch = {},
+            onClearRecentSearches = {},
+            onSongClick = { _, _ -> },
             onAddToQueue = {},
-            onTogglePlaylist = { _, _ -> },
+            onTogglePlaylist = { _, _, _ -> },
             onCreatePlaylist = {},
             onDeleteSong = {}
         )
