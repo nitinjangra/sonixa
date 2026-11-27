@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
+import com.pixelpushers.sonixa.ui.components.CongratulationBanner
 import com.pixelpushers.sonixa.ui.components.GlassNavigationBar
 import com.pixelpushers.sonixa.ui.components.MainTab
 import com.pixelpushers.sonixa.ui.components.MiniPlayerPill
@@ -283,6 +284,7 @@ fun MainAppContent(
     }
 
     var showSplashScreen by remember { mutableStateOf(true) }
+    var showCongratulationBanner by remember { mutableStateOf(false) }
 
     if (showSplashScreen) {
         SplashScreen(
@@ -306,7 +308,10 @@ fun MainAppContent(
             onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
             onStartScan = { settingsViewModel.rescanLibrary() },
             onCancelScan = { libraryViewModel.cancelScan() },
-            onCompleteSetup = { settingsViewModel.setHasScanned(true) }
+            onCompleteSetup = {
+                settingsViewModel.setHasScanned(true)
+                showCongratulationBanner = true
+            }
         )
     } else {
         Scaffold(
@@ -379,9 +384,15 @@ fun MainAppContent(
                             playlists = playlists,
                             onQueryChange = { searchViewModel.updateQuery(it) },
                             onClearQuery = { searchViewModel.clearQuery() },
-                            onSongClick = { song -> playSongWithBehavior(song, searchResults) },
+                            onSongClick = { song, filteredList -> playSongWithBehavior(song, filteredList) },
                             onAddToQueue = { song -> nowPlayingViewModel.addToQueue(song) },
-                            onTogglePlaylist = { playlistId, songId -> playlistsViewModel.addSongToPlaylist(playlistId, songId) },
+                            onTogglePlaylist = { playlistId, songId, isChecked ->
+                                if (isChecked) {
+                                    playlistsViewModel.addSongToPlaylist(playlistId, songId)
+                                } else {
+                                    playlistsViewModel.removeSongFromPlaylist(playlistId, songId)
+                                }
+                            },
                             onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
                             onDeleteSong = { song -> searchViewModel.deleteSong(song) },
                             materialDesignEnabled = settings.materialDesignEnabled
@@ -519,6 +530,14 @@ fun MainAppContent(
                         )
                     }
                 }
+
+                // Fullscreen Congratulation Banner on Initial Scan Completion (2 seconds with glassmorphic settings)
+                CongratulationBanner(
+                    visible = showCongratulationBanner,
+                    onDismiss = { showCongratulationBanner = false },
+                    glassmorphicLevel = settings.glassmorphicLevel,
+                    modifier = Modifier.fillMaxSize()
+                )
 
                 // Fullscreen Overlays with Smooth Bounce Transition on Minimize
                 AnimatedVisibility(

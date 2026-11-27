@@ -22,7 +22,10 @@ import javax.inject.Singleton
 
 fun normalizePath(path: String): String {
     return path.replace("/tree/primary:", "/storage/emulated/0/")
+        .replace("/tree/primary%3A", "/storage/emulated/0/")
+        .replace("/tree/raw:", "")
         .replace("/tree/", "/")
+        .replace("primary%3A", "/storage/emulated/0/")
         .replace("primary:", "/storage/emulated/0/")
         .replace("Internal Storage", "/storage/emulated/0")
         .trimEnd('/')
