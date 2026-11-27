@@ -108,7 +108,7 @@ fun SetupWizardScreen(
             ) {
                 Icon(
                     imageVector = when (step) {
-                        1 -> Icons.Default.Mic
+                        1 -> Icons.Default.MusicNote
                         2 -> Icons.Default.FilterList
                         3 -> Icons.Default.Folder
                         4 -> Icons.Default.Folder

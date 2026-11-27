@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.ui.nowplaying
 
 import androidx.activity.compose.BackHandler
+import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
 import java.util.Locale
 import androidx.compose.animation.AnimatedContent
@@ -126,6 +127,8 @@ fun NowPlayingScreen(
     isEqualizerEnabled: Boolean = false,
     vibrationEnabled: Boolean = true,
     materialDesignEnabled: Boolean = true,
+    glassmorphicLevel: Int = 3,
+    defaultSongThumbnailIndex: Int = 0,
     lyricsState: LyricsUiState,
     onSaveLyrics: (Long, String) -> Unit,
     onSeekToLyric: (Long) -> Unit,
@@ -363,22 +366,44 @@ fun NowPlayingScreen(
                             }
                         } else {
                             val thumbShape = if (materialDesignEnabled) RoundedCornerShape(36.dp) else RoundedCornerShape(24.dp)
-                            AsyncImage(
-                                model = song.artworkUri,
-                                fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                contentDescription = song.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(thumbShape)
-                                    .pointerInput(Unit) {
-                                        detectTapGestures(
-                                            onTap = { onDismiss() },
-                                            onDoubleTap = { onToggleFavorite() }
-                                        )
-                                    }
-                            )
+                            if (!song.artworkUri.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = song.artworkUri,
+                                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                    error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                    contentDescription = song.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(thumbShape)
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(
+                                                onTap = { onDismiss() },
+                                                onDoubleTap = { onToggleFavorite() }
+                                            )
+                                        }
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(thumbShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(
+                                                onTap = { onDismiss() },
+                                                onDoubleTap = { onToggleFavorite() }
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    DefaultSongPlaceholder(
+                                        styleIndex = defaultSongThumbnailIndex,
+                                        modifier = Modifier.fillMaxSize(),
+                                        iconSize = 64.dp
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -748,6 +773,7 @@ fun NowPlayingScreen(
 
             // Glass Shortcut Pill
             GlassPill(
+                glassmorphicLevel = glassmorphicLevel,
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
                     .height(60.dp)
@@ -798,7 +824,8 @@ fun NowPlayingScreen(
             if (currentSong != null) {
                 FileInfoDialog(
                     song = currentSong,
-                    onDismiss = { showFileInfoDialog = false }
+                    onDismiss = { showFileInfoDialog = false },
+                    materialDesignEnabled = materialDesignEnabled
                 )
             }
         }

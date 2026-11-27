@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.ui.library
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -89,6 +91,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,6 +112,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.pixelpushers.sonixa.R
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.repository.AppNotification
@@ -147,7 +151,8 @@ fun LibraryScreen(
     onTogglePinFolder: (String) -> Unit = {},
     viewType: LibraryViewType = LibraryViewType.LIST,
     onViewTypeChange: (LibraryViewType) -> Unit = {},
-    materialDesignEnabled: Boolean = true
+    materialDesignEnabled: Boolean = true,
+    handOrientation: HandOrientation = HandOrientation.RIGHT
 ) {
     var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
     var selectedAlbumName by remember { mutableStateOf<String?>(null) }
@@ -168,6 +173,23 @@ fun LibraryScreen(
     val libraryViewType = viewType
     val songsListState = rememberLazyListState()
     val songsGridState = rememberLazyGridState()
+    val albumsListState = rememberLazyListState()
+    val albumsGridState = rememberLazyGridState()
+    val artistsListState = rememberLazyListState()
+    val artistsGridState = rememberLazyGridState()
+    val foldersListState = rememberLazyListState()
+    val foldersGridState = rememberLazyGridState()
+
+    val isScrolled by remember(selectedSection, libraryViewType) {
+        derivedStateOf {
+            when (selectedSection) {
+                LibrarySection.SONGS -> if (libraryViewType == LibraryViewType.LIST) songsListState.firstVisibleItemIndex > 0 || songsListState.firstVisibleItemScrollOffset > 30 else songsGridState.firstVisibleItemIndex > 0 || songsGridState.firstVisibleItemScrollOffset > 30
+                LibrarySection.ALBUMS -> if (libraryViewType == LibraryViewType.LIST) albumsListState.firstVisibleItemIndex > 0 || albumsListState.firstVisibleItemScrollOffset > 30 else albumsGridState.firstVisibleItemIndex > 0 || albumsGridState.firstVisibleItemScrollOffset > 30
+                LibrarySection.ARTISTS -> if (libraryViewType == LibraryViewType.LIST) artistsListState.firstVisibleItemIndex > 0 || artistsListState.firstVisibleItemScrollOffset > 30 else artistsGridState.firstVisibleItemIndex > 0 || artistsGridState.firstVisibleItemScrollOffset > 30
+                LibrarySection.FOLDERS -> if (libraryViewType == LibraryViewType.LIST) foldersListState.firstVisibleItemIndex > 0 || foldersListState.firstVisibleItemScrollOffset > 30 else foldersGridState.firstVisibleItemIndex > 0 || foldersGridState.firstVisibleItemScrollOffset > 30
+            }
+        }
+    }
 
     var isBulkSelectActive by remember { mutableStateOf(false) }
     var selectedSongIds by remember { mutableStateOf(setOf<Long>()) }
@@ -530,14 +552,16 @@ fun LibraryScreen(
                             songs = songs,
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
-                            onAlbumClick = { albumName -> selectedAlbumName = albumName }
+                            onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            gridState = albumsGridState
                         )
                     } else {
                         AlbumsList(
                             songs = songs,
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
-                            onAlbumClick = { albumName -> selectedAlbumName = albumName }
+                            onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            listState = albumsListState
                         )
                     }
                 }
@@ -549,7 +573,8 @@ fun LibraryScreen(
                             pinnedArtists = pinnedArtists,
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
-                            materialDesignEnabled = materialDesignEnabled
+                            materialDesignEnabled = materialDesignEnabled,
+                            listState = artistsListState
                         )
                     } else {
                         ArtistsGrid(
@@ -557,7 +582,8 @@ fun LibraryScreen(
                             pinnedArtists = pinnedArtists,
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
-                            materialDesignEnabled = materialDesignEnabled
+                            materialDesignEnabled = materialDesignEnabled,
+                            gridState = artistsGridState
                         )
                     }
                 }
@@ -568,14 +594,16 @@ fun LibraryScreen(
                             songs = songs,
                             pinnedFolders = pinnedFolders,
                             onTogglePin = onTogglePinFolder,
-                            onFolderClick = { selectedFolderPath = it }
+                            onFolderClick = { selectedFolderPath = it },
+                            listState = foldersListState
                         )
                     } else {
                         FoldersGrid(
                             songs = songs,
                             pinnedFolders = pinnedFolders,
                             onTogglePin = onTogglePinFolder,
-                            onFolderClick = { selectedFolderPath = it }
+                            onFolderClick = { selectedFolderPath = it },
+                            gridState = foldersGridState
                         )
                     }
                 }
@@ -1038,6 +1066,7 @@ fun LibraryScreen(
         }
 
         // Floating "Shuffle All" FAB for Songs List
+        val fabAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.BottomStart else Alignment.BottomEnd
         val isSongsSection = selectedSection == LibrarySection.SONGS && songs.isNotEmpty() && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
         val fabBottomPadding = if (isNowPlayingPillPresent) 176.dp else 104.dp
 
@@ -1127,6 +1156,43 @@ fun LibraryScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // Scroll-to-Top Button for Song, Album, Artist, and Folder lists when scrolled down, positioned above thumb action button
+        val scrollTopBottomPadding = fabBottomPadding + 68.dp
+        val scrollTopPadding = if (handOrientation == HandOrientation.LEFT) Modifier.padding(start = 20.dp, bottom = scrollTopBottomPadding) else Modifier.padding(end = 20.dp, bottom = scrollTopBottomPadding)
+
+        AnimatedVisibility(
+            visible = isScrolled && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(fabAlignment)
+                .then(scrollTopPadding)
+        ) {
+            val coroutineScope = rememberCoroutineScope()
+            FloatingActionButton(
+                onClick = {
+                    coroutineScope.launch {
+                        when (selectedSection) {
+                            LibrarySection.SONGS -> if (libraryViewType == LibraryViewType.LIST) songsListState.animateScrollToItem(0) else songsGridState.animateScrollToItem(0)
+                            LibrarySection.ALBUMS -> if (libraryViewType == LibraryViewType.LIST) albumsListState.animateScrollToItem(0) else albumsGridState.animateScrollToItem(0)
+                            LibrarySection.ARTISTS -> if (libraryViewType == LibraryViewType.LIST) artistsListState.animateScrollToItem(0) else artistsGridState.animateScrollToItem(0)
+                            LibrarySection.FOLDERS -> if (libraryViewType == LibraryViewType.LIST) foldersListState.animateScrollToItem(0) else foldersGridState.animateScrollToItem(0)
+                        }
+                    }
+                },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.Black,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowUpward,
+                    contentDescription = "Scroll to top",
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
     }
@@ -1311,6 +1377,7 @@ fun SongsGrid(
                 }
             }
         }
+
     }
 }
 
@@ -1604,7 +1671,8 @@ fun AlbumsList(
     songs: List<SongEntity>,
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
-    onAlbumClick: (String) -> Unit
+    onAlbumClick: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val albums = remember(songs, pinnedAlbums) {
         songs.groupBy { it.album }
@@ -1624,6 +1692,7 @@ fun AlbumsList(
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 160.dp),
         modifier = Modifier.fillMaxSize()
     ) {
@@ -1700,7 +1769,8 @@ fun AlbumsGrid(
     songs: List<SongEntity>,
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
-    onAlbumClick: (String) -> Unit
+    onAlbumClick: (String) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
     val albums = remember(songs, pinnedAlbums) {
         songs.groupBy { it.album }
@@ -1720,6 +1790,7 @@ fun AlbumsGrid(
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 140.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1794,7 +1865,8 @@ fun ArtistsList(
     pinnedArtists: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
-    materialDesignEnabled: Boolean = true
+    materialDesignEnabled: Boolean = true,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val artists = remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
@@ -1818,6 +1890,7 @@ fun ArtistsList(
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 140.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
@@ -1895,6 +1968,7 @@ fun ArtistsList(
                 }
             }
         }
+
     }
 }
 
@@ -1904,7 +1978,8 @@ fun ArtistsGrid(
     pinnedArtists: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
-    materialDesignEnabled: Boolean = true
+    materialDesignEnabled: Boolean = true,
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
     val artists = remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
@@ -1922,6 +1997,7 @@ fun ArtistsGrid(
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -2005,7 +2081,8 @@ fun FoldersList(
     songs: List<SongEntity>,
     pinnedFolders: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
-    onFolderClick: (String) -> Unit
+    onFolderClick: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val folders = remember(songs, pinnedFolders) {
         songs.groupBy { it.folderPath }
@@ -2025,6 +2102,7 @@ fun FoldersList(
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 140.dp),
         modifier = Modifier.fillMaxSize()
     ) {
@@ -2110,7 +2188,8 @@ fun FoldersGrid(
     songs: List<SongEntity>,
     pinnedFolders: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
-    onFolderClick: (String) -> Unit
+    onFolderClick: (String) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
     val folders = remember(songs, pinnedFolders) {
         songs.groupBy { it.folderPath }
@@ -2130,6 +2209,7 @@ fun FoldersGrid(
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
