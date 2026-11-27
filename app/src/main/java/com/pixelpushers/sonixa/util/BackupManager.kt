@@ -54,6 +54,11 @@ class BackupManager @Inject constructor(
                 put("vibrationEnabled", settings.vibrationEnabled)
                 put("materialDesignEnabled", settings.materialDesignEnabled)
                 put("materialYouEnabled", settings.materialYouEnabled)
+                if (settings.customThemeColor != null) {
+                    put("customThemeColor", settings.customThemeColor)
+                } else {
+                    put("customThemeColor", JSONObject.NULL)
+                }
 
                 // Folders & Pinned
                 put("skippedFolderPaths", JSONArray(settings.skippedFolderPaths))
@@ -133,19 +138,31 @@ class BackupManager @Inject constructor(
             if (json.has("vibrationEnabled")) settingsRepository.setVibrationEnabled(json.getBoolean("vibrationEnabled"))
             if (json.has("materialDesignEnabled")) settingsRepository.setMaterialDesignEnabled(json.getBoolean("materialDesignEnabled"))
             if (json.has("materialYouEnabled")) settingsRepository.setMaterialYouEnabled(json.getBoolean("materialYouEnabled"))
+            if (json.has("customThemeColor")) {
+                val colorVal = json.opt("customThemeColor")
+                if (colorVal == null || colorVal == JSONObject.NULL) {
+                    settingsRepository.setCustomThemeColor(null)
+                } else if (colorVal is Number) {
+                    settingsRepository.setCustomThemeColor(colorVal.toLong())
+                }
+            }
 
             // Restore Skipped/Included/Pinned
             if (json.has("skippedFolderPaths")) {
                 val array = json.getJSONArray("skippedFolderPaths")
+                val skipped = mutableSetOf<String>()
                 for (i in 0 until array.length()) {
-                    settingsRepository.addSkippedFolder(array.getString(i))
+                    skipped.add(array.getString(i))
                 }
+                settingsRepository.setSkippedFolders(skipped)
             }
             if (json.has("includedFolderPaths")) {
                 val array = json.getJSONArray("includedFolderPaths")
+                val included = mutableSetOf<String>()
                 for (i in 0 until array.length()) {
-                    settingsRepository.addIncludedFolder(array.getString(i))
+                    included.add(array.getString(i))
                 }
+                settingsRepository.setIncludedFolders(included)
             }
             if (json.has("pinnedFolders")) {
                 val array = json.getJSONArray("pinnedFolders")

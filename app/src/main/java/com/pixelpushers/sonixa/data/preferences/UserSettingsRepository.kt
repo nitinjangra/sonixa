@@ -326,6 +326,18 @@ class UserSettingsRepository @Inject constructor(
             prefs[Keys.SKIPPED_FOLDER_PATHS] = current - path
         }
     }
+
+    suspend fun setIncludedFolders(folders: Set<String>) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.INCLUDED_FOLDER_PATHS] = folders
+        }
+    }
+
+    suspend fun setSkippedFolders(folders: Set<String>) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SKIPPED_FOLDER_PATHS] = folders
+        }
+    }
     suspend fun setResumePlaybackOnStart(enabled: Boolean) = updatePreference(Keys.RESUME_PLAYBACK_ON_START, enabled)
     suspend fun setPauseOnAudioDisconnect(enabled: Boolean) = updatePreference(Keys.PAUSE_ON_AUDIO_DISCONNECT, enabled)
     suspend fun setPauseOnZeroVolume(enabled: Boolean) = updatePreference(Keys.PAUSE_ON_ZERO_VOLUME, enabled)
