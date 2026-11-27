@@ -166,8 +166,20 @@ class MusicPlayerManager @Inject constructor(
                             .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
                             .build()
 
+                        val mimeType = when {
+                            song.path.endsWith(".m4a", ignoreCase = true) -> "audio/mp4"
+                            song.path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
+                            !song.mimeType.isNullOrBlank() && song.mimeType != "audio/*" -> song.mimeType
+                            else -> null
+                        }
+
                         MediaItem.Builder()
                             .setUri(song.uri)
+                            .apply {
+                                if (mimeType != null) {
+                                    setMimeType(mimeType)
+                                }
+                            }
                             .setMediaMetadata(metadata)
                             .build()
                     }

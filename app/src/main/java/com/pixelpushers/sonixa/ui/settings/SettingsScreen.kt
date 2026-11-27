@@ -81,6 +81,7 @@ fun SettingsScreen(
     onGenerateRandomTheme: () -> Unit,
     onAddSkippedFolder: (String) -> Unit,
     onRemoveSkippedFolder: (String) -> Unit,
+    onRemoveIncludedFolder: (String) -> Unit = {},
     onOpenEqualizer: () -> Unit,
     onRescanMusic: () -> Unit,
     onSetFilterShortTracks: (Boolean) -> Unit,
@@ -120,6 +121,7 @@ fun SettingsScreen(
                 onSetExcludeHiddenFolders = onSetExcludeHiddenFolders,
                 onSetIgnoreTracksSmallerThan1Mb = onSetIgnoreTracksSmallerThan1Mb,
                 onChooseScanFolder = onChooseScanFolder,
+                onRemoveIncludedFolder = onRemoveIncludedFolder,
                 onOpenSkippedFolders = { showSkippedFoldersSheet = true },
                 onOpenDiagnostics = { showDiagnosticsDialog = true },
                 onScanNow = {
@@ -877,12 +879,15 @@ fun MusicScanSettingsPage(
     onSetExcludeHiddenFolders: (Boolean) -> Unit,
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit,
     onChooseScanFolder: () -> Unit,
+    onRemoveIncludedFolder: (String) -> Unit = {},
     onOpenSkippedFolders: () -> Unit,
     onOpenDiagnostics: () -> Unit = {},
     onScanNow: () -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+
+    var showIncludedFoldersSheet by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -948,8 +953,8 @@ fun MusicScanSettingsPage(
                         )
                         SettingsRowClickable(
                             title = "Choose folders to scan",
-                            subtitle = "${settings.includedFolderPaths.size} custom folders selected",
-                            onClick = onChooseScanFolder
+                            subtitle = if (settings.includedFolderPaths.isEmpty()) "All storage (Default)" else "${settings.includedFolderPaths.size} custom folders selected",
+                            onClick = { showIncludedFoldersSheet = true }
                         )
                         SettingsRowClickable(
                             title = "Manage skipped folders",
@@ -984,6 +989,18 @@ fun MusicScanSettingsPage(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+        }
+
+        if (showIncludedFoldersSheet) {
+            IncludedFoldersSheet(
+                includedFolders = settings.includedFolderPaths,
+                onChooseFolderToAdd = {
+                    showIncludedFoldersSheet = false
+                    onChooseScanFolder()
+                },
+                onRemoveFolder = onRemoveIncludedFolder,
+                onDismiss = { showIncludedFoldersSheet = false }
+            )
         }
     }
 }
@@ -1043,6 +1060,95 @@ fun SkippedFoldersSheet(
                         .height(240.dp)
                 ) {
                     items(skippedFolders.toList()) { path ->
+                        val (name, displayPath) = formatFolderNameAndPath(path)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = name,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = displayPath,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = { onRemoveFolder(path) }) {
+                                Text("Remove", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IncludedFoldersSheet(
+    includedFolders: Set<String>,
+    onChooseFolderToAdd: () -> Unit,
+    onRemoveFolder: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+        ) {
+            Text(
+                text = "Included Scan Folders",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = onChooseFolderToAdd,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Add Folder to Scan",
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (includedFolders.isEmpty()) {
+                Text(
+                    text = "No custom folders selected. Scanning entire device storage.",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                ) {
+                    items(includedFolders.toList()) { path ->
                         val (name, displayPath) = formatFolderNameAndPath(path)
                         Row(
                             modifier = Modifier

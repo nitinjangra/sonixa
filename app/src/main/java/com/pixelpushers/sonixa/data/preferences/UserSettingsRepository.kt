@@ -29,6 +29,11 @@ enum class SongClickBehavior {
     PLAY_IN_BACKGROUND
 }
 
+enum class HandOrientation {
+    RIGHT,
+    LEFT
+}
+
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
     val matchAlbumColors: Boolean = true,
@@ -40,6 +45,9 @@ data class UserSettings(
     val songClickBehavior: SongClickBehavior = SongClickBehavior.OPEN_NOW_PLAYING,
     val skippedFolderPaths: Set<String> = emptySet(),
     val defaultThumbnailIndex: Int = 0,
+    val defaultSongThumbnailIndex: Int = 0,
+    val defaultAlbumThumbnailIndex: Int = 0,
+    val defaultArtistThumbnailIndex: Int = 0,
     val customThemeColor: Long? = null,
     val resumePlaybackOnStart: Boolean = false,
     val pauseOnAudioDisconnect: Boolean = true,
@@ -65,7 +73,9 @@ data class UserSettings(
     val ignoreTracksSmallerThan1Mb: Boolean = true,
     val dismissedNotificationTitles: Set<String> = emptySet(),
     val defaultSleepTimerMinutes: Int = 15,
-    val startDefaultTimerOnPlayback: Boolean = false
+    val startDefaultTimerOnPlayback: Boolean = false,
+    val recentSearches: List<String> = emptyList(),
+    val handOrientation: HandOrientation = HandOrientation.RIGHT
 )
 
 @Singleton
@@ -83,6 +93,9 @@ class UserSettingsRepository @Inject constructor(
         val SONG_CLICK_BEHAVIOR = stringPreferencesKey("song_click_behavior")
         val SKIPPED_FOLDER_PATHS = stringSetPreferencesKey("skipped_folder_paths")
         val DEFAULT_THUMBNAIL_INDEX = intPreferencesKey("default_thumbnail_index")
+        val DEFAULT_SONG_THUMBNAIL_INDEX = intPreferencesKey("default_song_thumbnail_index")
+        val DEFAULT_ALBUM_THUMBNAIL_INDEX = intPreferencesKey("default_album_thumbnail_index")
+        val DEFAULT_ARTIST_THUMBNAIL_INDEX = intPreferencesKey("default_artist_thumbnail_index")
         val CUSTOM_THEME_COLOR = longPreferencesKey("custom_theme_color")
         val RESUME_PLAYBACK_ON_START = booleanPreferencesKey("resume_playback_on_start")
         val PAUSE_ON_AUDIO_DISCONNECT = booleanPreferencesKey("pause_on_audio_disconnect")
@@ -109,6 +122,8 @@ class UserSettingsRepository @Inject constructor(
         val DISMISSED_NOTIFICATION_TITLES = stringSetPreferencesKey("dismissed_notification_titles")
         val DEFAULT_SLEEP_TIMER_MINUTES = intPreferencesKey("default_sleep_timer_minutes")
         val START_DEFAULT_TIMER_ON_PLAYBACK = booleanPreferencesKey("start_default_timer_on_playback")
+        val RECENT_SEARCHES = stringPreferencesKey("recent_search_queries")
+        val HAND_ORIENTATION = stringPreferencesKey("hand_orientation")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -131,6 +146,9 @@ class UserSettingsRepository @Inject constructor(
             },
             skippedFolderPaths = prefs[Keys.SKIPPED_FOLDER_PATHS] ?: emptySet(),
             defaultThumbnailIndex = prefs[Keys.DEFAULT_THUMBNAIL_INDEX] ?: 0,
+            defaultSongThumbnailIndex = prefs[Keys.DEFAULT_SONG_THUMBNAIL_INDEX] ?: 0,
+            defaultAlbumThumbnailIndex = prefs[Keys.DEFAULT_ALBUM_THUMBNAIL_INDEX] ?: prefs[Keys.DEFAULT_THUMBNAIL_INDEX] ?: 0,
+            defaultArtistThumbnailIndex = prefs[Keys.DEFAULT_ARTIST_THUMBNAIL_INDEX] ?: 0,
             customThemeColor = prefs[Keys.CUSTOM_THEME_COLOR].let { if (it == 0L) null else it },
             resumePlaybackOnStart = prefs[Keys.RESUME_PLAYBACK_ON_START] ?: false,
             pauseOnAudioDisconnect = prefs[Keys.PAUSE_ON_AUDIO_DISCONNECT] ?: true,
@@ -156,19 +174,41 @@ class UserSettingsRepository @Inject constructor(
             ignoreTracksSmallerThan1Mb = prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] ?: true,
             dismissedNotificationTitles = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet(),
             defaultSleepTimerMinutes = prefs[Keys.DEFAULT_SLEEP_TIMER_MINUTES] ?: 15,
-            startDefaultTimerOnPlayback = prefs[Keys.START_DEFAULT_TIMER_ON_PLAYBACK] ?: false
+            startDefaultTimerOnPlayback = prefs[Keys.START_DEFAULT_TIMER_ON_PLAYBACK] ?: false,
+            recentSearches = prefs[Keys.RECENT_SEARCHES]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
+            handOrientation = try {
+                HandOrientation.valueOf(prefs[Keys.HAND_ORIENTATION] ?: HandOrientation.RIGHT.name)
+            } catch (_: Exception) {
+                HandOrientation.RIGHT
+            }
         )
     }
 
-    suspend fun setStartDefaultTimerOnPlayback(enabled: Boolean) {
+
+
+    suspend fun setHandOrientation(orientation: HandOrientation) = updatePreference(Keys.HAND_ORIENTATION, orientation.name)
+
+    suspend fun addRecentSearch(query: String) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.START_DEFAULT_TIMER_ON_PLAYBACK] = enabled
+            val current = prefs[Keys.RECENT_SEARCHES]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]"))?.toMutableList() ?: mutableListOf()
+            current.remove(query)
+            current.add(0, query)
+            if (current.size > 15) current.removeAt(current.size - 1)
+            prefs[Keys.RECENT_SEARCHES] = current.joinToString("\u001F")
         }
     }
 
-    suspend fun setDefaultSleepTimerMinutes(minutes: Int) {
+    suspend fun removeRecentSearch(query: String) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.DEFAULT_SLEEP_TIMER_MINUTES] = minutes
+            val current = prefs[Keys.RECENT_SEARCHES]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]"))?.toMutableList() ?: mutableListOf()
+            current.remove(query)
+            prefs[Keys.RECENT_SEARCHES] = current.joinToString("\u001F")
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.RECENT_SEARCHES)
         }
     }
 
@@ -186,35 +226,7 @@ class UserSettingsRepository @Inject constructor(
         }
     }
 
-    suspend fun setIgnoreTracksSmallerThan1Mb(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] = enabled
-        }
-    }
 
-    suspend fun setGlassmorphicLevel(level: Int) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.GLASSMORPHIC_LEVEL] = level.coerceIn(0, 5)
-        }
-    }
-
-    suspend fun setLibraryViewType(type: String) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.LIBRARY_VIEW_TYPE] = type
-        }
-    }
-
-    suspend fun setPlaylistViewType(type: String) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.PLAYLIST_VIEW_TYPE] = type
-        }
-    }
-
-    suspend fun setPauseOnZeroVolume(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.PAUSE_ON_ZERO_VOLUME] = enabled
-        }
-    }
 
     suspend fun togglePinFolder(folderPath: String) {
         context.dataStore.edit { prefs ->
@@ -249,117 +261,62 @@ class UserSettingsRepository @Inject constructor(
         }
     }
 
-    suspend fun setMaterialDesignEnabled(enabled: Boolean) {
+    private suspend fun <T> updatePreference(key: Preferences.Key<T>, value: T) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.MATERIAL_DESIGN_ENABLED] = enabled
+            prefs[key] = value
         }
     }
 
-    suspend fun setMaterialYouEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.MATERIAL_YOU_ENABLED] = enabled
-        }
-    }
-
+    suspend fun setMaterialDesignEnabled(enabled: Boolean) = updatePreference(Keys.MATERIAL_DESIGN_ENABLED, enabled)
+    suspend fun setMaterialYouEnabled(enabled: Boolean) = updatePreference(Keys.MATERIAL_YOU_ENABLED, enabled)
+    suspend fun setVibrationEnabled(enabled: Boolean) = updatePreference(Keys.VIBRATION_ENABLED, enabled)
+    suspend fun setHasScanned(hasScanned: Boolean) = updatePreference(Keys.HAS_SCANNED, hasScanned)
+    suspend fun setFilterShortTracks(enabled: Boolean) = updatePreference(Keys.FILTER_SHORT_TRACKS, enabled)
+    suspend fun setTheme(theme: AppTheme) = updatePreference(Keys.THEME, theme.name)
+    suspend fun setMatchAlbumColors(enabled: Boolean) = updatePreference(Keys.MATCH_ALBUM_COLORS, enabled)
+    suspend fun setGaplessPlayback(enabled: Boolean) = updatePreference(Keys.GAPLESS_PLAYBACK, enabled)
+    suspend fun setCrossfadeSeconds(seconds: Int) = updatePreference(Keys.CROSSFADE_SECONDS, seconds)
+    suspend fun setHighResOutput(enabled: Boolean) = updatePreference(Keys.HIGH_RES_OUTPUT, enabled)
+    suspend fun setShowFormatBadges(enabled: Boolean) = updatePreference(Keys.SHOW_FORMAT_BADGES, enabled)
+    suspend fun setExcludeHiddenFolders(enabled: Boolean) = updatePreference(Keys.EXCLUDE_HIDDEN_FOLDERS, enabled)
+    suspend fun setSongClickBehavior(behavior: SongClickBehavior) = updatePreference(Keys.SONG_CLICK_BEHAVIOR, behavior.name)
+    suspend fun setDefaultThumbnailIndex(index: Int) = updatePreference(Keys.DEFAULT_THUMBNAIL_INDEX, index)
+    suspend fun setDefaultSongThumbnailIndex(index: Int) = updatePreference(Keys.DEFAULT_SONG_THUMBNAIL_INDEX, index)
+    suspend fun setDefaultAlbumThumbnailIndex(index: Int) = updatePreference(Keys.DEFAULT_ALBUM_THUMBNAIL_INDEX, index)
+    suspend fun setDefaultArtistThumbnailIndex(index: Int) = updatePreference(Keys.DEFAULT_ARTIST_THUMBNAIL_INDEX, index)
     suspend fun addIncludedFolder(path: String) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.INCLUDED_FOLDER_PATHS] ?: emptySet()
             prefs[Keys.INCLUDED_FOLDER_PATHS] = current + path
         }
     }
-
     suspend fun removeIncludedFolder(path: String) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.INCLUDED_FOLDER_PATHS] ?: emptySet()
             prefs[Keys.INCLUDED_FOLDER_PATHS] = current - path
         }
     }
-
-    suspend fun setVibrationEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.VIBRATION_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setHasScanned(hasScanned: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.HAS_SCANNED] = hasScanned
-        }
-    }
-
-    suspend fun setFilterShortTracks(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.FILTER_SHORT_TRACKS] = enabled
-        }
-    }
-
-    suspend fun setTheme(theme: AppTheme) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.THEME] = theme.name
-        }
-    }
-
-    suspend fun setMatchAlbumColors(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.MATCH_ALBUM_COLORS] = enabled
-        }
-    }
-
-    suspend fun setGaplessPlayback(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.GAPLESS_PLAYBACK] = enabled
-        }
-    }
-
-    suspend fun setCrossfadeSeconds(seconds: Int) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.CROSSFADE_SECONDS] = seconds
-        }
-    }
-
-    suspend fun setHighResOutput(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.HIGH_RES_OUTPUT] = enabled
-        }
-    }
-
-    suspend fun setShowFormatBadges(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.SHOW_FORMAT_BADGES] = enabled
-        }
-    }
-
-    suspend fun setExcludeHiddenFolders(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.EXCLUDE_HIDDEN_FOLDERS] = enabled
-        }
-    }
-
-    suspend fun setSongClickBehavior(behavior: SongClickBehavior) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.SONG_CLICK_BEHAVIOR] = behavior.name
-        }
-    }
-
     suspend fun addSkippedFolder(path: String) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.SKIPPED_FOLDER_PATHS] ?: emptySet()
             prefs[Keys.SKIPPED_FOLDER_PATHS] = current + path
         }
     }
-
     suspend fun removeSkippedFolder(path: String) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.SKIPPED_FOLDER_PATHS] ?: emptySet()
             prefs[Keys.SKIPPED_FOLDER_PATHS] = current - path
         }
     }
-
-    suspend fun setDefaultThumbnailIndex(index: Int) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.DEFAULT_THUMBNAIL_INDEX] = index
-        }
-    }
+    suspend fun setResumePlaybackOnStart(enabled: Boolean) = updatePreference(Keys.RESUME_PLAYBACK_ON_START, enabled)
+    suspend fun setPauseOnAudioDisconnect(enabled: Boolean) = updatePreference(Keys.PAUSE_ON_AUDIO_DISCONNECT, enabled)
+    suspend fun setPauseOnZeroVolume(enabled: Boolean) = updatePreference(Keys.PAUSE_ON_ZERO_VOLUME, enabled)
+    suspend fun setLibraryViewType(type: String) = updatePreference(Keys.LIBRARY_VIEW_TYPE, type)
+    suspend fun setPlaylistViewType(type: String) = updatePreference(Keys.PLAYLIST_VIEW_TYPE, type)
+    suspend fun setGlassmorphicLevel(level: Int) = updatePreference(Keys.GLASSMORPHIC_LEVEL, level.coerceIn(0, 5))
+    suspend fun setIgnoreTracksSmallerThan1Mb(enabled: Boolean) = updatePreference(Keys.IGNORE_TRACKS_SMALLER_THAN_1MB, enabled)
+    suspend fun setDefaultSleepTimerMinutes(minutes: Int) = updatePreference(Keys.DEFAULT_SLEEP_TIMER_MINUTES, minutes)
+    suspend fun setStartDefaultTimerOnPlayback(enabled: Boolean) = updatePreference(Keys.START_DEFAULT_TIMER_ON_PLAYBACK, enabled)
 
     suspend fun setCustomThemeColor(colorLong: Long?) {
         context.dataStore.edit { prefs ->
@@ -371,17 +328,7 @@ class UserSettingsRepository @Inject constructor(
         }
     }
 
-    suspend fun setResumePlaybackOnStart(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.RESUME_PLAYBACK_ON_START] = enabled
-        }
-    }
 
-    suspend fun setPauseOnAudioDisconnect(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.PAUSE_ON_AUDIO_DISCONNECT] = enabled
-        }
-    }
 
     suspend fun saveLastPlayedState(songId: Long, positionMs: Long) {
         context.dataStore.edit { prefs ->

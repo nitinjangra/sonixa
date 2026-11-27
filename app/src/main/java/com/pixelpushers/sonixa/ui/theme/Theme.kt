@@ -64,11 +64,11 @@ fun SonixaTheme(
     }
 
     val finalColorScheme = when {
-        materialDesignEnabled && materialYouEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (isSystemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
         dynamicAccentColor != null -> {
             baseColorScheme.copy(primary = dynamicAccentColor)
+        }
+        materialDesignEnabled && materialYouEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (isSystemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         else -> {
             baseColorScheme

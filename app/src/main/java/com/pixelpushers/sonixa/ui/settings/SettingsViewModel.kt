@@ -33,6 +33,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setTheme(theme) }
     }
 
+    fun setHandOrientation(orientation: com.pixelpushers.sonixa.data.preferences.HandOrientation) {
+        viewModelScope.launch { settingsRepository.setHandOrientation(orientation) }
+    }
+
     fun setHasScanned(hasScanned: Boolean) {
         viewModelScope.launch { settingsRepository.setHasScanned(hasScanned) }
     }
@@ -135,6 +139,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.setDefaultThumbnailIndex(index)
         }
+    }
+
+    fun setDefaultSongThumbnailIndex(index: Int) {
+        viewModelScope.launch { settingsRepository.setDefaultSongThumbnailIndex(index) }
+    }
+
+    fun setDefaultAlbumThumbnailIndex(index: Int) {
+        viewModelScope.launch { settingsRepository.setDefaultAlbumThumbnailIndex(index) }
+    }
+
+    fun setDefaultArtistThumbnailIndex(index: Int) {
+        viewModelScope.launch { settingsRepository.setDefaultArtistThumbnailIndex(index) }
     }
 
     fun setResumePlaybackOnStart(enabled: Boolean) {

@@ -46,6 +46,12 @@ class PlaylistsViewModel @Inject constructor(
         }
     }
 
+    fun removeSongFromPlaylist(playlistId: Long, songId: Long) {
+        viewModelScope.launch {
+            playlistDao.removeSongFromPlaylist(playlistId, songId)
+        }
+    }
+
     fun deletePlaylist(playlistId: Long) {
         viewModelScope.launch {
             playlistDao.deletePlaylist(playlistId)

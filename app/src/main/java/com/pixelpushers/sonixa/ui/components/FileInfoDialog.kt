@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,13 +30,15 @@ import java.util.Locale
 @Composable
 fun FileInfoDialog(
     song: SongEntity,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    materialDesignEnabled: Boolean = true
 ) {
     val file = File(song.path)
     val fileSizeMb = if (file.exists()) String.format(Locale.ROOT, "%.2f MB", file.length().toDouble() / (1024 * 1024)) else "Unknown"
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = if (materialDesignEnabled) RoundedCornerShape(28.dp) else RoundedCornerShape(16.dp),
         title = {
             Text(
                 text = "File Info",
