@@ -31,7 +31,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
+import com.pixelpushers.sonixa.ui.components.materialPressScale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -975,13 +977,16 @@ fun MusicScanSettingsPage(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val scanInteractionSource = remember { MutableInteractionSource() }
             Button(
                 onClick = onScanNow,
+                interactionSource = scanInteractionSource,
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
+                    .materialPressScale(scanInteractionSource)
             ) {
                 Text(
                     text = "Scan Now",
