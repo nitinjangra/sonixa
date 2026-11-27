@@ -173,43 +173,39 @@ class BackupManager @Inject constructor(
                 for (i in 0 until playlistsArray.length()) {
                     val playlistObj = playlistsArray.getJSONObject(i)
                     val name = playlistObj.optString("name", "Restored Playlist")
-                    playlistDao.insertPlaylist(PlaylistEntity(name = name))
+                    val playlistId = playlistDao.insertPlaylist(PlaylistEntity(name = name))
 
-                    val allPlaylists = playlistDao.getAllPlaylists().first()
-                    val targetPlaylist = allPlaylists.find { it.name == name }
-                    if (targetPlaylist != null) {
-                        val songsArray = playlistObj.optJSONArray("songs")
-                        val songIdsArray = playlistObj.optJSONArray("songIds")
+                    val songsArray = playlistObj.optJSONArray("songs")
+                    val songIdsArray = playlistObj.optJSONArray("songIds")
 
-                        if (songsArray != null) {
-                            for (j in 0 until songsArray.length()) {
-                                val songObj = songsArray.optJSONObject(j)
-                                if (songObj != null) {
-                                    val savedPath = songObj.optString("path", "")
-                                    val savedTitle = songObj.optString("title", "")
-                                    val savedArtist = songObj.optString("artist", "")
-                                    val savedId = songObj.optLong("id", -1L)
+                    if (songsArray != null) {
+                        for (j in 0 until songsArray.length()) {
+                            val songObj = songsArray.optJSONObject(j)
+                            if (songObj != null) {
+                                val savedPath = songObj.optString("path", "")
+                                val savedTitle = songObj.optString("title", "")
+                                val savedArtist = songObj.optString("artist", "")
+                                val savedId = songObj.optLong("id", -1L)
 
-                                    val matchedSong = allLocalSongs.find { it.path.isNotBlank() && it.path == savedPath }
-                                        ?: allLocalSongs.find { it.title.equals(savedTitle, true) && it.artist.equals(savedArtist, true) }
-                                        ?: allLocalSongs.find { it.id == savedId }
+                                val matchedSong = allLocalSongs.find { it.path.isNotBlank() && it.path == savedPath }
+                                    ?: allLocalSongs.find { it.title.equals(savedTitle, true) && it.artist.equals(savedArtist, true) }
+                                    ?: allLocalSongs.find { it.id == savedId }
 
-                                    if (matchedSong != null) {
-                                        playlistDao.addSongToPlaylist(
-                                            PlaylistSongCrossRef(playlistId = targetPlaylist.id, songId = matchedSong.id, position = j)
-                                        )
-                                    }
-                                }
-                            }
-                        } else if (songIdsArray != null) {
-                            for (j in 0 until songIdsArray.length()) {
-                                val songId = songIdsArray.getLong(j)
-                                val matchedSong = allLocalSongs.find { it.id == songId }
                                 if (matchedSong != null) {
                                     playlistDao.addSongToPlaylist(
-                                        PlaylistSongCrossRef(playlistId = targetPlaylist.id, songId = matchedSong.id, position = j)
+                                        PlaylistSongCrossRef(playlistId = playlistId, songId = matchedSong.id, position = j)
                                     )
                                 }
+                            }
+                        }
+                    } else if (songIdsArray != null) {
+                        for (j in 0 until songIdsArray.length()) {
+                            val songId = songIdsArray.getLong(j)
+                            val matchedSong = allLocalSongs.find { it.id == songId }
+                            if (matchedSong != null) {
+                                playlistDao.addSongToPlaylist(
+                                    PlaylistSongCrossRef(playlistId = playlistId, songId = matchedSong.id, position = j)
+                                )
                             }
                         }
                     }
