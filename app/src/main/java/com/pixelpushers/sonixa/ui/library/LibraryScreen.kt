@@ -771,6 +771,7 @@ fun LibraryScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { onPlayAll(albumSongs) },
+                            enabled = albumSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -781,6 +782,7 @@ fun LibraryScreen(
 
                         Button(
                             onClick = { onShuffleAll(albumSongs) },
+                            enabled = albumSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -874,6 +876,7 @@ fun LibraryScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { onPlayAll(artistSongs) },
+                            enabled = artistSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -884,6 +887,7 @@ fun LibraryScreen(
 
                         Button(
                             onClick = { onShuffleAll(artistSongs) },
+                            enabled = artistSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -985,6 +989,7 @@ fun LibraryScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { onPlayAll(folderSongs) },
+                            enabled = folderSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -995,6 +1000,7 @@ fun LibraryScreen(
 
                         Button(
                             onClick = { onShuffleAll(folderSongs) },
+                            enabled = folderSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier.weight(1f)
                         ) {
