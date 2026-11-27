@@ -7,8 +7,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +37,20 @@ enum class DefaultThumbnailStyle(val title: String, val colors: List<Color>) {
     NEON_VIOLET("Neon Violet", listOf(Color(0xFF7F00FF), Color(0xFFE100FF))),
     OCEAN_BLUE("Ocean Blue", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED))),
     CORAL_ROSE("Coral Rose", listOf(Color(0xFFEC6F66), Color(0xFFF3A183)))
+}
+
+enum class DefaultSongThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    NOTE("Musical Note", Icons.Default.MusicNote),
+    VINYL("Vinyl Record", Icons.Default.Album),
+    WAVE("Sound Wave", Icons.Default.GraphicEq),
+    RADIO("Radio", Icons.Default.Radio)
+}
+
+enum class DefaultArtistThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    PERSON("Silhouette", Icons.Default.Person),
+    MIC("Microphone", Icons.Default.Mic),
+    STAR("Artist Star", Icons.Default.Star),
+    CROWN("Iconic", Icons.Default.EmojiEvents)
 }
 
 @Composable
@@ -84,5 +106,45 @@ fun DefaultAlbumArtPlaceholder(
                 modifier = Modifier.size(iconSize)
             )
         }
+    }
+}
+
+@Composable
+fun DefaultSongPlaceholder(
+    styleIndex: Int,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 28.dp
+) {
+    val style = DefaultSongThumbnailStyle.entries.getOrElse(styleIndex) { DefaultSongThumbnailStyle.NOTE }
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = style.icon,
+            contentDescription = style.title,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+@Composable
+fun DefaultArtistPlaceholder(
+    styleIndex: Int,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 28.dp
+) {
+    val style = DefaultArtistThumbnailStyle.entries.getOrElse(styleIndex) { DefaultArtistThumbnailStyle.PERSON }
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = style.icon,
+            contentDescription = style.title,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
