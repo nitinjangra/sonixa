@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -48,7 +50,7 @@ fun SplashScreen(
     }
 
     LaunchedEffect(Unit) {
-        delay(2200)
+        delay(1500) // Fast startup duration
         onSplashFinished()
     }
 
@@ -59,25 +61,37 @@ fun SplashScreen(
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier.size(240.dp),
+            modifier = Modifier.size(260.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Ring 1 (staggered delay 0s)
+            // Rotating Material Loading Shapes (Circle, Squircle, Rounded Rect, Diamond)
+            val rotTransition = rememberInfiniteTransition(label = "material_loader_rotation")
+            val rotationAngle by rotTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(4000, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "rotation"
+            )
+
+            // Shape 1: Circle ring pulse
             val ring1Transition = rememberInfiniteTransition(label = "ring1")
             val ring1Scale by ring1Transition.animateFloat(
                 initialValue = 0.8f,
-                targetValue = 1.6f,
+                targetValue = 1.5f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(2000, easing = FastOutSlowInEasing),
+                    animation = tween(1800, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Restart
                 ),
                 label = "ring1Scale"
             )
             val ring1Alpha by ring1Transition.animateFloat(
-                initialValue = 0.7f,
+                initialValue = 0.8f,
                 targetValue = 0f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(2000, easing = FastOutSlowInEasing),
+                    animation = tween(1800, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Restart
                 ),
                 label = "ring1Alpha"
@@ -85,33 +99,33 @@ fun SplashScreen(
 
             Box(
                 modifier = Modifier
-                    .size(160.dp)
+                    .size(180.dp)
                     .graphicsLayer {
                         scaleX = ring1Scale
                         scaleY = ring1Scale
                         alpha = ring1Alpha
                     }
-                    .border(2.dp, Color(0xFF5BE0B3), CircleShape)
+                    .border(2.5.dp, Color(0xFF5BE0B3), CircleShape)
             )
 
-            // Ring 2 (staggered delay 1s)
+            // Shape 2: Asymmetric Squircle morphing ring
             val ring2Transition = rememberInfiniteTransition(label = "ring2")
             val ring2Scale by ring2Transition.animateFloat(
                 initialValue = 0.8f,
-                targetValue = 1.6f,
+                targetValue = 1.5f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(2000, easing = FastOutSlowInEasing),
-                    initialStartOffset = StartOffset(1000),
+                    animation = tween(1800, easing = FastOutSlowInEasing),
+                    initialStartOffset = StartOffset(900),
                     repeatMode = RepeatMode.Restart
                 ),
                 label = "ring2Scale"
             )
             val ring2Alpha by ring2Transition.animateFloat(
-                initialValue = 0.7f,
+                initialValue = 0.8f,
                 targetValue = 0f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(2000, easing = FastOutSlowInEasing),
-                    initialStartOffset = StartOffset(1000),
+                    animation = tween(1800, easing = FastOutSlowInEasing),
+                    initialStartOffset = StartOffset(900),
                     repeatMode = RepeatMode.Restart
                 ),
                 label = "ring2Alpha"
@@ -119,22 +133,23 @@ fun SplashScreen(
 
             Box(
                 modifier = Modifier
-                    .size(160.dp)
+                    .size(180.dp)
                     .graphicsLayer {
                         scaleX = ring2Scale
                         scaleY = ring2Scale
+                        rotationZ = rotationAngle
                         alpha = ring2Alpha
                     }
-                    .border(2.dp, Color(0xFF5BE0B3), CircleShape)
+                    .border(2.5.dp, Color(0xFFA78BFA), RoundedCornerShape(topStart = 48.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 48.dp))
             )
 
-            // Center New Sonixa Logo Image with smooth breathing scale animation
+            // Center Sonixa Logo Image with smooth breathing scale animation
             val logoTransition = rememberInfiniteTransition(label = "logo_pop")
             val logoScale by logoTransition.animateFloat(
-                initialValue = 0.9f,
-                targetValue = 1.05f,
+                initialValue = 0.95f,
+                targetValue = 1.08f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(1200, easing = FastOutSlowInEasing),
+                    animation = tween(1000, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "logoScale"

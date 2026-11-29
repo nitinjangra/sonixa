@@ -1,6 +1,9 @@
 package com.pixelpushers.sonixa.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Book
@@ -26,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
@@ -44,23 +49,27 @@ enum class MainTab(
 fun GlassNavigationBar(
     selectedTab: MainTab,
     onTabSelected: (MainTab) -> Unit,
+    onTabReselected: (MainTab) -> Unit = {},
+    materialDesignEnabled: Boolean = true,
+    glassmorphicLevel: Int = 3,
     modifier: Modifier = Modifier
 ) {
     GlassPill(
+        glassmorphicLevel = glassmorphicLevel,
         modifier = modifier
-            .width(220.dp)
+            .width(204.dp)
             .height(56.dp),
-        cornerRadius = 28.dp
+        cornerRadius = 24.dp
     ) {
         Row(
             modifier = Modifier
-                .width(220.dp)
+                .width(204.dp)
                 .height(56.dp)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MainTab.entries.forEach { tab ->
+            MainTab.entries.forEachIndexed { index, tab ->
                 val isSelected = selectedTab == tab
 
                 val indicatorColor by animateColorAsState(
@@ -73,15 +82,44 @@ fun GlassNavigationBar(
                     label = "tab_icon"
                 )
 
+                val tabScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.15f else 1.0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow
+                    ),
+                    label = "tab_scale"
+                )
+
+                val clipShape = if (materialDesignEnabled) {
+                    when (index) {
+                        0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                        MainTab.entries.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+                        else -> RoundedCornerShape(6.dp)
+                    }
+                } else {
+                    CircleShape
+                }
+
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(CircleShape)
+                        .graphicsLayer {
+                            scaleX = tabScale
+                            scaleY = tabScale
+                        }
+                        .clip(clipShape)
                         .background(indicatorColor)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
-                        ) { onTabSelected(tab) },
+                        ) {
+                            if (isSelected) {
+                                onTabReselected(tab)
+                            } else {
+                                onTabSelected(tab)
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

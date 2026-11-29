@@ -1,9 +1,7 @@
 package com.pixelpushers.sonixa.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,78 +17,55 @@ import androidx.compose.ui.unit.dp
 fun GlassPill(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 32.dp,
+    glassmorphicLevel: Int = 3,
     content: @Composable () -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
 
-    // Enhanced multi-stop translucent glass gradient fill
-    val glassBackgroundBrush = if (isDark) {
+    if (glassmorphicLevel == 0) {
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            content()
+        }
+        return
+    }
+
+    val alphaMultiplier = glassmorphicLevel / 5f
+    val elevation = (glassmorphicLevel * 8).dp
+
+    val glassBackground = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0x45FFFFFF), // Brighter frosted top highlight
-                Color(0x1AFFFFFF), // Mid translucent body
-                Color(0xD00F1219)  // Deep frosted base
+                Color.White.copy(alpha = 0.4f * alphaMultiplier + 0.15f),
+                Color.White.copy(alpha = 0.15f * alphaMultiplier + 0.05f),
+                Color(0xFF080B10).copy(alpha = 0.85f + 0.14f * alphaMultiplier)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xF5FFFFFF),
-                Color(0xE0F0F4F8)
+                Color.White,
+                Color(0xFFE2E8F0)
             )
         )
     }
-
-    // Specular border gradient (bright top rim fading down)
-    val glassBorderBrush = if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xAAFFFFFF),
-                Color(0x33FFFFFF),
-                Color(0x11FFFFFF)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0x88000000),
-                Color(0x22000000)
-            )
-        )
-    }
-
-    val glowSpotColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.4f else 0.2f)
 
     Box(
         modifier = modifier
             .shadow(
-                elevation = 22.dp,
+                elevation = elevation,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.6f),
-                spotColor = glowSpotColor
+                ambientColor = Color.Black.copy(alpha = 0.5f * alphaMultiplier),
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f * alphaMultiplier)
             )
             .clip(shape)
-            .background(glassBackgroundBrush)
-            .border(width = 1.25.dp, brush = glassBorderBrush, shape = shape)
+            .background(glassBackground)
     ) {
-        // Top Specular Reflection Shine Layer
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (isDark) 0.22f else 0.4f),
-                            Color.White.copy(alpha = if (isDark) 0.04f else 0.1f),
-                            Color.Transparent
-                        ),
-                        startY = 0f,
-                        endY = 100f
-                    )
-                )
-        )
         content()
     }
 }

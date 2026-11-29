@@ -16,8 +16,8 @@ android {
         applicationId = "com.pixelpushers.sonixa"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,6 +92,10 @@ dependencies {
 
     // Palette
     implementation(libs.androidx.palette.ktx)
+
+    // Recommended: Use the Compose BOM
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.androidx.core)
     testImplementation(libs.androidx.junit)

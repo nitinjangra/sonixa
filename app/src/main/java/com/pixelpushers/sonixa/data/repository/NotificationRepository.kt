@@ -1,8 +1,12 @@
 package com.pixelpushers.sonixa.data.repository
 
+import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,7 +27,9 @@ data class AppNotification(
 )
 
 @Singleton
-class NotificationRepository @Inject constructor() {
+class NotificationRepository @Inject constructor(
+    private val settingsRepository: UserSettingsRepository
+) {
 
     companion object {
         val AUDIOPHILE_FUN_FACTS = listOf(
@@ -52,8 +58,8 @@ class NotificationRepository @Inject constructor() {
 
     private val initialNotifications = listOf(
         AppNotification(
-            title = "Welcome to Sonixa",
-            message = "Sonixa v1.0 installed successfully. Enjoy high-resolution offline FLAC playback!",
+            title = "Welcome to Sonixa v2.2.0",
+            message = "Sonixa v2.2.0 installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
             category = NotificationCategory.RELEASE_NOTES
         ),
         AppNotification(
@@ -66,12 +72,28 @@ class NotificationRepository @Inject constructor() {
     private val _notifications = MutableStateFlow<List<AppNotification>>(initialNotifications)
     val notifications: StateFlow<List<AppNotification>> = _notifications.asStateFlow()
 
+    init {
+        CoroutineScope(Dispatchers.IO).launch {
+            settingsRepository.userSettingsFlow.collect { settings ->
+                val dismissed = settings.dismissedNotificationTitles
+                val filteredInitial = initialNotifications.filter { !dismissed.contains(it.title) }
+                if (_notifications.value.isEmpty() || _notifications.value == initialNotifications) {
+                    _notifications.value = filteredInitial
+                }
+            }
+        }
+    }
+
     fun addNotification(title: String, message: String, category: NotificationCategory) {
         val notif = AppNotification(title = title, message = message, category = category)
         _notifications.value = listOf(notif) + _notifications.value
     }
 
     fun clearNotifications() {
+        val currentTitles = _notifications.value.map { it.title }
         _notifications.value = emptyList()
+        CoroutineScope(Dispatchers.IO).launch {
+            settingsRepository.dismissAllNotifications(currentTitles)
+        }
     }
 }

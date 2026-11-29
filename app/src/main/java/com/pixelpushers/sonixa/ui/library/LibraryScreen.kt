@@ -1,5 +1,7 @@
 package com.pixelpushers.sonixa.ui.library
 
+import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,6 +14,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,8 +37,12 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +51,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -51,15 +60,21 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,16 +86,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -91,10 +112,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.pixelpushers.sonixa.R
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.repository.AppNotification
 import com.pixelpushers.sonixa.data.repository.NotificationCategory
+import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
 import com.pixelpushers.sonixa.ui.playlists.AddToPlaylistSheet
 import com.pixelpushers.sonixa.ui.theme.SonixaTheme
 import java.io.File
@@ -120,12 +143,54 @@ fun LibraryScreen(
     isNowPlayingPillPresent: Boolean = false,
     onRescanMusic: () -> Unit = {},
     onChooseFolders: () -> Unit = {},
+    pinnedAlbums: Set<String> = emptySet(),
+    pinnedArtists: Set<String> = emptySet(),
+    pinnedFolders: Set<String> = emptySet(),
+    onTogglePinAlbum: (String) -> Unit = {},
+    onTogglePinArtist: (String) -> Unit = {},
+    onTogglePinFolder: (String) -> Unit = {},
+    viewType: LibraryViewType = LibraryViewType.LIST,
+    onViewTypeChange: (LibraryViewType) -> Unit = {},
+    materialDesignEnabled: Boolean = true,
+    handOrientation: HandOrientation = HandOrientation.RIGHT
 ) {
     var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
     var selectedAlbumName by remember { mutableStateOf<String?>(null) }
+    var selectedArtistName by remember { mutableStateOf<String?>(null) }
+    var selectedFolderPath by remember { mutableStateOf<String?>(null) }
     var showNotificationsSheet by remember { mutableStateOf(false) }
 
-    var libraryViewType by remember { mutableStateOf(LibraryViewType.LIST) }
+    if (selectedAlbumName != null) {
+        BackHandler { selectedAlbumName = null }
+    }
+    if (selectedArtistName != null) {
+        BackHandler { selectedArtistName = null }
+    }
+    if (selectedFolderPath != null) {
+        BackHandler { selectedFolderPath = null }
+    }
+
+    val libraryViewType = viewType
+    val songsListState = rememberLazyListState()
+    val songsGridState = rememberLazyGridState()
+    val albumsListState = rememberLazyListState()
+    val albumsGridState = rememberLazyGridState()
+    val artistsListState = rememberLazyListState()
+    val artistsGridState = rememberLazyGridState()
+    val foldersListState = rememberLazyListState()
+    val foldersGridState = rememberLazyGridState()
+
+    val isScrolled by remember(selectedSection, libraryViewType) {
+        derivedStateOf {
+            when (selectedSection) {
+                LibrarySection.SONGS -> if (libraryViewType == LibraryViewType.LIST) songsListState.firstVisibleItemIndex > 0 || songsListState.firstVisibleItemScrollOffset > 30 else songsGridState.firstVisibleItemIndex > 0 || songsGridState.firstVisibleItemScrollOffset > 30
+                LibrarySection.ALBUMS -> if (libraryViewType == LibraryViewType.LIST) albumsListState.firstVisibleItemIndex > 0 || albumsListState.firstVisibleItemScrollOffset > 30 else albumsGridState.firstVisibleItemIndex > 0 || albumsGridState.firstVisibleItemScrollOffset > 30
+                LibrarySection.ARTISTS -> if (libraryViewType == LibraryViewType.LIST) artistsListState.firstVisibleItemIndex > 0 || artistsListState.firstVisibleItemScrollOffset > 30 else artistsGridState.firstVisibleItemIndex > 0 || artistsGridState.firstVisibleItemScrollOffset > 30
+                LibrarySection.FOLDERS -> if (libraryViewType == LibraryViewType.LIST) foldersListState.firstVisibleItemIndex > 0 || foldersListState.firstVisibleItemScrollOffset > 30 else foldersGridState.firstVisibleItemIndex > 0 || foldersGridState.firstVisibleItemScrollOffset > 30
+            }
+        }
+    }
+
     var isBulkSelectActive by remember { mutableStateOf(false) }
     var selectedSongIds by remember { mutableStateOf(setOf<Long>()) }
 
@@ -140,7 +205,42 @@ fun LibraryScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(selectedSection) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragOffset += dragAmount
+                    },
+                    onDragEnd = {
+                        val threshold = 40f
+                        val currentIdx = LibrarySection.entries.indexOf(selectedSection)
+                        if (dragOffset < -threshold) {
+                            // Swipe Left -> next section
+                            val nextIdx = (currentIdx + 1).coerceAtMost(LibrarySection.entries.size - 1)
+                            selectedSection = LibrarySection.entries[nextIdx]
+                            selectedAlbumName = null
+                            selectedArtistName = null
+                            selectedFolderPath = null
+                        } else if (dragOffset > threshold) {
+                            // Swipe Right -> previous section
+                            val prevIdx = (currentIdx - 1).coerceAtLeast(0)
+                            selectedSection = LibrarySection.entries[prevIdx]
+                            selectedAlbumName = null
+                            selectedArtistName = null
+                            selectedFolderPath = null
+                        }
+                        dragOffset = 0f
+                    },
+                    onDragCancel = {
+                        dragOffset = 0f
+                    }
+                )
+            }
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             Row(
@@ -163,33 +263,80 @@ fun LibraryScreen(
                 )
             }
 
-            // Section Filter Chips
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LibrarySection.entries.forEach { section ->
-                    val isSelected = selectedSection == section
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            selectedSection = section
-                            selectedAlbumName = null
-                            if (section != LibrarySection.SONGS) {
-                                isBulkSelectActive = false
-                                selectedSongIds = emptySet()
-                            }
-                        },
-                        label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = Color.Black,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onSurface
+            // Section Filter Row / Connected Button Group
+            if (materialDesignEnabled) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LibrarySection.entries.forEachIndexed { index, section ->
+                        val isSelected = selectedSection == section
+                        val shape = when (index) {
+                            0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                            LibrarySection.entries.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+                            else -> RoundedCornerShape(6.dp)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(shape)
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable {
+                                    selectedSection = section
+                                    selectedAlbumName = null
+                                    if (section != LibrarySection.SONGS) {
+                                        isBulkSelectActive = false
+                                        selectedSongIds = emptySet()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = section.name.lowercase().replaceFirstChar { it.uppercase() },
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LibrarySection.entries.forEach { section ->
+                        val isSelected = selectedSection == section
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                selectedSection = section
+                                selectedAlbumName = null
+                                if (section != LibrarySection.SONGS) {
+                                    isBulkSelectActive = false
+                                    selectedSongIds = emptySet()
+                                }
+                            },
+                            label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = Color.Black,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = MaterialTheme.colorScheme.onSurface
+                            )
                         )
-                    )
+                    }
                 }
             }
 
@@ -204,43 +351,92 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // View Type Options (List View vs Grid View) - LEFT
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
+                if (materialDesignEnabled) {
+                    Row(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(if (libraryViewType == LibraryViewType.LIST) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            .clickable { libraryViewType = LibraryViewType.LIST },
-                        contentAlignment = Alignment.Center
+                            .width(140.dp)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ViewList,
-                            contentDescription = "List View",
-                            tint = if (libraryViewType == LibraryViewType.LIST) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                        val listSelected = libraryViewType == LibraryViewType.LIST
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp))
+                                .background(if (listSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                contentDescription = "List View",
+                                tint = if (listSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
 
-                    Box(
+                        val gridSelected = libraryViewType == LibraryViewType.GRID
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp))
+                                .background(if (gridSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.GridView,
+                                contentDescription = "Grid View",
+                                tint = if (gridSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Row(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(if (libraryViewType == LibraryViewType.GRID) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            .clickable { libraryViewType = LibraryViewType.GRID },
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = "Grid View",
-                            tint = if (libraryViewType == LibraryViewType.GRID) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(if (libraryViewType == LibraryViewType.LIST) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                contentDescription = "List View",
+                                tint = if (libraryViewType == LibraryViewType.LIST) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(if (libraryViewType == LibraryViewType.GRID) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.GridView,
+                                contentDescription = "Grid View",
+                                tint = if (libraryViewType == LibraryViewType.GRID) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
 
@@ -307,6 +503,9 @@ fun LibraryScreen(
                             text = buttonText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             color = if (isBulkSelectActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -329,7 +528,8 @@ fun LibraryScreen(
                             onSelectToggle = toggleSelectSong,
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
-                            onChooseFolders = onChooseFolders
+                            onChooseFolders = onChooseFolders,
+                            listState = songsListState
                         )
                     } else {
                         SongsGrid(
@@ -340,7 +540,8 @@ fun LibraryScreen(
                             onSelectToggle = toggleSelectSong,
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
-                            onChooseFolders = onChooseFolders
+                            onChooseFolders = onChooseFolders,
+                            gridState = songsGridState
                         )
                     }
                 }
@@ -349,21 +550,41 @@ fun LibraryScreen(
                     if (libraryViewType == LibraryViewType.GRID) {
                         AlbumsGrid(
                             songs = songs,
-                            onAlbumClick = { albumName -> selectedAlbumName = albumName }
+                            pinnedAlbums = pinnedAlbums,
+                            onTogglePin = onTogglePinAlbum,
+                            onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            gridState = albumsGridState
                         )
                     } else {
                         AlbumsList(
                             songs = songs,
-                            onAlbumClick = { albumName -> selectedAlbumName = albumName }
+                            pinnedAlbums = pinnedAlbums,
+                            onTogglePin = onTogglePinAlbum,
+                            onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            listState = albumsListState
                         )
                     }
                 }
 
                 LibrarySection.ARTISTS -> {
                     if (libraryViewType == LibraryViewType.LIST) {
-                        ArtistsList(songs = songs)
+                        ArtistsList(
+                            songs = songs,
+                            pinnedArtists = pinnedArtists,
+                            onTogglePin = onTogglePinArtist,
+                            onArtistClick = { selectedArtistName = it },
+                            materialDesignEnabled = materialDesignEnabled,
+                            listState = artistsListState
+                        )
                     } else {
-                        ArtistsGrid(songs = songs)
+                        ArtistsGrid(
+                            songs = songs,
+                            pinnedArtists = pinnedArtists,
+                            onTogglePin = onTogglePinArtist,
+                            onArtistClick = { selectedArtistName = it },
+                            materialDesignEnabled = materialDesignEnabled,
+                            gridState = artistsGridState
+                        )
                     }
                 }
 
@@ -371,12 +592,18 @@ fun LibraryScreen(
                     if (libraryViewType == LibraryViewType.LIST) {
                         FoldersList(
                             songs = songs,
-                            onSongClick = onSongClick
+                            pinnedFolders = pinnedFolders,
+                            onTogglePin = onTogglePinFolder,
+                            onFolderClick = { selectedFolderPath = it },
+                            listState = foldersListState
                         )
                     } else {
                         FoldersGrid(
                             songs = songs,
-                            onSongClick = onSongClick
+                            pinnedFolders = pinnedFolders,
+                            onTogglePin = onTogglePinFolder,
+                            onFolderClick = { selectedFolderPath = it },
+                            gridState = foldersGridState
                         )
                     }
                 }
@@ -544,6 +771,7 @@ fun LibraryScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
                             onClick = { onPlayAll(albumSongs) },
+                            enabled = albumSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -554,6 +782,7 @@ fun LibraryScreen(
 
                         Button(
                             onClick = { onShuffleAll(albumSongs) },
+                            enabled = albumSongs.isNotEmpty(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -569,6 +798,224 @@ fun LibraryScreen(
                         contentPadding = PaddingValues(bottom = 140.dp)
                     ) {
                         items(albumSongs) { song ->
+                            SongRowItem(
+                                song = song,
+                                isPlaying = song.id == currentPlayingSongId,
+                                onClick = { onSongClick(song) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Artist Detail View overlay
+        selectedArtistName?.let { artistName ->
+            val artistSongs = remember(artistName, songs) { songs.filter { it.artist == artistName } }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .clickable { }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text(
+                        text = "← Back",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { selectedArtistName = null }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = artistName,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column {
+                            Text(
+                                text = artistName,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "${artistSongs.size} songs",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = { onPlayAll(artistSongs) },
+                            enabled = artistSongs.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Play", color = Color.Black)
+                        }
+
+                        Button(
+                            onClick = { onShuffleAll(artistSongs) },
+                            enabled = artistSongs.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 140.dp)
+                    ) {
+                        items(artistSongs) { song ->
+                            SongRowItem(
+                                song = song,
+                                isPlaying = song.id == currentPlayingSongId,
+                                onClick = { onSongClick(song) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Folder Detail View overlay
+        selectedFolderPath?.let { folderPath ->
+            val folderSongs = remember(folderPath, songs) { songs.filter { it.folderPath == folderPath } }
+            val (folderName, displayPath) = remember(folderPath) { formatFolderNameAndPath(folderPath) }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .clickable { }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text(
+                        text = "← Back",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { selectedFolderPath = null }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Folder,
+                                contentDescription = folderName,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column {
+                            Text(
+                                text = folderName,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = displayPath,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${folderSongs.size} songs",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = { onPlayAll(folderSongs) },
+                            enabled = folderSongs.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Play", color = Color.Black)
+                        }
+
+                        Button(
+                            onClick = { onShuffleAll(folderSongs) },
+                            enabled = folderSongs.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 140.dp)
+                    ) {
+                        items(folderSongs) { song ->
                             SongRowItem(
                                 song = song,
                                 isPlaying = song.id == currentPlayingSongId,
@@ -623,6 +1070,137 @@ fun LibraryScreen(
                 onDismiss = { showNotificationsSheet = false }
             )
         }
+
+        // Floating "Shuffle All" FAB for Songs List
+        val fabAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.BottomStart else Alignment.BottomEnd
+        val isSongsSection = selectedSection == LibrarySection.SONGS && songs.isNotEmpty() && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
+        val fabBottomPadding = if (isNowPlayingPillPresent) 176.dp else 104.dp
+
+        val isFabExpanded by remember {
+            derivedStateOf {
+                if (libraryViewType == LibraryViewType.LIST) {
+                    songsListState.firstVisibleItemIndex == 0 && songsListState.firstVisibleItemScrollOffset < 100
+                } else {
+                    songsGridState.firstVisibleItemIndex == 0 && songsGridState.firstVisibleItemScrollOffset < 100
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isSongsSection,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = fabBottomPadding)
+        ) {
+            val onClickShuffle = {
+                val shuffled = songs.shuffled()
+                if (shuffled.isNotEmpty()) {
+                    onShuffleAll(shuffled)
+                }
+            }
+
+            if (materialDesignEnabled) {
+                FloatingActionButton(
+                    onClick = onClickShuffle,
+                    shape = RoundedCornerShape(24.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.Black,
+                    elevation = FloatingActionButtonDefaults.elevation(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shuffle,
+                            contentDescription = "Shuffle All",
+                            tint = Color.Black,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        AnimatedVisibility(visible = isFabExpanded) {
+                            Row {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Shuffle All",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .shadow(8.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable { onClickShuffle() }
+                        .padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Shuffle,
+                            contentDescription = "Shuffle All",
+                            tint = Color.Black,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        AnimatedVisibility(visible = isFabExpanded) {
+                            Row {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Shuffle All",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Scroll-to-Top Button for Song, Album, Artist, and Folder lists when scrolled down, positioned above thumb action button
+        val scrollTopBottomPadding = fabBottomPadding + 68.dp
+        val scrollTopPadding = if (handOrientation == HandOrientation.LEFT) Modifier.padding(start = 20.dp, bottom = scrollTopBottomPadding) else Modifier.padding(end = 20.dp, bottom = scrollTopBottomPadding)
+
+        AnimatedVisibility(
+            visible = isScrolled && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(fabAlignment)
+                .then(scrollTopPadding)
+        ) {
+            val coroutineScope = rememberCoroutineScope()
+            FloatingActionButton(
+                onClick = {
+                    coroutineScope.launch {
+                        when (selectedSection) {
+                            LibrarySection.SONGS -> if (libraryViewType == LibraryViewType.LIST) songsListState.animateScrollToItem(0) else songsGridState.animateScrollToItem(0)
+                            LibrarySection.ALBUMS -> if (libraryViewType == LibraryViewType.LIST) albumsListState.animateScrollToItem(0) else albumsGridState.animateScrollToItem(0)
+                            LibrarySection.ARTISTS -> if (libraryViewType == LibraryViewType.LIST) artistsListState.animateScrollToItem(0) else artistsGridState.animateScrollToItem(0)
+                            LibrarySection.FOLDERS -> if (libraryViewType == LibraryViewType.LIST) foldersListState.animateScrollToItem(0) else foldersGridState.animateScrollToItem(0)
+                        }
+                    }
+                },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.Black,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowUpward,
+                    contentDescription = "Scroll to top",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
     }
 }
 
@@ -635,7 +1213,8 @@ fun SongsList(
     onSelectToggle: (Long) -> Unit = {},
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
-    onChooseFolders: () -> Unit = {}
+    onChooseFolders: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState()
 ) {
     if (songs.isEmpty()) {
         EmptyLibraryState(
@@ -644,6 +1223,7 @@ fun SongsList(
         )
     } else {
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = 160.dp),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -670,7 +1250,8 @@ fun SongsGrid(
     onSelectToggle: (Long) -> Unit,
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
-    onChooseFolders: () -> Unit = {}
+    onChooseFolders: () -> Unit = {},
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
     if (songs.isEmpty()) {
         EmptyLibraryState(
@@ -679,6 +1260,7 @@ fun SongsGrid(
         )
     } else {
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -703,6 +1285,8 @@ fun SongsGrid(
                         Box(modifier = Modifier.fillMaxWidth()) {
                             AsyncImage(
                                 model = song.artworkUri,
+                                fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                                 contentDescription = song.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -799,6 +1383,7 @@ fun SongsGrid(
                 }
             }
         }
+
     }
 }
 
@@ -999,6 +1584,8 @@ fun SongRowItem(
 
         AsyncImage(
             model = song.artworkUri,
+            fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+            error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
             contentDescription = song.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -1088,9 +1675,12 @@ fun SongRowItem(
 @Composable
 fun AlbumsList(
     songs: List<SongEntity>,
-    onAlbumClick: (String) -> Unit
+    pinnedAlbums: Set<String> = emptySet(),
+    onTogglePin: (String) -> Unit = {},
+    onAlbumClick: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
-    val albums = remember(songs) {
+    val albums = remember(songs, pinnedAlbums) {
         songs.groupBy { it.album }
             .map { (albumName, list) ->
                 AlbumItem(
@@ -1101,13 +1691,19 @@ fun AlbumsList(
                     songCount = list.size
                 )
             }
+            .sortedWith(
+                compareByDescending<AlbumItem> { pinnedAlbums.contains(it.albumName) }
+                    .thenBy { it.albumName }
+            )
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 160.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         items(albums) { album ->
+            val isPinned = pinnedAlbums.contains(album.albumName)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1115,27 +1711,42 @@ fun AlbumsList(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else RoundedCornerShape(12.dp)
                 AsyncImage(
                     model = album.artworkUri,
+                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
+                    error = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
                     contentDescription = album.albumName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(thumbShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = album.albumName,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = album.albumName,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (isPinned) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.PushPin,
+                                contentDescription = "Pinned",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
 
                     Text(
                         text = "${album.artistName} • ${album.songCount} songs",
@@ -1143,6 +1754,15 @@ fun AlbumsList(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                IconButton(onClick = { onTogglePin(album.albumName) }) {
+                    Icon(
+                        imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = "Pin Album",
+                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1153,9 +1773,12 @@ fun AlbumsList(
 @Composable
 fun AlbumsGrid(
     songs: List<SongEntity>,
-    onAlbumClick: (String) -> Unit
+    pinnedAlbums: Set<String> = emptySet(),
+    onTogglePin: (String) -> Unit = {},
+    onAlbumClick: (String) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
-    val albums = remember(songs) {
+    val albums = remember(songs, pinnedAlbums) {
         songs.groupBy { it.album }
             .map { (albumName, list) ->
                 AlbumItem(
@@ -1166,9 +1789,14 @@ fun AlbumsGrid(
                     songCount = list.size
                 )
             }
+            .sortedWith(
+                compareByDescending<AlbumItem> { pinnedAlbums.contains(it.albumName) }
+                    .thenBy { it.albumName }
+            )
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 140.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1176,21 +1804,43 @@ fun AlbumsGrid(
         modifier = Modifier.fillMaxSize()
     ) {
         items(albums) { album ->
+            val isPinned = pinnedAlbums.contains(album.albumName)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onAlbumClick(album.albumName) }
             ) {
-                AsyncImage(
-                    model = album.artworkUri,
-                    contentDescription = album.albumName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                )
+                val thumbShape = if (isPinned) RoundedCornerShape(topStart = 36.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 36.dp) else RoundedCornerShape(16.dp)
+                Box {
+                    AsyncImage(
+                        model = album.artworkUri,
+                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
+                        error = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
+                        contentDescription = album.albumName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(thumbShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    )
+
+                    IconButton(
+                        onClick = { onTogglePin(album.albumName) },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(32.dp)
+                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = "Pin Album",
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -1216,8 +1866,15 @@ fun AlbumsGrid(
 }
 
 @Composable
-fun ArtistsList(songs: List<SongEntity>) {
-    val artists = remember(songs) {
+fun ArtistsList(
+    songs: List<SongEntity>,
+    pinnedArtists: Set<String> = emptySet(),
+    onTogglePin: (String) -> Unit = {},
+    onArtistClick: (String) -> Unit,
+    materialDesignEnabled: Boolean = true,
+    listState: LazyListState = rememberLazyListState()
+) {
+    val artists = remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
             .map { (artistName, list) ->
                 ArtistItem(
@@ -1226,56 +1883,111 @@ fun ArtistsList(songs: List<SongEntity>) {
                     albumCount = list.map { it.album }.distinct().size
                 )
             }
+            .sortedWith(
+                compareByDescending<ArtistItem> { pinnedArtists.contains(it.artistName) }
+                    .thenBy { it.artistName }
+            )
+    }
+
+    val shape = if (materialDesignEnabled) {
+        RoundedCornerShape(topStart = 28.dp, topEnd = 14.dp, bottomStart = 14.dp, bottomEnd = 28.dp)
+    } else {
+        RoundedCornerShape(16.dp)
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 140.dp),
-        modifier = Modifier.fillMaxSize()
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
     ) {
         items(artists) { artist ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            val isPinned = pinnedArtists.contains(artist.artistName)
+            ElevatedCard(
+                onClick = { onArtistClick(artist.artistName) },
+                shape = shape,
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = if (materialDesignEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (materialDesignEnabled) 4.dp else 1.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
+                    val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else CircleShape
+                    AsyncImage(
+                        model = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }?.artworkUri,
+                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
                         contentDescription = artist.artistName,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(thumbShape)
                     )
-                }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
 
-                Column {
-                    Text(
-                        text = artist.artistName,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "${artist.songCount} songs • ${artist.albumCount} albums",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = artist.artistName,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (isPinned) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Default.PushPin,
+                                    contentDescription = "Pinned",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "${artist.songCount} songs • ${artist.albumCount} albums",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    IconButton(onClick = { onTogglePin(artist.artistName) }) {
+                        Icon(
+                            imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = "Pin Artist",
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
+
     }
 }
 
 @Composable
-fun ArtistsGrid(songs: List<SongEntity>) {
-    val artists = remember(songs) {
+fun ArtistsGrid(
+    songs: List<SongEntity>,
+    pinnedArtists: Set<String> = emptySet(),
+    onTogglePin: (String) -> Unit = {},
+    onArtistClick: (String) -> Unit,
+    materialDesignEnabled: Boolean = true,
+    gridState: LazyGridState = rememberLazyGridState()
+) {
+    val artists = remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
             .map { (artistName, list) ->
                 ArtistItem(
@@ -1284,9 +1996,14 @@ fun ArtistsGrid(songs: List<SongEntity>) {
                     albumCount = list.map { it.album }.distinct().size
                 )
             }
+            .sortedWith(
+                compareByDescending<ArtistItem> { pinnedArtists.contains(it.artistName) }
+                    .thenBy { it.artistName }
+            )
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1294,99 +2011,113 @@ fun ArtistsGrid(songs: List<SongEntity>) {
         modifier = Modifier.fillMaxSize()
     ) {
         items(artists) { artist ->
-            Box(
+            val isPinned = pinnedArtists.contains(artist.artistName)
+            val firstSong = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }
+
+            val cardShape = if (materialDesignEnabled) {
+                if (isPinned) RoundedCornerShape(topStart = 36.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 36.dp)
+                else RoundedCornerShape(topStart = 32.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 32.dp)
+            } else {
+                RoundedCornerShape(16.dp)
+            }
+
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .padding(16.dp)
+                    .clickable { onArtistClick(artist.artistName) }
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(cardShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    Box(
+                    AsyncImage(
+                        model = firstSong?.artworkUri,
+                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
+                        contentDescription = artist.artistName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    IconButton(
+                        onClick = { onTogglePin(artist.artistName) },
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(32.dp)
+                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = artist.artistName,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp)
+                            imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = "Pin Artist",
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else Color.White,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = artist.artistName,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Text(
-                        text = "${artist.songCount} songs • ${artist.albumCount} albums",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = artist.artistName,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = "${artist.songCount} songs • ${artist.albumCount} albums",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
-fun formatFolderNameAndPath(rawPath: String): Pair<String, String> {
-    if (rawPath.isBlank()) return Pair("Music Library", "/Internal Storage")
-
-    val normalized = rawPath.replace("/storage/emulated/0", "Internal Storage")
-        .replace("primary:", "Internal Storage/")
-        .trimEnd('/')
-
-    val lastSegment = normalized.substringAfterLast('/')
-    val folderName = when {
-        lastSegment.isBlank() || lastSegment == "0" -> "Music Library"
-        else -> lastSegment
-    }
-
-    val displayPath = if (normalized.startsWith("Internal Storage")) "/$normalized" else normalized
-
-    return Pair(folderName, displayPath)
-}
-
 @Composable
 fun FoldersList(
     songs: List<SongEntity>,
-    onSongClick: (SongEntity) -> Unit
+    pinnedFolders: Set<String> = emptySet(),
+    onTogglePin: (String) -> Unit = {},
+    onFolderClick: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
-    val folders = remember(songs) {
+    val folders = remember(songs, pinnedFolders) {
         songs.groupBy { it.folderPath }
             .map { (path, list) ->
                 val (name, displayPath) = formatFolderNameAndPath(path)
                 FolderItem(
                     folderPath = displayPath,
                     folderName = name,
-                    songCount = list.size
+                    songCount = list.size,
+                    rawPath = path
                 )
             }
+            .sortedWith(
+                compareByDescending<FolderItem> { pinnedFolders.contains(it.rawPath) }
+                    .thenBy { it.folderName }
+            )
     }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 140.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         items(folders) { folder ->
+            val isPinned = pinnedFolders.contains(folder.rawPath)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clickable { onFolderClick(folder.rawPath) }
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1410,7 +2141,8 @@ fun FoldersList(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = folder.folderName,
@@ -1419,6 +2151,15 @@ fun FoldersList(
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1
                         )
+                        if (isPinned) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.PushPin,
+                                contentDescription = "Pinned",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
@@ -1434,6 +2175,15 @@ fun FoldersList(
                         )
                     }
                 }
+
+                IconButton(onClick = { onTogglePin(folder.rawPath) }) {
+                    Icon(
+                        imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = "Pin Folder",
+                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
@@ -1442,21 +2192,30 @@ fun FoldersList(
 @Composable
 fun FoldersGrid(
     songs: List<SongEntity>,
-    onSongClick: (SongEntity) -> Unit
+    pinnedFolders: Set<String> = emptySet(),
+    onTogglePin: (String) -> Unit = {},
+    onFolderClick: (String) -> Unit,
+    gridState: LazyGridState = rememberLazyGridState()
 ) {
-    val folders = remember(songs) {
+    val folders = remember(songs, pinnedFolders) {
         songs.groupBy { it.folderPath }
             .map { (path, list) ->
                 val (name, displayPath) = formatFolderNameAndPath(path)
                 FolderItem(
                     folderPath = displayPath,
                     folderName = name,
-                    songCount = list.size
+                    songCount = list.size,
+                    rawPath = path
                 )
             }
+            .sortedWith(
+                compareByDescending<FolderItem> { pinnedFolders.contains(it.rawPath) }
+                    .thenBy { it.folderName }
+            )
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 160.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1464,11 +2223,13 @@ fun FoldersGrid(
         modifier = Modifier.fillMaxSize()
     ) {
         items(folders) { folder ->
+            val isPinned = pinnedFolders.contains(folder.rawPath)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                    .clickable { onFolderClick(folder.rawPath) }
                     .padding(16.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -1492,7 +2253,8 @@ fun FoldersGrid(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = folder.folderName,
@@ -1501,12 +2263,35 @@ fun FoldersGrid(
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1
                         )
+                        if (isPinned) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Default.PushPin,
+                                contentDescription = "Pinned",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
 
                     Text(
                         text = "${folder.songCount} songs",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                IconButton(
+                    onClick = { onTogglePin(folder.rawPath) },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = "Pin Folder",
+                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -1599,14 +2384,20 @@ fun NotificationsSheet(
                         .padding(vertical = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    AsyncImage(
-                        model = R.drawable.placeholder,
-                        contentDescription = "No notifications",
-                        contentScale = ContentScale.Crop,
+                    Box(
                         modifier = Modifier
-                            .size(130.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                    )
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = "No notifications",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = "You're all caught up!",

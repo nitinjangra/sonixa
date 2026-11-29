@@ -20,6 +20,28 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
+fun normalizePath(path: String): String {
+    return path.replace("/tree/primary:", "/storage/emulated/0/")
+        .replace("/tree/primary%3A", "/storage/emulated/0/")
+        .replace("/tree/raw:", "")
+        .replace("/tree/", "/")
+        .replace("primary%3A", "/storage/emulated/0/")
+        .replace("primary:", "/storage/emulated/0/")
+        .replace("Internal Storage", "/storage/emulated/0")
+        .trimEnd('/')
+}
+
+fun matchesFolder(folderPath: String, includedFolderPaths: Set<String>): Boolean {
+    if (includedFolderPaths.isEmpty()) return true
+    val normalizedFolderPath = normalizePath(folderPath)
+    return includedFolderPaths.any { inc ->
+        val normalizedInc = normalizePath(inc)
+        normalizedFolderPath.equals(normalizedInc, ignoreCase = true) ||
+        normalizedFolderPath.startsWith("$normalizedInc/", ignoreCase = true) ||
+        normalizedInc.startsWith("$normalizedFolderPath/", ignoreCase = true)
+    }
+}
+
 data class ScanProgress(
     val isScanning: Boolean = false,
     val scannedCount: Int = 0,
@@ -44,7 +66,8 @@ class MediaStoreScanner @Inject constructor(
         minDurationMs: Long = 30000L,
         excludeHiddenFolders: Boolean = true,
         skippedFolderPaths: Set<String> = emptySet(),
-        includedFolderPaths: Set<String> = emptySet()
+        includedFolderPaths: Set<String> = emptySet(),
+        ignoreTracksSmallerThan1Mb: Boolean = true
     ) = withContext(Dispatchers.IO) {
         _scanProgress.value = ScanProgress(isScanning = true, scannedCount = 0, currentFolder = "")
 
@@ -62,7 +85,18 @@ class MediaStoreScanner @Inject constructor(
             MediaStore.Audio.Media.YEAR
         )
 
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
+        val selection = """
+            (${MediaStore.Audio.Media.IS_MUSIC} != 0 
+             OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE '%audio%' 
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.m4a'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.mp4'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.flac'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.mp3'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.wav'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.aac'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.ogg')
+            AND ${MediaStore.Audio.Media.DURATION} >= ?
+        """.trimIndent()
         val selectionArgs = arrayOf(minDurationMs.toString())
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
@@ -118,10 +152,13 @@ class MediaStoreScanner @Inject constructor(
                     }
 
                     // Check explicit included folder paths if specified
-                    if (includedFolderPaths.isNotEmpty()) {
-                        if (!includedFolderPaths.any { folderPath.startsWith(it, ignoreCase = true) }) {
-                            continue
-                        }
+                    if (!matchesFolder(folderPath, includedFolderPaths)) {
+                        continue
+                    }
+
+                    // Check file size (< 1MB)
+                    if (ignoreTracksSmallerThan1Mb && file.exists() && file.length() < 1024 * 1024) {
+                        continue
                     }
 
                     val contentUri = ContentUris.withAppendedId(
@@ -134,21 +171,33 @@ class MediaStoreScanner @Inject constructor(
                         albumId
                     ).toString()
 
+                    var finalArtworkUri = albumArtUri
                     val isFlac = mimeType.contains("flac", ignoreCase = true) || path.endsWith(".flac", ignoreCase = true)
                     var sampleRate = 44100
                     var bitDepth = 16
                     var bitRate = 0
 
-                    if (isFlac && path.isNotEmpty() && file.exists()) {
+                    if (path.isNotEmpty() && file.exists()) {
                         try {
                             retriever.setDataSource(path)
-                            val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
-                            val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
-                            if (sr != null) sampleRate = sr.toIntOrNull() ?: 44100
-                            if (br != null) bitRate = (br.toIntOrNull() ?: 0) / 1000
+                            val artBytes = retriever.embeddedPicture
+                            if (artBytes != null && artBytes.isNotEmpty()) {
+                                val artFile = File(context.cacheDir, "art_${mediaStoreId}.jpg")
+                                if (!artFile.exists()) {
+                                    artFile.writeBytes(artBytes)
+                                }
+                                finalArtworkUri = artFile.absolutePath
+                            }
 
-                            if (sampleRate >= 88200 || bitRate > 1000) {
-                                bitDepth = 24
+                            if (isFlac) {
+                                val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
+                                val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                                if (sr != null) sampleRate = sr.toIntOrNull() ?: 44100
+                                if (br != null) bitRate = (br.toIntOrNull() ?: 0) / 1000
+
+                                if (sampleRate >= 88200 || bitRate > 1000) {
+                                    bitDepth = 24
+                                }
                             }
                         } catch (_: Exception) {
                             // Fallback defaults
@@ -165,7 +214,7 @@ class MediaStoreScanner @Inject constructor(
                         duration = duration,
                         path = path,
                         uri = contentUri,
-                        artworkUri = albumArtUri,
+                        artworkUri = finalArtworkUri,
                         mimeType = mimeType,
                         isFlac = isFlac,
                         sampleRate = sampleRate,
@@ -192,6 +241,14 @@ class MediaStoreScanner @Inject constructor(
             songDao.insertSongs(scannedSongs)
             if (scannedIds.isNotEmpty()) {
                 songDao.deleteOrphanedSongs(scannedIds)
+            }
+
+            if (scannedSongs.isNotEmpty()) {
+                notificationRepository.addNotification(
+                    title = "Welcome to Sonixa 🎉",
+                    message = "Immerse yourself in every detail. Enjoy your music. We hope Sonixa makes every listening moment more enjoyable. 🎧",
+                    category = NotificationCategory.SYSTEM
+                )
             }
         } catch (e: Exception) {
             if (_scanProgress.value.isScanning) {

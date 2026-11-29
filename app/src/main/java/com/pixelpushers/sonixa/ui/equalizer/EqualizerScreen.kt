@@ -1,10 +1,14 @@
 package com.pixelpushers.sonixa.ui.equalizer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,14 +37,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelpushers.sonixa.service.EqualizerState
+import com.pixelpushers.sonixa.ui.components.GlassCard
 import com.pixelpushers.sonixa.ui.components.VisualizerSpectrumCanvas
 
 @Composable
@@ -51,6 +65,8 @@ fun EqualizerScreen(
     onBassBoostChange: (Int) -> Unit,
     onVirtualizerChange: (Int) -> Unit,
     onBack: () -> Unit,
+    glassmorphicLevel: Int = 3,
+    materialDesignEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -69,6 +85,7 @@ fun EqualizerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -112,64 +129,116 @@ fun EqualizerScreen(
 
             // Real-time Audio Visualizer Spectrum Card (if enabled)
             if (state.isEnabled) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(70.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-                    contentAlignment = Alignment.Center
+                GlassCard(
+                    glassmorphicLevel = glassmorphicLevel,
+                    cornerRadius = 16.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    VisualizerSpectrumCanvas(
-                        waveform = null,
-                        color = MaterialTheme.colorScheme.primary,
+                    Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp)
-                    )
+                            .fillMaxWidth()
+                            .height(70.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VisualizerSpectrumCanvas(
+                            waveform = null,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Presets Row
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-            ) {
-                state.presets.forEachIndexed { index, preset ->
-                    val isSelected = state.currentPreset == index
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPresetSelect(index)
-                        },
-                        label = { Text(preset) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onBackground,
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = Color.Black
-                        ),
-                        shape = RoundedCornerShape(20.dp)
-                    )
+            // Presets Row / Connected Button Group
+            if (materialDesignEnabled) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .padding(3.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    state.presets.forEachIndexed { index, preset ->
+                        val isSelected = state.currentPreset == index
+                        val shape = when (index) {
+                            0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                            state.presets.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+                            else -> RoundedCornerShape(6.dp)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .height(38.dp)
+                                .clip(shape)
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onPresetSelect(index)
+                                }
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = preset,
+                                fontSize = 14.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    state.presets.forEachIndexed { index, preset ->
+                        val isSelected = state.currentPreset == index
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onPresetSelect(index)
+                            },
+                            label = { Text(preset) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = MaterialTheme.colorScheme.onBackground,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = Color.Black
+                            ),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 5-Band Equalizer Card with Vertical Sliders
-            Box(
+            val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+            val sliderTrackHeight = screenHeight * 0.36f
+
+            // 5-Band Equalizer Card with True Vertical Sliders (36% Viewport Height, Greyed out when disabled)
+            GlassCard(
+                glassmorphicLevel = glassmorphicLevel,
+                cornerRadius = 24.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(vertical = 16.dp, horizontal = 8.dp)
+                    .graphicsLayer(alpha = if (state.isEnabled) 1.0f else 0.4f)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp, horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -193,11 +262,11 @@ fun EqualizerScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .width(36.dp)
-                                    .height(150.dp),
+                                    .width(48.dp)
+                                    .height(sliderTrackHeight),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Slider(
+                                VerticalSlider(
                                     value = levelDb.toFloat(),
                                     onValueChange = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -205,15 +274,10 @@ fun EqualizerScreen(
                                     },
                                     valueRange = -12f..12f,
                                     enabled = state.isEnabled,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = Color.White,
-                                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                                        inactiveTrackColor = MaterialTheme.colorScheme.background
-                                    ),
-                                    modifier = Modifier
-                                        .width(150.dp)
-                                        .height(36.dp)
-                                        .graphicsLayer(rotationZ = -90f)
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    inactiveColor = if (materialDesignEnabled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.background,
+                                    thumbColor = if (materialDesignEnabled) MaterialTheme.colorScheme.primary else Color.White,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
 
@@ -313,6 +377,88 @@ fun EqualizerScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun VerticalSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    activeColor: Color,
+    inactiveColor: Color,
+    thumbColor: Color
+) {
+    val rangeSpan = valueRange.endInclusive - valueRange.start
+
+    Box(
+        modifier = modifier
+            .semantics {
+                contentDescription = "Equalizer Frequency Band Slider"
+                stateDescription = "${if (value > 0) "+" else ""}${value.toInt()} dB"
+            }
+            .pointerInput(enabled, valueRange) {
+                if (!enabled) return@pointerInput
+                detectVerticalDragGestures { change, dragAmount ->
+                    change.consume()
+                    val height = size.height.toFloat()
+                    if (height > 0f) {
+                        val deltaValue = (-dragAmount / height) * rangeSpan
+                        val newValue = (value + deltaValue).coerceIn(valueRange)
+                        onValueChange(newValue)
+                    }
+                }
+            }
+            .pointerInput(enabled, valueRange) {
+                if (!enabled) return@pointerInput
+                detectTapGestures { offset ->
+                    val height = size.height.toFloat()
+                    if (height > 0f) {
+                        val fraction = 1f - (offset.y / height).coerceIn(0f, 1f)
+                        val newValue = valueRange.start + fraction * rangeSpan
+                        onValueChange(newValue)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val trackWidth = 8.dp.toPx()
+            val thumbRadius = 14.dp.toPx()
+            val height = size.height
+            val width = size.width
+            val centerX = width / 2f
+
+            // Inactive track
+            drawRoundRect(
+                color = inactiveColor,
+                topLeft = Offset(centerX - trackWidth / 2f, 0f),
+                size = Size(trackWidth, height),
+                cornerRadius = CornerRadius(trackWidth / 2f, trackWidth / 2f)
+            )
+
+            val fraction = ((value - valueRange.start) / rangeSpan).coerceIn(0f, 1f)
+            val activeHeight = height * fraction
+            val activeTop = height - activeHeight
+
+            // Active track
+            drawRoundRect(
+                color = activeColor,
+                topLeft = Offset(centerX - trackWidth / 2f, activeTop),
+                size = Size(trackWidth, activeHeight),
+                cornerRadius = CornerRadius(trackWidth / 2f, trackWidth / 2f)
+            )
+
+            // Thumb
+            val thumbY = activeTop
+            drawCircle(
+                color = thumbColor,
+                radius = thumbRadius,
+                center = Offset(centerX, thumbY.coerceIn(thumbRadius, height - thumbRadius))
+            )
         }
     }
 }

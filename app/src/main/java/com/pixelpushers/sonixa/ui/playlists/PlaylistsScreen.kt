@@ -1,5 +1,9 @@
 package com.pixelpushers.sonixa.ui.playlists
 
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,21 +38,25 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -95,11 +104,15 @@ fun PlaylistsScreen(
     onSongClick: (SongEntity, List<SongEntity>) -> Unit = { _, _ -> },
     onPlayAll: (List<SongEntity>) -> Unit = {},
     onShuffleAll: (List<SongEntity>) -> Unit = {},
+    viewType: LibraryViewType = LibraryViewType.LIST,
+    onViewTypeChange: (LibraryViewType) -> Unit = {},
+    materialDesignEnabled: Boolean = true,
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
     modifier: Modifier = Modifier
 ) {
     var showNewPlaylistDialog by remember { mutableStateOf(false) }
     var playlistNameInput by remember { mutableStateOf("") }
-    var viewType by remember { mutableStateOf(LibraryViewType.LIST) }
+    val viewType = viewType
 
     var selectedPlaylistEntity by remember { mutableStateOf<PlaylistEntity?>(null) }
     var selectedAutoPlaylistTitle by remember { mutableStateOf<String?>(null) }
@@ -108,6 +121,13 @@ fun PlaylistsScreen(
     val customPlaylistSongs = selectedPlaylistEntity?.let { playlist ->
         remember(playlist.id) { getSongsForPlaylist(playlist.id) }.collectAsState(initial = emptyList()).value
     } ?: emptyList()
+
+    selectedAutoPlaylistTitle?.let { _ ->
+        BackHandler { selectedAutoPlaylistTitle = null }
+    }
+    selectedPlaylistEntity?.let { _ ->
+        BackHandler { selectedPlaylistEntity = null }
+    }
 
     Box(
         modifier = modifier
@@ -145,55 +165,103 @@ fun PlaylistsScreen(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
+                if (materialDesignEnabled) {
+                    Row(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(if (viewType == LibraryViewType.LIST) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            .clickable { viewType = LibraryViewType.LIST },
-                        contentAlignment = Alignment.Center
+                            .width(140.dp)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ViewList,
-                            contentDescription = "List View",
-                            tint = if (viewType == LibraryViewType.LIST) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                        val listSelected = viewType == LibraryViewType.LIST
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp))
+                                .background(if (listSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                contentDescription = "List View",
+                                tint = if (listSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
 
-                    Box(
+                        val gridSelected = viewType == LibraryViewType.GRID
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp))
+                                .background(if (gridSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.GridView,
+                                contentDescription = "Grid View",
+                                tint = if (gridSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Row(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(if (viewType == LibraryViewType.GRID) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            .clickable { viewType = LibraryViewType.GRID },
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = "Grid View",
-                            tint = if (viewType == LibraryViewType.GRID) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(if (viewType == LibraryViewType.LIST) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                contentDescription = "List View",
+                                tint = if (viewType == LibraryViewType.LIST) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(if (viewType == LibraryViewType.GRID) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.GridView,
+                                contentDescription = "Grid View",
+                                tint = if (viewType == LibraryViewType.GRID) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             if (viewType == LibraryViewType.LIST) {
                 LazyColumn(
                     contentPadding = PaddingValues(bottom = 140.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Auto Playlists
                     item {
                         Text(
                             text = "AUTO PLAYLISTS",
@@ -209,7 +277,7 @@ fun PlaylistsScreen(
                             title = "Favorites",
                             songCount = favorites.size,
                             icon = Icons.Default.Favorite,
-                            iconTint = MaterialTheme.colorScheme.primary,
+                            badgeColor = Color(0xFFF05365),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Favorites"
                                 selectedAutoPlaylistSongs = favorites
@@ -222,7 +290,7 @@ fun PlaylistsScreen(
                             title = "Recently Played",
                             songCount = recentlyPlayed.size,
                             icon = Icons.Default.History,
-                            iconTint = MaterialTheme.colorScheme.primary,
+                            badgeColor = Color(0xFF6C7B95),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Recently Played"
                                 selectedAutoPlaylistSongs = recentlyPlayed
@@ -234,8 +302,8 @@ fun PlaylistsScreen(
                         AutoPlaylistRow(
                             title = "Most Played",
                             songCount = mostPlayed.size,
-                            icon = Icons.AutoMirrored.Filled.TrendingUp,
-                            iconTint = MaterialTheme.colorScheme.primary,
+                            icon = Icons.Default.Whatshot,
+                            badgeColor = Color(0xFF10B981),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Most Played"
                                 selectedAutoPlaylistSongs = mostPlayed
@@ -243,16 +311,53 @@ fun PlaylistsScreen(
                         )
                     }
 
-                    // Custom Playlists Section
                     item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "YOUR PLAYLISTS",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Your playlists",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = if (playlists.size == 1) "1 playlist" else "${playlists.size} playlists",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Surface(
+                                onClick = { showNewPlaylistDialog = true },
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color(0xFF163228),
+                                border = BorderStroke(1.dp, Color(0xFF1E4537))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        tint = Color(0xFF10B981),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "New",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF10B981)
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     if (playlists.isEmpty()) {
@@ -269,6 +374,7 @@ fun PlaylistsScreen(
                             CustomPlaylistRow(
                                 playlist = playlist,
                                 getSongCount = getSongCountForPlaylist,
+                                materialDesignEnabled = materialDesignEnabled,
                                 onClick = { selectedPlaylistEntity = playlist }
                             )
                         }
@@ -277,27 +383,19 @@ fun PlaylistsScreen(
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(bottom = 140.dp),
+                    contentPadding = PaddingValues(bottom = 160.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    item(span = { GridItemSpan(2) }) {
-                        Text(
-                            text = "AUTO PLAYLISTS",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    }
-
                     item {
                         AutoPlaylistCard(
-                            title = "Favorites",
-                            songCount = favorites.size,
+                            title = "Liked\nSongs",
+                            subtitle = if (favorites.isEmpty()) "Nothing yet" else "${favorites.size} songs",
                             icon = Icons.Default.Favorite,
-                            iconTint = MaterialTheme.colorScheme.primary,
+                            badgeColor = Color(0xFFF05365),
+                            backgroundColor = Color(0xFF331825),
+                            borderColor = Color(0xFF4A2033),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Favorites"
                                 selectedAutoPlaylistSongs = favorites
@@ -307,10 +405,12 @@ fun PlaylistsScreen(
 
                     item {
                         AutoPlaylistCard(
-                            title = "Recently Played",
-                            songCount = recentlyPlayed.size,
+                            title = "Recently\nplayed",
+                            subtitle = if (recentlyPlayed.isEmpty()) "Nothing yet" else "${recentlyPlayed.size} songs",
                             icon = Icons.Default.History,
-                            iconTint = MaterialTheme.colorScheme.primary,
+                            badgeColor = Color(0xFF6C7B95),
+                            backgroundColor = Color(0xFF22262B),
+                            borderColor = Color(0xFF313740),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Recently Played"
                                 selectedAutoPlaylistSongs = recentlyPlayed
@@ -320,10 +420,12 @@ fun PlaylistsScreen(
 
                     item {
                         AutoPlaylistCard(
-                            title = "Most Played",
-                            songCount = mostPlayed.size,
-                            icon = Icons.AutoMirrored.Filled.TrendingUp,
-                            iconTint = MaterialTheme.colorScheme.primary,
+                            title = "Most\nplayed",
+                            subtitle = if (mostPlayed.isEmpty()) "Nothing yet" else "${mostPlayed.size} songs",
+                            icon = Icons.Default.Whatshot,
+                            badgeColor = Color(0xFF10B981),
+                            backgroundColor = Color(0xFF142C23),
+                            borderColor = Color(0xFF1E4235),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Most Played"
                                 selectedAutoPlaylistSongs = mostPlayed
@@ -332,14 +434,53 @@ fun PlaylistsScreen(
                     }
 
                     item(span = { GridItemSpan(2) }) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "YOUR PLAYLISTS",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp, bottom = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Your playlists",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = if (playlists.size == 1) "1 playlist" else "${playlists.size} playlists",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Surface(
+                                onClick = { showNewPlaylistDialog = true },
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color(0xFF163228),
+                                border = BorderStroke(1.dp, Color(0xFF1E4537))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        tint = Color(0xFF10B981),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "New",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF10B981)
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     if (playlists.isEmpty()) {
@@ -356,6 +497,7 @@ fun PlaylistsScreen(
                             CustomPlaylistCard(
                                 playlist = playlist,
                                 getSongCount = getSongCountForPlaylist,
+                                materialDesignEnabled = materialDesignEnabled,
                                 onClick = { selectedPlaylistEntity = playlist }
                             )
                         }
@@ -366,30 +508,27 @@ fun PlaylistsScreen(
 
         val hasNowPlayingPill = currentPlayingSongId != null
         val plusButtonBottomPadding = if (hasNowPlayingPill) 168.dp else 88.dp
+        val plusButtonAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.BottomStart else Alignment.BottomEnd
+        val plusButtonPadding = if (handOrientation == HandOrientation.LEFT) Modifier.padding(start = 20.dp, bottom = plusButtonBottomPadding) else Modifier.padding(end = 20.dp, bottom = plusButtonBottomPadding)
 
-        // Center-aligned floating plus button just above footer pill
+        // Floating plus button aligned based on thumb/hand orientation
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = plusButtonBottomPadding),
-            contentAlignment = Alignment.BottomCenter
+                .align(plusButtonAlignment)
+                .then(plusButtonPadding)
+                .size(56.dp)
+                .shadow(elevation = 10.dp, shape = CircleShape)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable { showNewPlaylistDialog = true },
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .shadow(elevation = 10.dp, shape = CircleShape)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable { showNewPlaylistDialog = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "New Playlist",
-                    tint = Color.Black,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "New Playlist",
+                tint = Color.Black,
+                modifier = Modifier.size(28.dp)
+            )
         }
 
         if (showNewPlaylistDialog) {
@@ -483,32 +622,110 @@ fun PlaylistsScreen(
 fun CustomPlaylistRow(
     playlist: PlaylistEntity,
     getSongCount: (Long) -> Flow<Int>,
+    materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val count by getSongCount(playlist.id).collectAsState(initial = 0)
-    AutoPlaylistRow(
-        title = playlist.name,
-        songCount = count,
-        icon = Icons.AutoMirrored.Filled.QueueMusic,
-        iconTint = MaterialTheme.colorScheme.primary,
-        onClick = onClick
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                contentDescription = playlist.name,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = playlist.name,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = if (count == 1) "1 song" else "$count songs",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
 fun CustomPlaylistCard(
     playlist: PlaylistEntity,
     getSongCount: (Long) -> Flow<Int>,
+    materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val count by getSongCount(playlist.id).collectAsState(initial = 0)
-    AutoPlaylistCard(
-        title = playlist.name,
-        songCount = count,
-        icon = Icons.AutoMirrored.Filled.QueueMusic,
-        iconTint = MaterialTheme.colorScheme.primary,
-        onClick = onClick
-    )
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                    contentDescription = playlist.name,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = playlist.name,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = if (count == 1) "1 song" else "$count songs",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
@@ -863,18 +1080,8 @@ fun AddSongsToPlaylistSheet(
                     items(allSongs, key = { it.id }) { song ->
                         var isAdded by remember(playlistSongIds) { mutableStateOf(playlistSongIds.contains(song.id)) }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    isAdded = !isAdded
-                                    onToggleSong(song.id, isAdded)
-                                }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                        androidx.compose.material3.ListItem(
+                            headlineContent = {
                                 Text(
                                     text = song.title,
                                     fontSize = 16.sp,
@@ -883,6 +1090,8 @@ fun AddSongsToPlaylistSheet(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            },
+                            supportingContent = {
                                 Text(
                                     text = song.artist,
                                     fontSize = 13.sp,
@@ -890,16 +1099,23 @@ fun AddSongsToPlaylistSheet(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                            }
-
-                            Checkbox(
-                                checked = isAdded,
-                                onCheckedChange = {
-                                    isAdded = it
-                                    onToggleSong(song.id, it)
+                            },
+                            trailingContent = {
+                                Checkbox(
+                                    checked = isAdded,
+                                    onCheckedChange = {
+                                        isAdded = it
+                                        onToggleSong(song.id, it)
+                                    }
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    isAdded = !isAdded
+                                    onToggleSong(song.id, isAdded)
                                 }
-                            )
-                        }
+                        )
                     }
                 }
             }
@@ -932,47 +1148,53 @@ fun AutoPlaylistRow(
     title: String,
     songCount: Int,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
+    badgeColor: Color,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = iconTint,
-                modifier = Modifier.size(22.dp)
-            )
-        }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(badgeColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
 
-        Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(16.dp))
 
-        Column {
-            Text(
-                text = title,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "$songCount songs",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (songCount == 1) "1 song" else "$songCount songs",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -980,56 +1202,61 @@ fun AutoPlaylistRow(
 @Composable
 fun AutoPlaylistCard(
     title: String,
-    songCount: Int,
+    subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
-    onClick: () -> Unit
+    badgeColor: Color,
+    backgroundColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .clickable { onClick() }
-            .padding(16.dp)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = backgroundColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier.height(150.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.Start
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface),
+                    .background(badgeColor),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = title,
-                    tint = iconTint,
+                    contentDescription = null,
+                    tint = Color.White,
                     modifier = Modifier.size(22.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = "$songCount songs",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column {
+                Text(
+                    text = title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    lineHeight = 20.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

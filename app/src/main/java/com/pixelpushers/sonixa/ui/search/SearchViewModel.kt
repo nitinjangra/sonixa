@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -19,7 +21,8 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    private val songDao: SongDao
+    private val songDao: SongDao,
+    private val settingsRepository: UserSettingsRepository
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -30,12 +33,36 @@ class SearchViewModel @Inject constructor(
         else songDao.searchSongs(q.trim())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val recentSearches: StateFlow<List<String>> = settingsRepository.userSettingsFlow
+        .map { it.recentSearches }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun updateQuery(newQuery: String) {
         _query.value = newQuery
     }
 
     fun clearQuery() {
         _query.value = ""
+    }
+
+    fun addRecentSearch(query: String) {
+        if (query.isNotBlank()) {
+            viewModelScope.launch {
+                settingsRepository.addRecentSearch(query.trim())
+            }
+        }
+    }
+
+    fun removeRecentSearch(query: String) {
+        viewModelScope.launch {
+            settingsRepository.removeRecentSearch(query)
+        }
+    }
+
+    fun clearRecentSearches() {
+        viewModelScope.launch {
+            settingsRepository.clearRecentSearches()
+        }
     }
 
     fun deleteSong(song: SongEntity) {

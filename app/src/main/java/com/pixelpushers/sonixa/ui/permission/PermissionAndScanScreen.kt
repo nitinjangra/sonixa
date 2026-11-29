@@ -31,6 +31,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.pixelpushers.sonixa.ui.components.materialPressScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,13 +107,16 @@ fun PermissionAndScanScreen(
 
                 Spacer(modifier = Modifier.height(36.dp))
 
+                val allowInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = onRequestPermission,
+                    interactionSource = allowInteraction,
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .materialPressScale(allowInteraction)
                 ) {
                     Text(
                         text = "Allow Access",
@@ -122,12 +128,15 @@ fun PermissionAndScanScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                val chooseInteraction = remember { MutableInteractionSource() }
                 OutlinedButton(
                     onClick = onChooseFolder,
+                    interactionSource = chooseInteraction,
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .materialPressScale(chooseInteraction)
                 ) {
                     Text(
                         text = "Choose Folders to Scan",
@@ -138,12 +147,15 @@ fun PermissionAndScanScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                val notNowInteraction = remember { MutableInteractionSource() }
                 OutlinedButton(
                     onClick = onContinueWithoutPermission,
+                    interactionSource = notNowInteraction,
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .materialPressScale(notNowInteraction)
                 ) {
                     Text(
                         text = "Not Now",
