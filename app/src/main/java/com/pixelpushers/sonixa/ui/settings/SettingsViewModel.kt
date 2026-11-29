@@ -101,6 +101,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setMatchAlbumColors(enabled) }
     }
 
+    fun setCustomSongThumbnailUri(uri: String?) {
+        viewModelScope.launch { settingsRepository.setCustomSongThumbnailUri(uri) }
+    }
+
+    fun setCustomAlbumThumbnailUri(uri: String?) {
+        viewModelScope.launch { settingsRepository.setCustomAlbumThumbnailUri(uri) }
+    }
+
+    fun setCustomArtistThumbnailUri(uri: String?) {
+        viewModelScope.launch { settingsRepository.setCustomArtistThumbnailUri(uri) }
+    }
+
     fun setGaplessPlayback(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setGaplessPlayback(enabled) }
     }

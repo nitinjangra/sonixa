@@ -27,6 +27,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -99,6 +104,9 @@ fun SettingsScreen(
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
     onSetStartDefaultTimerOnPlayback: (Boolean) -> Unit = {},
+    onSetCustomSongThumbnailUri: (String?) -> Unit = {},
+    onSetCustomAlbumThumbnailUri: (String?) -> Unit = {},
+    onSetCustomArtistThumbnailUri: (String?) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     modifier: Modifier = Modifier
 ) {
@@ -108,6 +116,7 @@ fun SettingsScreen(
     var showThumbnailSheet by remember { mutableStateOf(false) }
     var showGlassmorphicSheet by remember { mutableStateOf(false) }
     var showMusicScanPage by remember { mutableStateOf(false) }
+    var showThumbnailSettingsPage by remember { mutableStateOf(false) }
     var showDefaultSleepTimerSheet by remember { mutableStateOf(false) }
     var showDiagnosticsDialog by remember { mutableStateOf(false) }
 
@@ -116,6 +125,16 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        if (showThumbnailSettingsPage) {
+            ThumbnailSettingsPage(
+                settings = settings,
+                onSetCustomSongThumbnailUri = onSetCustomSongThumbnailUri,
+                onSetCustomAlbumThumbnailUri = onSetCustomAlbumThumbnailUri,
+                onSetCustomArtistThumbnailUri = onSetCustomArtistThumbnailUri,
+                onBack = { showThumbnailSettingsPage = false }
+            )
+            return@Box
+        }
         if (showMusicScanPage) {
             MusicScanSettingsPage(
                 settings = settings,
@@ -179,9 +198,9 @@ fun SettingsScreen(
                             onClick = onGenerateRandomTheme
                         )
                         SettingsRowClickable(
-                            title = "Default album thumbnail",
-                            subtitle = DefaultThumbnailStyle.entries.getOrElse(settings.defaultThumbnailIndex) { DefaultThumbnailStyle.MINT_GLOW }.title,
-                            onClick = { showThumbnailSheet = true }
+                            title = "Thumbnail section",
+                            subtitle = "Select custom song, album, and artist thumbnails",
+                            onClick = { showThumbnailSettingsPage = true }
                         )
                         SettingsRowSwitch(
                             title = "Match album artwork colors",
@@ -1298,4 +1317,183 @@ fun MusicLibraryDiagnosticsDialog(
             }
         }
     )
+}
+
+@Composable
+fun ThumbnailSettingsPage(
+    settings: UserSettings,
+    onSetCustomSongThumbnailUri: (String?) -> Unit,
+    onSetCustomAlbumThumbnailUri: (String?) -> Unit,
+    onSetCustomArtistThumbnailUri: (String?) -> Unit,
+    onBack: () -> Unit
+) {
+    BackHandler { onBack() }
+
+    val songImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.toString()?.let { onSetCustomSongThumbnailUri(it) }
+    }
+    val albumImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.toString()?.let { onSetCustomAlbumThumbnailUri(it) }
+    }
+    val artistImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.toString()?.let { onSetCustomArtistThumbnailUri(it) }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Thumbnail Section",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 120.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                item {
+                    SettingsCard {
+                        // Song Thumbnail
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("Song Thumbnail Image", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    DefaultSongPlaceholder(
+                                        styleIndex = settings.defaultSongThumbnailIndex,
+                                        customUri = settings.customSongThumbnailUri,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Button(
+                                        onClick = { songImagePicker.launch("image/*") },
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
+                                        Text("Select Image")
+                                    }
+                                    if (settings.customSongThumbnailUri != null) {
+                                        TextButton(onClick = { onSetCustomSongThumbnailUri(null) }) {
+                                            Text("Reset to Default", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Album Thumbnail
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("Album Thumbnail Image", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    DefaultAlbumArtPlaceholder(
+                                        styleIndex = settings.defaultAlbumThumbnailIndex,
+                                        customUri = settings.customAlbumThumbnailUri,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Button(
+                                        onClick = { albumImagePicker.launch("image/*") },
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
+                                        Text("Select Image")
+                                    }
+                                    if (settings.customAlbumThumbnailUri != null) {
+                                        TextButton(onClick = { onSetCustomAlbumThumbnailUri(null) }) {
+                                            Text("Reset to Default", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Artist Thumbnail
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("Artist Thumbnail Image", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    DefaultArtistPlaceholder(
+                                        styleIndex = settings.defaultArtistThumbnailIndex,
+                                        customUri = settings.customArtistThumbnailUri,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Button(
+                                        onClick = { artistImagePicker.launch("image/*") },
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
+                                        Text("Select Image")
+                                    }
+                                    if (settings.customArtistThumbnailUri != null) {
+                                        TextButton(onClick = { onSetCustomArtistThumbnailUri(null) }) {
+                                            Text("Reset to Default", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

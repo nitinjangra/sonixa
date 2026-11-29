@@ -75,7 +75,10 @@ data class UserSettings(
     val defaultSleepTimerMinutes: Int = 15,
     val startDefaultTimerOnPlayback: Boolean = false,
     val recentSearches: List<String> = emptyList(),
-    val handOrientation: HandOrientation = HandOrientation.RIGHT
+    val handOrientation: HandOrientation = HandOrientation.RIGHT,
+    val customSongThumbnailUri: String? = null,
+    val customAlbumThumbnailUri: String? = null,
+    val customArtistThumbnailUri: String? = null
 )
 
 @Singleton
@@ -124,6 +127,9 @@ class UserSettingsRepository @Inject constructor(
         val START_DEFAULT_TIMER_ON_PLAYBACK = booleanPreferencesKey("start_default_timer_on_playback")
         val RECENT_SEARCHES = stringPreferencesKey("recent_search_queries")
         val HAND_ORIENTATION = stringPreferencesKey("hand_orientation")
+        val CUSTOM_SONG_THUMBNAIL_URI = stringPreferencesKey("custom_song_thumbnail_uri")
+        val CUSTOM_ALBUM_THUMBNAIL_URI = stringPreferencesKey("custom_album_thumbnail_uri")
+        val CUSTOM_ARTIST_THUMBNAIL_URI = stringPreferencesKey("custom_artist_thumbnail_uri")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -180,13 +186,19 @@ class UserSettingsRepository @Inject constructor(
                 HandOrientation.valueOf(prefs[Keys.HAND_ORIENTATION] ?: HandOrientation.RIGHT.name)
             } catch (_: Exception) {
                 HandOrientation.RIGHT
-            }
+            },
+            customSongThumbnailUri = prefs[Keys.CUSTOM_SONG_THUMBNAIL_URI]?.takeIf { it.isNotBlank() },
+            customAlbumThumbnailUri = prefs[Keys.CUSTOM_ALBUM_THUMBNAIL_URI]?.takeIf { it.isNotBlank() },
+            customArtistThumbnailUri = prefs[Keys.CUSTOM_ARTIST_THUMBNAIL_URI]?.takeIf { it.isNotBlank() }
         )
     }
 
 
 
     suspend fun setHandOrientation(orientation: HandOrientation) = updatePreference(Keys.HAND_ORIENTATION, orientation.name)
+    suspend fun setCustomSongThumbnailUri(uri: String?) = updatePreference(Keys.CUSTOM_SONG_THUMBNAIL_URI, uri ?: "")
+    suspend fun setCustomAlbumThumbnailUri(uri: String?) = updatePreference(Keys.CUSTOM_ALBUM_THUMBNAIL_URI, uri ?: "")
+    suspend fun setCustomArtistThumbnailUri(uri: String?) = updatePreference(Keys.CUSTOM_ARTIST_THUMBNAIL_URI, uri ?: "")
 
     suspend fun addRecentSearch(query: String) {
         context.dataStore.edit { prefs ->
