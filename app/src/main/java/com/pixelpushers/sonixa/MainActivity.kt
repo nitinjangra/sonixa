@@ -501,6 +501,9 @@ fun MainAppContent(
                             glassmorphicLevel = settings.glassmorphicLevel,
                             onTogglePlayPause = { nowPlayingViewModel.togglePlayPause() },
                             onNextTrack = { nowPlayingViewModel.skipToNext() },
+                            onPreviousTrack = { nowPlayingViewModel.skipToPrevious() },
+                            isSleepTimerActive = playerState.isSleepTimerActive,
+                            sleepTimerRemainingMs = playerState.sleepTimerRemainingMs,
                             onClick = { activeOverlay = ScreenOverlay.NOW_PLAYING },
                             onToggleFavorite = { nowPlayingViewModel.toggleFavorite() }
                         )

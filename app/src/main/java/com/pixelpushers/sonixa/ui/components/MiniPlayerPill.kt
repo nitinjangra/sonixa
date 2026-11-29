@@ -16,6 +16,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,6 +70,9 @@ fun MiniPlayerPill(
     glassmorphicLevel: Int = 3,
     onTogglePlayPause: () -> Unit,
     onNextTrack: () -> Unit,
+    onPreviousTrack: () -> Unit = {},
+    isSleepTimerActive: Boolean = false,
+    sleepTimerRemainingMs: Long = 0L,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: () -> Unit = {}
@@ -75,6 +81,7 @@ fun MiniPlayerPill(
     val haptic = LocalHapticFeedback.current
 
     var shapeStateIndex by remember { mutableIntStateOf(0) }
+    var dragAmountTotal by remember { mutableFloatStateOf(0f) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "mini_player_rotation")
     val rotationAngle by infiniteTransition.animateFloat(
@@ -101,6 +108,23 @@ fun MiniPlayerPill(
         modifier = modifier
             .fillMaxWidth(0.9f)
             .height(64.dp)
+            .pointerInput(song) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (dragAmountTotal > 40f) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onPreviousTrack()
+                        } else if (dragAmountTotal < -40f) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onNextTrack()
+                        }
+                        dragAmountTotal = 0f
+                    },
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragAmountTotal += dragAmount
+                    }
+                )
+            }
             .clickable { onClick() },
         cornerRadius = 28.dp
     ) {
@@ -157,14 +181,35 @@ fun MiniPlayerPill(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = targetSong.title,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = targetSong.title,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (isSleepTimerActive) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = if (sleepTimerRemainingMs == -1L) "⏱️ End" else "⏱️ ${(sleepTimerRemainingMs / 1000) / 60}m",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(1.dp))
                     Text(
                         text = targetSong.artist,
