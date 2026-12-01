@@ -80,6 +80,14 @@ To execute unit tests (including test suites for parsers, scanners, cache manage
 
 ---
 
+## ☕ Support Me
+
+If you enjoy using Sonixa and want to support its continued development, bug fixes, and high-resolution audiophile features, consider buying me a coffee:
+
+[☕ Buy Me a Coffee](https://buymeacoffee.com/pixelpushers7)
+
+---
+
 ## 📄 License
 
 This project is licensed under the MIT License.
