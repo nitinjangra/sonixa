@@ -15,11 +15,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -65,8 +70,14 @@ fun MiniPlayerPill(
     vibrationEnabled: Boolean = true,
     materialDesignEnabled: Boolean = true,
     glassmorphicLevel: Int = 3,
+    currentPositionMs: Long = 0L,
+    totalDurationMs: Long = 0L,
+    swipeGesturesEnabled: Boolean = true,
     onTogglePlayPause: () -> Unit,
     onNextTrack: () -> Unit,
+    onPreviousTrack: () -> Unit = {},
+    isSleepTimerActive: Boolean = false,
+    sleepTimerRemainingMs: Long = 0L,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: () -> Unit = {}
@@ -75,6 +86,7 @@ fun MiniPlayerPill(
     val haptic = LocalHapticFeedback.current
 
     var shapeStateIndex by remember { mutableIntStateOf(0) }
+    var dragAmountTotal by remember { mutableFloatStateOf(0f) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "mini_player_rotation")
     val rotationAngle by infiniteTransition.animateFloat(
@@ -96,200 +108,274 @@ fun MiniPlayerPill(
         }
     }
 
-    GlassPill(
-        glassmorphicLevel = glassmorphicLevel,
+    val pillModifier = if (swipeGesturesEnabled) {
+        Modifier
+            .fillMaxSize()
+            .pointerInput(song) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (dragAmountTotal > 40f) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onPreviousTrack()
+                        } else if (dragAmountTotal < -40f) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onNextTrack()
+                        }
+                        dragAmountTotal = 0f
+                    },
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragAmountTotal += dragAmount
+                    }
+                )
+            }
+            .clickable { onClick() }
+    } else {
+        Modifier
+            .fillMaxSize()
+            .clickable { onClick() }
+    }
+
+    Box(
         modifier = modifier
             .fillMaxWidth(0.9f)
             .height(64.dp)
-            .clickable { onClick() },
-        cornerRadius = 28.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        GlassPill(
+            glassmorphicLevel = glassmorphicLevel,
+            modifier = pillModifier,
+            cornerRadius = if (materialDesignEnabled) 28.dp else 16.dp
         ) {
-            // Album Artwork Thumbnail
-            AnimatedContent(
-                targetState = song,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
-                        .togetherWith(fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.15f, animationSpec = tween(300)))
-                },
-                label = "mini_player_art_transition"
-            ) { targetSong ->
-                val imageModifier = if (materialDesignEnabled) {
-                    Modifier
-                        .size(48.dp)
-                        .graphicsLayer {
-                            rotationZ = if (isPlaying) rotationAngle else 0f
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Album Artwork Thumbnail
+                AnimatedContent(
+                    targetState = song,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
+                            .togetherWith(fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.15f, animationSpec = tween(300)))
+                    },
+                    label = "mini_player_art_transition"
+                ) { targetSong ->
+                    val imageModifier = if (materialDesignEnabled) {
+                        Modifier
+                            .size(48.dp)
+                            .graphicsLayer {
+                                rotationZ = if (isPlaying) rotationAngle else 0f
+                            }
+                            .clip(currentThumbnailShape)
+                    } else {
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    }
+
+                    AsyncImage(
+                        model = targetSong.artworkUri,
+                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                        error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                        contentDescription = "Album cover",
+                        contentScale = ContentScale.Crop,
+                        modifier = imageModifier
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // Animated Title & Artist
+                AnimatedContent(
+                    targetState = song,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { it / 2 })
+                            .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically(animationSpec = tween(300)) { -it / 2 })
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "mini_player_text_transition"
+                ) { targetSong ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = targetSong.title,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .basicMarquee(iterations = 1)
+                            )
+                            if (isSleepTimerActive) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        text = if (sleepTimerRemainingMs == -1L) "⏱️ End" else "⏱️ ${(sleepTimerRemainingMs / 1000) / 60}m",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
-                        .clip(currentThumbnailShape)
-                } else {
-                    Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = targetSong.artist,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
-                AsyncImage(
-                    model = targetSong.artworkUri,
-                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                    error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                    contentDescription = "Album cover",
-                    contentScale = ContentScale.Crop,
-                    modifier = imageModifier
-                )
-            }
+                Spacer(modifier = Modifier.width(8.dp))
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Animated Title & Artist (Reverted width & song name layout)
-            AnimatedContent(
-                targetState = song,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { it / 2 })
-                        .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically(animationSpec = tween(300)) { -it / 2 })
-                },
-                modifier = Modifier.weight(1f),
-                label = "mini_player_text_transition"
-            ) { targetSong ->
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = targetSong.title,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Text(
-                        text = targetSong.artist,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // Connected Button Group Controls for Material Design
-            if (materialDesignEnabled) {
-                Row(
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        .padding(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+                // Connected Button Group Controls for Material Design
+                if (materialDesignEnabled) {
+                    Row(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(topStart = 17.dp, bottomStart = 17.dp, topEnd = 4.dp, bottomEnd = 4.dp))
-                            .clickable {
-                                if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onToggleFavorite()
-                            },
-                        contentAlignment = Alignment.Center
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(19.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .padding(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(topStart = 17.dp, bottomStart = 17.dp, topEnd = 4.dp, bottomEnd = 4.dp))
+                                .clickable {
+                                    if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onToggleFavorite()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Favorite",
+                                tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.primary)
+                                .clickable {
+                                    shapeStateIndex++
+                                    if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onTogglePlayPause()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.Black,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 17.dp, bottomEnd = 17.dp))
+                                .clickable {
+                                    if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onNextTrack()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SkipNext,
+                                contentDescription = "Next song",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    IconButton(
+                        onClick = {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggleFavorite()
+                        },
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favorite",
                             tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable {
-                                shapeStateIndex++
-                                if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onTogglePlayPause()
-                            },
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = {
+                            shapeStateIndex++
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onTogglePlayPause()
+                        },
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = Color.Black,
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 17.dp, bottomEnd = 17.dp))
-                            .clickable {
-                                if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onNextTrack()
-                            },
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onNextTrack()
+                        },
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = "Next song",
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-            } else {
-                IconButton(
-                    onClick = {
-                        if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onToggleFavorite()
-                    },
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
-                        tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            }
+        }
 
-                IconButton(
-                    onClick = {
-                        shapeStateIndex++
-                        if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onTogglePlayPause()
-                    },
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onNextTrack()
-                    },
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SkipNext,
-                        contentDescription = "Next song",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+        // Bottom Progress Bar Strip
+        if (totalDurationMs > 0) {
+            val progress = (currentPositionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.88f)
+                    .height(2.dp)
+                    .align(Alignment.BottomCenter)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(2.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
             }
         }
     }

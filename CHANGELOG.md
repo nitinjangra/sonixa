@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.3.0] - 2026-04-01
+
+### Added
+- **M3U / M3U8 Playlist Auto-Import**:
+  - Automatic ingestion of `.m3u` and `.m3u8` playlist files during music library scans with recursive directory walking and path matching.
+- **Duplicate Files Scanner**:
+  - In-app duplicate track detector in Settings to review and clean up duplicate tracks across the library.
+- **Music Library View Settings**:
+  - Dedicated settings sub-screen to customize visibility for Albums, Artists, and Folders tabs in the main Music Library screen.
+- **Day & Night Auto Theme**:
+  - Time-based automatic theme switching (Light Theme during day, Dark Theme when night starts).
+- **Volume Normalization**:
+  - Loudness and ReplayGain normalization toggle in Audio & Quality settings.
+- **Apple-Style Liquid Glass UI**:
+  - Refined multi-stop translucency gradients, specular light reflections, and configurable glassmorphic levels (1 to 5).
+- **Material 3 Component Delegation**:
+  - Dynamic runtime delegation to native M3 `ElevatedCard`, `NavigationBar`, `Surface`, and `Checkbox` when Material Design is enabled.
+- **Mini Player Gesture Controls & Progress Strip**:
+  - Configurable swipe-to-skip gestures and a live playback progress bar strip on the mini player pill.
+
+---
+
 ## [2.2.0] - 2026-03-31
 
 ### Added

@@ -24,10 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 enum class DefaultThumbnailStyle(val title: String, val colors: List<Color>) {
     MINT_GLOW("Mint Glow", listOf(Color(0xFF5BE0B3), Color(0xFF0B7A5A))),
@@ -56,10 +58,21 @@ enum class DefaultArtistThumbnailStyle(val title: String, val icon: androidx.com
 @Composable
 fun DefaultAlbumArtPlaceholder(
     styleIndex: Int,
+    customUri: String? = null,
     modifier: Modifier = Modifier,
     initial: String? = null,
     iconSize: Dp = 32.dp
 ) {
+    if (!customUri.isNullOrBlank()) {
+        AsyncImage(
+            model = customUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+        return
+    }
+
     val style = DefaultThumbnailStyle.entries.getOrElse(styleIndex) { DefaultThumbnailStyle.MINT_TEAL }
     val brush = Brush.linearGradient(colors = style.colors)
 
@@ -112,9 +125,20 @@ fun DefaultAlbumArtPlaceholder(
 @Composable
 fun DefaultSongPlaceholder(
     styleIndex: Int,
+    customUri: String? = null,
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp
 ) {
+    if (!customUri.isNullOrBlank()) {
+        AsyncImage(
+            model = customUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+        return
+    }
+
     val style = DefaultSongThumbnailStyle.entries.getOrElse(styleIndex) { DefaultSongThumbnailStyle.NOTE }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
@@ -132,9 +156,20 @@ fun DefaultSongPlaceholder(
 @Composable
 fun DefaultArtistPlaceholder(
     styleIndex: Int,
+    customUri: String? = null,
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp
 ) {
+    if (!customUri.isNullOrBlank()) {
+        AsyncImage(
+            model = customUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+        return
+    }
+
     val style = DefaultArtistThumbnailStyle.entries.getOrElse(styleIndex) { DefaultArtistThumbnailStyle.PERSON }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),

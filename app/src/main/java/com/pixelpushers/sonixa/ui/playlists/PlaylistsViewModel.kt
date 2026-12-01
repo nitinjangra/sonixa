@@ -8,6 +8,7 @@ import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -33,7 +34,7 @@ class PlaylistsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun createPlaylist(name: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             if (name.isNotBlank()) {
                 playlistDao.insertPlaylist(PlaylistEntity(name = name.trim()))
             }
@@ -41,19 +42,19 @@ class PlaylistsViewModel @Inject constructor(
     }
 
     fun addSongToPlaylist(playlistId: Long, songId: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = songId))
         }
     }
 
     fun removeSongFromPlaylist(playlistId: Long, songId: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             playlistDao.removeSongFromPlaylist(playlistId, songId)
         }
     }
 
     fun deletePlaylist(playlistId: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             playlistDao.deletePlaylist(playlistId)
         }
     }

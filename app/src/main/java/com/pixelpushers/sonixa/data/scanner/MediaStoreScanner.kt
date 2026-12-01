@@ -2,11 +2,20 @@ package com.pixelpushers.sonixa.data.scanner
 
 import android.content.ContentUris
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
+import java.io.FileOutputStream
+import android.os.Environment
+import androidx.compose.runtime.Immutable
+import com.pixelpushers.sonixa.data.local.dao.PlaylistDao
 import com.pixelpushers.sonixa.data.local.dao.SongDao
+import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
+import com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.util.LocalLogger
@@ -15,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -42,6 +52,7 @@ fun matchesFolder(folderPath: String, includedFolderPaths: Set<String>): Boolean
     }
 }
 
+@Immutable
 data class ScanProgress(
     val isScanning: Boolean = false,
     val scannedCount: Int = 0,
@@ -52,6 +63,8 @@ data class ScanProgress(
 class MediaStoreScanner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val songDao: SongDao,
+    private val playlistDao: PlaylistDao,
+    private val userSettingsRepository: UserSettingsRepository,
     private val localLogger: LocalLogger,
     private val notificationRepository: NotificationRepository
 ) {
@@ -173,6 +186,7 @@ class MediaStoreScanner @Inject constructor(
 
                     var finalArtworkUri = albumArtUri
                     val isFlac = mimeType.contains("flac", ignoreCase = true) || path.endsWith(".flac", ignoreCase = true)
+                    val isM4a = mimeType.contains("mp4", ignoreCase = true) || mimeType.contains("aac", ignoreCase = true) || path.endsWith(".m4a", ignoreCase = true)
                     var sampleRate = 44100
                     var bitDepth = 16
                     var bitRate = 0
@@ -182,14 +196,39 @@ class MediaStoreScanner @Inject constructor(
                             retriever.setDataSource(path)
                             val artBytes = retriever.embeddedPicture
                             if (artBytes != null && artBytes.isNotEmpty()) {
-                                val artFile = File(context.cacheDir, "art_${mediaStoreId}.jpg")
+                                val artDir = File(context.cacheDir, "album_art_cache").apply { if (!exists()) mkdirs() }
+                                val artFile = File(artDir, "art_${mediaStoreId}.jpg")
                                 if (!artFile.exists()) {
-                                    artFile.writeBytes(artBytes)
+                                    try {
+                                        val bitmap = BitmapFactory.decodeByteArray(artBytes, 0, artBytes.size)
+                                        if (bitmap != null) {
+                                            val maxDim = 600
+                                            val scaledBitmap = if (bitmap.width > maxDim || bitmap.height > maxDim) {
+                                                val aspect = bitmap.width.toFloat() / bitmap.height.toFloat()
+                                                val targetW = if (aspect >= 1f) maxDim else (maxDim * aspect).toInt()
+                                                val targetH = if (aspect >= 1f) (maxDim / aspect).toInt() else maxDim
+                                                Bitmap.createScaledBitmap(bitmap, targetW.coerceAtLeast(1), targetH.coerceAtLeast(1), true)
+                                            } else {
+                                                bitmap
+                                            }
+                                            FileOutputStream(artFile).use { out ->
+                                                scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                                            }
+                                            if (scaledBitmap != bitmap) {
+                                                scaledBitmap.recycle()
+                                            }
+                                            bitmap.recycle()
+                                        } else {
+                                            artFile.writeBytes(artBytes)
+                                        }
+                                    } catch (_: Exception) {
+                                        artFile.writeBytes(artBytes)
+                                    }
                                 }
                                 finalArtworkUri = artFile.absolutePath
                             }
 
-                            if (isFlac) {
+                            if (isFlac || isM4a) {
                                 val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
                                 val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
                                 if (sr != null) sampleRate = sr.toIntOrNull() ?: 44100
@@ -243,10 +282,17 @@ class MediaStoreScanner @Inject constructor(
                 songDao.deleteOrphanedSongs(scannedIds)
             }
 
+            userSettingsRepository.setHasScanned(true)
+
+            val settings = userSettingsRepository.userSettingsFlow.first()
+            if (settings.createPlaylistsFromM3u && scannedSongs.isNotEmpty()) {
+                scanAndImportM3uPlaylists(scannedSongs)
+            }
+
             if (scannedSongs.isNotEmpty()) {
                 notificationRepository.addNotification(
-                    title = "Welcome to Sonixa 🎉",
-                    message = "Immerse yourself in every detail. Enjoy your music. We hope Sonixa makes every listening moment more enjoyable. 🎧",
+                    title = "Library Scan Complete 🎧",
+                    message = "Successfully scanned ${scannedSongs.size} tracks into your music library.",
                     category = NotificationCategory.SYSTEM
                 )
             }
@@ -266,5 +312,71 @@ class MediaStoreScanner @Inject constructor(
                 currentFolder = ""
             )
         }
+    }
+
+    private suspend fun scanAndImportM3uPlaylists(allSongs: List<SongEntity>) {
+        try {
+            val rootDirs = listOfNotNull(
+                Environment.getExternalStorageDirectory(),
+                File("/storage/emulated/0/Music"),
+                File("/storage/emulated/0/Download"),
+                context.getExternalFilesDir(null)
+            ).filter { it.exists() && it.isDirectory }
+
+            val m3uFiles = mutableListOf<File>()
+            for (dir in rootDirs) {
+                walkForM3u(dir, m3uFiles)
+            }
+
+            for (m3uFile in m3uFiles) {
+                val playlistName = m3uFile.nameWithoutExtension.ifBlank { "Imported Playlist" }
+                val matchedSongs = mutableListOf<SongEntity>()
+                try {
+                    val lines = m3uFile.readLines(Charsets.UTF_8)
+                    for (line in lines) {
+                        val trimmed = line.trim()
+                        if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+                        val match = allSongs.find { song ->
+                            song.path.equals(trimmed, ignoreCase = true) ||
+                            song.path.endsWith(trimmed, ignoreCase = true) ||
+                            File(song.path).name.equals(File(trimmed).name, ignoreCase = true)
+                        }
+                        if (match != null && !matchedSongs.contains(match)) {
+                            matchedSongs.add(match)
+                        }
+                    }
+                } catch (_: Exception) {}
+
+                if (matchedSongs.isNotEmpty()) {
+                    val existingPlaylists = playlistDao.getAllPlaylists().first()
+                    var playlistEntity = existingPlaylists.find { it.name.equals(playlistName, ignoreCase = true) }
+                    if (playlistEntity == null) {
+                        val newId = playlistDao.insertPlaylist(PlaylistEntity(name = playlistName))
+                        playlistEntity = PlaylistEntity(id = newId, name = playlistName)
+                    }
+
+                    for (song in matchedSongs) {
+                        playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistEntity.id, songId = song.id))
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun walkForM3u(dir: File?, result: MutableList<File>) {
+        if (dir == null) return
+        try {
+            val files = dir.listFiles() ?: return
+            for (file in files) {
+                if (file.isDirectory) {
+                    walkForM3u(file, result)
+                } else if (file.isFile) {
+                    val name = file.name.lowercase()
+                    if (name.endsWith(".m3u") || name.endsWith(".m3u8")) {
+                        result.add(file)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
     }
 }

@@ -1,0 +1,79 @@
+package com.pixelpushers.sonixa.util
+
+import android.content.Context
+import java.io.File
+import java.util.Locale
+
+object CacheManager {
+
+    fun getCacheSize(context: Context): Long {
+        var totalSize = 0L
+        try {
+            val internalCache = context.cacheDir
+            if (internalCache != null && internalCache.exists()) {
+                totalSize += getFolderSize(internalCache)
+            }
+            val externalCache = context.externalCacheDir
+            if (externalCache != null && externalCache.exists()) {
+                totalSize += getFolderSize(externalCache)
+            }
+        } catch (_: Exception) {}
+        return totalSize
+    }
+
+    private fun getFolderSize(file: File): Long {
+        var size = 0L
+        if (file.isDirectory) {
+            file.listFiles()?.forEach { child ->
+                size += getFolderSize(child)
+            }
+        } else if (file.isFile) {
+            size += file.length()
+        }
+        return size
+    }
+
+    fun formatSize(bytes: Long): String {
+        if (bytes <= 0) return "0 KB"
+        val kb = bytes / 1024.0
+        val mb = kb / 1024.0
+        val gb = mb / 1024.0
+        return when {
+            gb >= 1.0 -> String.format(Locale.getDefault(), "%.2f GB", gb)
+            mb >= 1.0 -> String.format(Locale.getDefault(), "%.1f MB", mb)
+            else -> String.format(Locale.getDefault(), "%.0f KB", kb)
+        }
+    }
+
+    fun clearCache(context: Context): Boolean {
+        return try {
+            val internalCache = context.cacheDir
+            if (internalCache != null && internalCache.exists()) {
+                deleteDirContents(internalCache)
+            }
+            val externalCache = context.externalCacheDir
+            if (externalCache != null && externalCache.exists()) {
+                deleteDirContents(externalCache)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun deleteDirContents(dir: File) {
+        dir.listFiles()?.forEach { file ->
+            if (file.isDirectory) {
+                deleteDirContents(file)
+            }
+            file.delete()
+        }
+    }
+
+    fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 100L * 1024 * 1024) {
+        val currentSize = getCacheSize(context)
+        if (currentSize > maxSizeBytes) {
+            clearCache(context)
+        }
+    }
+}

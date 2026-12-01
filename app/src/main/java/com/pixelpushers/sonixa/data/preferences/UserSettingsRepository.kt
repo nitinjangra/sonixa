@@ -1,5 +1,6 @@
 package com.pixelpushers.sonixa.data.preferences
 
+import androidx.compose.runtime.Immutable
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -21,7 +22,7 @@ import javax.inject.Singleton
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_settings")
 
 enum class AppTheme {
-    SYSTEM, LIGHT, DARK, BLACK
+    SYSTEM, LIGHT, DARK, BLACK, DAY_NIGHT_AUTO
 }
 
 enum class SongClickBehavior {
@@ -34,6 +35,7 @@ enum class HandOrientation {
     LEFT
 }
 
+@Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
     val matchAlbumColors: Boolean = true,
@@ -58,6 +60,7 @@ data class UserSettings(
     val notifiedHours: Int = 0,
     val filterShortTracks: Boolean = true,
     val hasScanned: Boolean = false,
+    val isSetupCompleted: Boolean = true,
     val nextFunFactHour: Int = 1,
     val vibrationEnabled: Boolean = true,
     val includedFolderPaths: Set<String> = emptySet(),
@@ -72,10 +75,21 @@ data class UserSettings(
     val glassmorphicLevel: Int = 3,
     val ignoreTracksSmallerThan1Mb: Boolean = true,
     val dismissedNotificationTitles: Set<String> = emptySet(),
-    val defaultSleepTimerMinutes: Int = 15,
+    val defaultSleepTimerMinutes: Int = 0,
     val startDefaultTimerOnPlayback: Boolean = false,
     val recentSearches: List<String> = emptyList(),
-    val handOrientation: HandOrientation = HandOrientation.RIGHT
+    val handOrientation: HandOrientation = HandOrientation.RIGHT,
+    val customSongThumbnailUri: String? = null,
+    val customAlbumThumbnailUri: String? = null,
+    val customArtistThumbnailUri: String? = null,
+    val highRefreshRate120HzEnabled: Boolean = false,
+    val preventResumeIfAudioPlaying: Boolean = false,
+    val createPlaylistsFromM3u: Boolean = true,
+    val showAlbumsView: Boolean = true,
+    val showArtistsView: Boolean = true,
+    val showFoldersView: Boolean = true,
+    val miniPlayerSwipeGesturesEnabled: Boolean = true,
+    val volumeNormalizationEnabled: Boolean = false
 )
 
 @Singleton
@@ -124,6 +138,18 @@ class UserSettingsRepository @Inject constructor(
         val START_DEFAULT_TIMER_ON_PLAYBACK = booleanPreferencesKey("start_default_timer_on_playback")
         val RECENT_SEARCHES = stringPreferencesKey("recent_search_queries")
         val HAND_ORIENTATION = stringPreferencesKey("hand_orientation")
+        val CUSTOM_SONG_THUMBNAIL_URI = stringPreferencesKey("custom_song_thumbnail_uri")
+        val CUSTOM_ALBUM_THUMBNAIL_URI = stringPreferencesKey("custom_album_thumbnail_uri")
+        val CUSTOM_ARTIST_THUMBNAIL_URI = stringPreferencesKey("custom_artist_thumbnail_uri")
+        val IS_SETUP_COMPLETED = booleanPreferencesKey("is_setup_completed")
+        val HIGH_REFRESH_RATE_120HZ_ENABLED = booleanPreferencesKey("high_refresh_rate_120hz_enabled")
+        val PREVENT_RESUME_IF_AUDIO_PLAYING = booleanPreferencesKey("prevent_resume_if_audio_playing")
+        val CREATE_PLAYLISTS_FROM_M3U = booleanPreferencesKey("create_playlists_from_m3u")
+        val SHOW_ALBUMS_VIEW = booleanPreferencesKey("show_albums_view")
+        val SHOW_ARTISTS_VIEW = booleanPreferencesKey("show_artists_view")
+        val SHOW_FOLDERS_VIEW = booleanPreferencesKey("show_folders_view")
+        val MINI_PLAYER_SWIPE_GESTURES_ENABLED = booleanPreferencesKey("mini_player_swipe_gestures_enabled")
+        val VOLUME_NORMALIZATION_ENABLED = booleanPreferencesKey("volume_normalization_enabled")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -159,6 +185,7 @@ class UserSettingsRepository @Inject constructor(
             notifiedHours = prefs[Keys.NOTIFIED_HOURS] ?: 0,
             filterShortTracks = prefs[Keys.FILTER_SHORT_TRACKS] ?: true,
             hasScanned = prefs[Keys.HAS_SCANNED] ?: false,
+            isSetupCompleted = prefs[Keys.IS_SETUP_COMPLETED] ?: true,
             nextFunFactHour = prefs[Keys.NEXT_FUN_FACT_HOUR] ?: 1,
             vibrationEnabled = prefs[Keys.VIBRATION_ENABLED] ?: true,
             includedFolderPaths = prefs[Keys.INCLUDED_FOLDER_PATHS] ?: emptySet(),
@@ -173,20 +200,40 @@ class UserSettingsRepository @Inject constructor(
             glassmorphicLevel = prefs[Keys.GLASSMORPHIC_LEVEL] ?: 3,
             ignoreTracksSmallerThan1Mb = prefs[Keys.IGNORE_TRACKS_SMALLER_THAN_1MB] ?: true,
             dismissedNotificationTitles = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet(),
-            defaultSleepTimerMinutes = prefs[Keys.DEFAULT_SLEEP_TIMER_MINUTES] ?: 15,
+            defaultSleepTimerMinutes = prefs[Keys.DEFAULT_SLEEP_TIMER_MINUTES] ?: 0,
             startDefaultTimerOnPlayback = prefs[Keys.START_DEFAULT_TIMER_ON_PLAYBACK] ?: false,
             recentSearches = prefs[Keys.RECENT_SEARCHES]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
             handOrientation = try {
                 HandOrientation.valueOf(prefs[Keys.HAND_ORIENTATION] ?: HandOrientation.RIGHT.name)
             } catch (_: Exception) {
                 HandOrientation.RIGHT
-            }
+            },
+            customSongThumbnailUri = prefs[Keys.CUSTOM_SONG_THUMBNAIL_URI]?.takeIf { it.isNotBlank() },
+            customAlbumThumbnailUri = prefs[Keys.CUSTOM_ALBUM_THUMBNAIL_URI]?.takeIf { it.isNotBlank() },
+            customArtistThumbnailUri = prefs[Keys.CUSTOM_ARTIST_THUMBNAIL_URI]?.takeIf { it.isNotBlank() },
+            highRefreshRate120HzEnabled = prefs[Keys.HIGH_REFRESH_RATE_120HZ_ENABLED] ?: false,
+            preventResumeIfAudioPlaying = prefs[Keys.PREVENT_RESUME_IF_AUDIO_PLAYING] ?: false,
+            createPlaylistsFromM3u = prefs[Keys.CREATE_PLAYLISTS_FROM_M3U] ?: true,
+            showAlbumsView = prefs[Keys.SHOW_ALBUMS_VIEW] ?: true,
+            showArtistsView = prefs[Keys.SHOW_ARTISTS_VIEW] ?: true,
+            showFoldersView = prefs[Keys.SHOW_FOLDERS_VIEW] ?: true,
+            miniPlayerSwipeGesturesEnabled = prefs[Keys.MINI_PLAYER_SWIPE_GESTURES_ENABLED] ?: true,
+            volumeNormalizationEnabled = prefs[Keys.VOLUME_NORMALIZATION_ENABLED] ?: false
         )
     }
+
+    suspend fun setShowAlbumsView(enabled: Boolean) = updatePreference(Keys.SHOW_ALBUMS_VIEW, enabled)
+    suspend fun setShowArtistsView(enabled: Boolean) = updatePreference(Keys.SHOW_ARTISTS_VIEW, enabled)
+    suspend fun setShowFoldersView(enabled: Boolean) = updatePreference(Keys.SHOW_FOLDERS_VIEW, enabled)
+    suspend fun setMiniPlayerSwipeGesturesEnabled(enabled: Boolean) = updatePreference(Keys.MINI_PLAYER_SWIPE_GESTURES_ENABLED, enabled)
+    suspend fun setVolumeNormalizationEnabled(enabled: Boolean) = updatePreference(Keys.VOLUME_NORMALIZATION_ENABLED, enabled)
 
 
 
     suspend fun setHandOrientation(orientation: HandOrientation) = updatePreference(Keys.HAND_ORIENTATION, orientation.name)
+    suspend fun setCustomSongThumbnailUri(uri: String?) = updatePreference(Keys.CUSTOM_SONG_THUMBNAIL_URI, uri ?: "")
+    suspend fun setCustomAlbumThumbnailUri(uri: String?) = updatePreference(Keys.CUSTOM_ALBUM_THUMBNAIL_URI, uri ?: "")
+    suspend fun setCustomArtistThumbnailUri(uri: String?) = updatePreference(Keys.CUSTOM_ARTIST_THUMBNAIL_URI, uri ?: "")
 
     suspend fun addRecentSearch(query: String) {
         context.dataStore.edit { prefs ->
@@ -288,7 +335,11 @@ class UserSettingsRepository @Inject constructor(
     suspend fun setMaterialDesignEnabled(enabled: Boolean) = updatePreference(Keys.MATERIAL_DESIGN_ENABLED, enabled)
     suspend fun setMaterialYouEnabled(enabled: Boolean) = updatePreference(Keys.MATERIAL_YOU_ENABLED, enabled)
     suspend fun setVibrationEnabled(enabled: Boolean) = updatePreference(Keys.VIBRATION_ENABLED, enabled)
+    suspend fun setHighRefreshRate120HzEnabled(enabled: Boolean) = updatePreference(Keys.HIGH_REFRESH_RATE_120HZ_ENABLED, enabled)
+    suspend fun setPreventResumeIfAudioPlaying(enabled: Boolean) = updatePreference(Keys.PREVENT_RESUME_IF_AUDIO_PLAYING, enabled)
+    suspend fun setCreatePlaylistsFromM3u(enabled: Boolean) = updatePreference(Keys.CREATE_PLAYLISTS_FROM_M3U, enabled)
     suspend fun setHasScanned(hasScanned: Boolean) = updatePreference(Keys.HAS_SCANNED, hasScanned)
+    suspend fun setIsSetupCompleted(completed: Boolean) = updatePreference(Keys.IS_SETUP_COMPLETED, completed)
     suspend fun setFilterShortTracks(enabled: Boolean) = updatePreference(Keys.FILTER_SHORT_TRACKS, enabled)
     suspend fun setTheme(theme: AppTheme) = updatePreference(Keys.THEME, theme.name)
     suspend fun setMatchAlbumColors(enabled: Boolean) = updatePreference(Keys.MATCH_ALBUM_COLORS, enabled)

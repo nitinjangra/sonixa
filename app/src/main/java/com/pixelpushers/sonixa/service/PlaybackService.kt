@@ -1,13 +1,23 @@
 package com.pixelpushers.sonixa.service
 
+import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mp4.Mp4Extractor
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -18,6 +28,12 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -29,6 +45,28 @@ class PlaybackService : MediaSessionService() {
 
     private var exoPlayer: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    private val bluetoothReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action
+            if (action == BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED || action == BluetoothDevice.ACTION_ACL_CONNECTED) {
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                val player = exoPlayer ?: return
+                if (audioManager != null && !player.isPlaying) {
+                    if (audioManager.isMusicActive) {
+                        serviceScope.launch {
+                            val settings = userSettingsRepository.userSettingsFlow.first()
+                            if (settings.preventResumeIfAudioPlaying) {
+                                player.playWhenReady = false
+                                player.pause()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     companion object {
         const val ACTION_FAVORITE = "com.pixelpushers.sonixa.ACTION_FAVORITE"
@@ -43,7 +81,20 @@ class PlaybackService : MediaSessionService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        val player = ExoPlayer.Builder(this)
+        val extractorsFactory = DefaultExtractorsFactory()
+            .setMp4ExtractorFlags(Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                30000,  // Min buffer ms (30s)
+                60000,  // Max buffer ms (60s)
+                1500,   // Buffer for playback ms (1.5s)
+                3000    // Buffer for playback after rebuffer ms (3s)
+            )
+            .build()
+
+        val player = ExoPlayer.Builder(this, DefaultMediaSourceFactory(this, extractorsFactory))
+            .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, true) // Handles audio focus automatically
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -57,6 +108,14 @@ class PlaybackService : MediaSessionService() {
 
         exoPlayer = player
 
+        try {
+            val filter = IntentFilter().apply {
+                addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+                addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            }
+            registerReceiver(bluetoothReceiver, filter)
+        } catch (_: Exception) {}
+
         val favoriteButton = CommandButton.Builder()
             .setDisplayName("Favorite")
             .setIconResId(android.R.drawable.btn_star_big_on)
@@ -66,6 +125,30 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setCustomLayout(listOf(favoriteButton))
             .setCallback(object : MediaSession.Callback {
+                override fun onPlayerCommandRequest(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    playerCommand: Int
+                ): Int {
+                    if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
+                        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                        val activePlayer = exoPlayer
+                        if (audioManager != null && activePlayer != null && !activePlayer.isPlaying) {
+                            var shouldPrevent = false
+                            runBlocking {
+                                val settings = userSettingsRepository.userSettingsFlow.first()
+                                if (settings.preventResumeIfAudioPlaying && audioManager.isMusicActive) {
+                                    shouldPrevent = true
+                                }
+                            }
+                            if (shouldPrevent) {
+                                return Player.COMMAND_GET_CURRENT_MEDIA_ITEM
+                            }
+                        }
+                    }
+                    return super.onPlayerCommandRequest(session, controller, playerCommand)
+                }
+
                 override fun onCustomCommand(
                     session: MediaSession,
                     controller: MediaSession.ControllerInfo,
@@ -97,6 +180,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        try {
+            unregisterReceiver(bluetoothReceiver)
+        } catch (_: Exception) {}
         mediaSession?.run {
             player.release()
             release()

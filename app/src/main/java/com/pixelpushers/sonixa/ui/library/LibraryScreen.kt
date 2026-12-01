@@ -152,9 +152,32 @@ fun LibraryScreen(
     viewType: LibraryViewType = LibraryViewType.LIST,
     onViewTypeChange: (LibraryViewType) -> Unit = {},
     materialDesignEnabled: Boolean = true,
-    handOrientation: HandOrientation = HandOrientation.RIGHT
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
+    isSetupCompleted: Boolean = true,
+    onResumeSetup: () -> Unit = {},
+    showAlbumsView: Boolean = true,
+    showArtistsView: Boolean = true,
+    showFoldersView: Boolean = true
 ) {
-    var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
+    val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
+        LibrarySection.entries.filter { section ->
+            when (section) {
+                LibrarySection.SONGS -> true
+                LibrarySection.ALBUMS -> showAlbumsView
+                LibrarySection.ARTISTS -> showArtistsView
+                LibrarySection.FOLDERS -> showFoldersView
+            }
+        }
+    }
+
+    var selectedSection by remember { mutableStateOf(visibleSections.firstOrNull() ?: LibrarySection.SONGS) }
+
+    LaunchedEffect(visibleSections) {
+        if (selectedSection !in visibleSections) {
+            selectedSection = visibleSections.firstOrNull() ?: LibrarySection.SONGS
+        }
+    }
+
     var selectedAlbumName by remember { mutableStateOf<String?>(null) }
     var selectedArtistName by remember { mutableStateOf<String?>(null) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
@@ -217,21 +240,23 @@ fun LibraryScreen(
                     },
                     onDragEnd = {
                         val threshold = 40f
-                        val currentIdx = LibrarySection.entries.indexOf(selectedSection)
-                        if (dragOffset < -threshold) {
-                            // Swipe Left -> next section
-                            val nextIdx = (currentIdx + 1).coerceAtMost(LibrarySection.entries.size - 1)
-                            selectedSection = LibrarySection.entries[nextIdx]
-                            selectedAlbumName = null
-                            selectedArtistName = null
-                            selectedFolderPath = null
-                        } else if (dragOffset > threshold) {
-                            // Swipe Right -> previous section
-                            val prevIdx = (currentIdx - 1).coerceAtLeast(0)
-                            selectedSection = LibrarySection.entries[prevIdx]
-                            selectedAlbumName = null
-                            selectedArtistName = null
-                            selectedFolderPath = null
+                        val currentIdx = visibleSections.indexOf(selectedSection)
+                        if (currentIdx != -1) {
+                            if (dragOffset < -threshold) {
+                                // Swipe Left -> next section
+                                val nextIdx = (currentIdx + 1).coerceAtMost(visibleSections.size - 1)
+                                selectedSection = visibleSections[nextIdx]
+                                selectedAlbumName = null
+                                selectedArtistName = null
+                                selectedFolderPath = null
+                            } else if (dragOffset > threshold) {
+                                // Swipe Right -> previous section
+                                val prevIdx = (currentIdx - 1).coerceAtLeast(0)
+                                selectedSection = visibleSections[prevIdx]
+                                selectedAlbumName = null
+                                selectedArtistName = null
+                                selectedFolderPath = null
+                            }
                         }
                         dragOffset = 0f
                     },
@@ -263,34 +288,106 @@ fun LibraryScreen(
                 )
             }
 
-            // Section Filter Row / Connected Button Group
-            if (materialDesignEnabled) {
-                Row(
+            if (!isSetupCompleted && songs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(16.dp)
                 ) {
-                    LibrarySection.entries.forEachIndexed { index, section ->
-                        val isSelected = selectedSection == section
-                        val shape = when (index) {
-                            0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-                            LibrarySection.entries.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
-                            else -> RoundedCornerShape(6.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Setup is incomplete",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "Complete setup to enable custom scan filters and folders.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
                         }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Button(
+                            onClick = onResumeSetup,
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("Resume", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(shape)
-                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable {
+            if (isSetupCompleted) {
+                // Section Filter Row / Connected Button Group
+                if (materialDesignEnabled) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        visibleSections.forEachIndexed { index, section ->
+                            val isSelected = selectedSection == section
+                            val shape = when (index) {
+                                0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                                visibleSections.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+                                else -> RoundedCornerShape(6.dp)
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(shape)
+                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable {
+                                        selectedSection = section
+                                        selectedAlbumName = null
+                                        if (section != LibrarySection.SONGS) {
+                                            isBulkSelectActive = false
+                                            selectedSongIds = emptySet()
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = section.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        visibleSections.forEach { section ->
+                            val isSelected = selectedSection == section
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
                                     selectedSection = section
                                     selectedAlbumName = null
                                     if (section != LibrarySection.SONGS) {
@@ -298,223 +395,194 @@ fun LibraryScreen(
                                         selectedSongIds = emptySet()
                                     }
                                 },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = section.name.lowercase().replaceFirstChar { it.uppercase() },
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                                label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = Color.Black,
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                )
                             )
                         }
                     }
                 }
-            } else {
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Control Bar beneath the pills (View Type on Left, Count in Middle, Bulk Select on Right)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LibrarySection.entries.forEach { section ->
-                        val isSelected = selectedSection == section
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                selectedSection = section
-                                selectedAlbumName = null
-                                if (section != LibrarySection.SONGS) {
-                                    isBulkSelectActive = false
-                                    selectedSongIds = emptySet()
-                                }
-                            },
-                            label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.Black,
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                labelColor = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Control Bar beneath the pills (View Type on Left, Count in Middle, Bulk Select on Right)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // View Type Options (List View vs Grid View) - LEFT
-                if (materialDesignEnabled) {
-                    Row(
-                        modifier = Modifier
-                            .width(140.dp)
-                            .height(38.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val listSelected = libraryViewType == LibraryViewType.LIST
-                        Box(
+                    // View Type Options (List View vs Grid View) - LEFT
+                    if (materialDesignEnabled) {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp))
-                                .background(if (listSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { onViewTypeChange(LibraryViewType.LIST) },
-                            contentAlignment = Alignment.Center
+                                .width(140.dp)
+                                .height(38.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ViewList,
-                                contentDescription = "List View",
-                                tint = if (listSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            val listSelected = libraryViewType == LibraryViewType.LIST
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp))
+                                    .background(if (listSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                    contentDescription = "List View",
+                                    tint = if (listSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            val gridSelected = libraryViewType == LibraryViewType.GRID
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp))
+                                    .background(if (gridSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.GridView,
+                                    contentDescription = "Grid View",
+                                    tint = if (gridSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(if (libraryViewType == LibraryViewType.LIST) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                    contentDescription = "List View",
+                                    tint = if (libraryViewType == LibraryViewType.LIST) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
 
-                        val gridSelected = libraryViewType == LibraryViewType.GRID
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp))
-                                .background(if (gridSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { onViewTypeChange(LibraryViewType.GRID) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.GridView,
-                                contentDescription = "Grid View",
-                                tint = if (gridSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(if (libraryViewType == LibraryViewType.LIST) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { onViewTypeChange(LibraryViewType.LIST) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ViewList,
-                                contentDescription = "List View",
-                                tint = if (libraryViewType == LibraryViewType.LIST) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(if (libraryViewType == LibraryViewType.GRID) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { onViewTypeChange(LibraryViewType.GRID) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.GridView,
-                                contentDescription = "Grid View",
-                                tint = if (libraryViewType == LibraryViewType.GRID) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(if (libraryViewType == LibraryViewType.GRID) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.GridView,
+                                    contentDescription = "Grid View",
+                                    tint = if (libraryViewType == LibraryViewType.GRID) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
-                }
 
-                // Middle: Count / Number
-                val itemCount = remember(selectedSection, songs) {
-                    when (selectedSection) {
-                        LibrarySection.SONGS -> songs.size
-                        LibrarySection.ALBUMS -> songs.groupBy { it.album }.size
-                        LibrarySection.ARTISTS -> songs.groupBy { it.artist }.size
-                        LibrarySection.FOLDERS -> songs.groupBy { it.folderPath }.size
+                    // Middle: Count / Number
+                    val itemCount = remember(selectedSection, songs) {
+                        when (selectedSection) {
+                            LibrarySection.SONGS -> songs.size
+                            LibrarySection.ALBUMS -> songs.groupBy { it.album }.size
+                            LibrarySection.ARTISTS -> songs.groupBy { it.artist }.size
+                            LibrarySection.FOLDERS -> songs.groupBy { it.folderPath }.size
+                        }
                     }
-                }
-                val itemLabel = remember(selectedSection, itemCount) {
-                    when (selectedSection) {
-                        LibrarySection.SONGS -> if (itemCount == 1) "1 song" else "$itemCount songs"
-                        LibrarySection.ALBUMS -> if (itemCount == 1) "1 album" else "$itemCount albums"
-                        LibrarySection.ARTISTS -> if (itemCount == 1) "1 artist" else "$itemCount artists"
-                        LibrarySection.FOLDERS -> if (itemCount == 1) "1 folder" else "$itemCount folders"
+                    val itemLabel = remember(selectedSection, itemCount) {
+                        when (selectedSection) {
+                            LibrarySection.SONGS -> if (itemCount == 1) "1 song" else "$itemCount songs"
+                            LibrarySection.ALBUMS -> if (itemCount == 1) "1 album" else "$itemCount albums"
+                            LibrarySection.ARTISTS -> if (itemCount == 1) "1 artist" else "$itemCount artists"
+                            LibrarySection.FOLDERS -> if (itemCount == 1) "1 folder" else "$itemCount folders"
+                        }
                     }
-                }
 
-                Text(
-                    text = itemLabel,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+                    Text(
+                        text = itemLabel,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
 
-                // Bulk Select / Select All Trigger - RIGHT (Songs section only)
-                if (selectedSection == LibrarySection.SONGS) {
-                    val allSelected = songs.isNotEmpty() && selectedSongIds.size == songs.size
-                    val buttonText = if (!isBulkSelectActive) "Bulk Select" else if (allSelected) "Deselect All" else "Select All"
+                    // Bulk Select / Select All Trigger - RIGHT (Songs section only)
+                    if (selectedSection == LibrarySection.SONGS) {
+                        val allSelected = songs.isNotEmpty() && selectedSongIds.size == songs.size
+                        val buttonText = if (!isBulkSelectActive) "Bulk Select" else if (allSelected) "Deselect All" else "Select All"
 
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                if (isBulkSelectActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            )
-                            .clickable {
-                                if (!isBulkSelectActive) {
-                                    isBulkSelectActive = true
-                                } else {
-                                    if (allSelected) {
-                                        selectedSongIds = emptySet()
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    if (isBulkSelectActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable {
+                                    if (!isBulkSelectActive) {
+                                        isBulkSelectActive = true
                                     } else {
-                                        selectedSongIds = songs.map { it.id }.toSet()
+                                        if (allSelected) {
+                                            selectedSongIds = emptySet()
+                                        } else {
+                                            selectedSongIds = songs.map { it.id }.toSet()
+                                        }
                                     }
                                 }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isBulkSelectActive) Icons.Default.CheckCircle else Icons.AutoMirrored.Filled.PlaylistAddCheck,
-                            contentDescription = buttonText,
-                            tint = if (isBulkSelectActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = buttonText,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (isBulkSelectActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isBulkSelectActive) Icons.Default.CheckCircle else Icons.AutoMirrored.Filled.PlaylistAddCheck,
+                                contentDescription = buttonText,
+                                tint = if (isBulkSelectActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = buttonText,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                color = if (isBulkSelectActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.width(100.dp))
                     }
-                } else {
-                    Spacer(modifier = Modifier.width(100.dp))
                 }
-            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
             // Main Content by Section & View Type
             when (selectedSection) {
@@ -1067,7 +1135,8 @@ fun LibraryScreen(
             NotificationsSheet(
                 notifications = notifications,
                 onClear = onClearNotifications,
-                onDismiss = { showNotificationsSheet = false }
+                onDismiss = { showNotificationsSheet = false },
+                materialDesignEnabled = materialDesignEnabled
             )
         }
 
@@ -2299,12 +2368,40 @@ fun FoldersGrid(
     }
 }
 
+data class CategoryBadgeColors(val containerColor: Color, val textColor: Color)
+
+fun getCategoryBadgeColors(category: NotificationCategory): CategoryBadgeColors {
+    return when (category) {
+        NotificationCategory.PLAYBACK_ISSUES -> CategoryBadgeColors(
+            containerColor = Color(0xFFFFEBEE),
+            textColor = Color(0xFFD32F2F)
+        )
+        NotificationCategory.FUN_FACTS -> CategoryBadgeColors(
+            containerColor = Color(0xFFFFF8E1),
+            textColor = Color(0xFFF57F17)
+        )
+        NotificationCategory.REMINDERS -> CategoryBadgeColors(
+            containerColor = Color(0xFFF3E5F5),
+            textColor = Color(0xFF7B1FA2)
+        )
+        NotificationCategory.RELEASE_NOTES -> CategoryBadgeColors(
+            containerColor = Color(0xFFE8F5E9),
+            textColor = Color(0xFF2E7D32)
+        )
+        NotificationCategory.SYSTEM -> CategoryBadgeColors(
+            containerColor = Color(0xFFE3F2FD),
+            textColor = Color(0xFF1565C0)
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NotificationsSheet(
     notifications: List<AppNotification>,
     onClear: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    materialDesignEnabled: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState()
     var selectedCategory by remember { mutableStateOf<NotificationCategory?>(null) }
@@ -2344,27 +2441,58 @@ fun NotificationsSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FilterChip(
-                    selected = selectedCategory == null,
-                    onClick = { selectedCategory = null },
-                    label = { Text("All") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = Color.Black,
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        labelColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-                NotificationCategory.entries.forEach { cat ->
+            if (materialDesignEnabled) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val isAllSelected = selectedCategory == null
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isAllSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .clickable { selectedCategory = null }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "All",
+                            fontSize = 13.sp,
+                            fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isAllSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    NotificationCategory.entries.forEach { cat ->
+                        val isSelected = selectedCategory == cat
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                                .clickable { selectedCategory = cat }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = cat.displayName,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     FilterChip(
-                        selected = selectedCategory == cat,
-                        onClick = { selectedCategory = cat },
-                        label = { Text(cat.displayName) },
+                        selected = selectedCategory == null,
+                        onClick = { selectedCategory = null },
+                        label = { Text("All") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.Black,
@@ -2372,6 +2500,19 @@ fun NotificationsSheet(
                             labelColor = MaterialTheme.colorScheme.onSurface
                         )
                     )
+                    NotificationCategory.entries.forEach { cat ->
+                        FilterChip(
+                            selected = selectedCategory == cat,
+                            onClick = { selectedCategory = cat },
+                            label = { Text(cat.displayName) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = Color.Black,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        )
+                    }
                 }
             }
 
@@ -2428,20 +2569,33 @@ fun NotificationsSheet(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = notif.title,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
-                                Text(
-                                    text = notif.category.displayName,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                val badgeColors = getCategoryBadgeColors(notif.category)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(badgeColors.containerColor)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = notif.category.displayName,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = badgeColors.textColor
+                                    )
+                                }
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(

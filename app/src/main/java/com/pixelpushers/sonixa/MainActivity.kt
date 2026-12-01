@@ -276,6 +276,15 @@ fun MainAppContent(
         }
     }
 
+    val activityContext = androidx.compose.ui.platform.LocalContext.current
+
+    LaunchedEffect(settings.highRefreshRate120HzEnabled) {
+        val window = (activityContext as? android.app.Activity)?.window
+        if (window != null) {
+            apply120HzMode(window, settings.highRefreshRate120HzEnabled)
+        }
+    }
+
     val playSongWithBehavior: (com.pixelpushers.sonixa.data.local.entity.SongEntity, List<com.pixelpushers.sonixa.data.local.entity.SongEntity>) -> Unit = { song, list ->
         nowPlayingViewModel.playSong(song, list)
         if (settings.songClickBehavior == SongClickBehavior.OPEN_NOW_PLAYING) {
@@ -285,13 +294,15 @@ fun MainAppContent(
 
     var showSplashScreen by remember { mutableStateOf(true) }
     var showCongratulationBanner by remember { mutableStateOf(false) }
+    var isSetupBypassed by remember { mutableStateOf(false) }
+    var initialShowMusicScanPage by remember { mutableStateOf(false) }
 
     if (showSplashScreen) {
         SplashScreen(
             appTheme = settings.theme,
             onSplashFinished = { showSplashScreen = false }
         )
-    } else if (!hasPermission || !settings.hasScanned || scanProgress.isScanning) {
+    } else if (!isSetupBypassed && (!settings.hasScanned || scanProgress.isScanning)) {
         SetupWizardScreen(
             hasPermission = hasPermission,
             onRequestPermission = onRequestPermission,
@@ -309,8 +320,13 @@ fun MainAppContent(
             onStartScan = { settingsViewModel.rescanLibrary() },
             onCancelScan = { libraryViewModel.cancelScan() },
             onCompleteSetup = {
-                settingsViewModel.setHasScanned(true)
+                isSetupBypassed = true
+                settingsViewModel.completeSetup()
                 showCongratulationBanner = true
+            },
+            onSkipSetup = {
+                isSetupBypassed = true
+                settingsViewModel.skipSetup()
             }
         )
     } else {
@@ -367,13 +383,21 @@ fun MainAppContent(
                             },
                             onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
                             onRescanMusic = { settingsViewModel.rescanLibrary() },
-                            onChooseFolders = { selectedTab = MainTab.SETTINGS },
+                            onChooseFolders = {
+                                initialShowMusicScanPage = true
+                                selectedTab = MainTab.SETTINGS
+                            },
                             viewType = try {
                                 LibraryViewType.valueOf(settings.libraryViewType)
                             } catch (_: Exception) {
                                 LibraryViewType.LIST
                             },
                             onViewTypeChange = { settingsViewModel.setLibraryViewType(it) },
+                            isSetupCompleted = settings.isSetupCompleted,
+                            onResumeSetup = {
+                                isSetupBypassed = false
+                                settingsViewModel.resumeSetup()
+                            },
                             materialDesignEnabled = settings.materialDesignEnabled
                         )
 
@@ -432,11 +456,14 @@ fun MainAppContent(
                                 LibraryViewType.LIST
                             },
                             onViewTypeChange = { settingsViewModel.setPlaylistViewType(it) },
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            handOrientation = settings.handOrientation
                         )
 
                         MainTab.SETTINGS -> SettingsScreen(
                             settings = settings,
+                            initialShowMusicScanPage = initialShowMusicScanPage,
+                            isMiniPlayerVisible = activeOverlay == ScreenOverlay.NONE && playerState.currentSong != null,
                             songs = songs,
                             onSetTheme = { settingsViewModel.setTheme(it) },
                             onSetMatchAlbumColors = { settingsViewModel.setMatchAlbumColors(it) },
@@ -452,6 +479,7 @@ fun MainAppContent(
                             onGenerateRandomTheme = { settingsViewModel.generateRandomVectorTheme() },
                             onAddSkippedFolder = { settingsViewModel.addSkippedFolder(it) },
                             onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
+                            onRemoveIncludedFolder = { settingsViewModel.removeIncludedFolder(it) },
                             onOpenEqualizer = { activeOverlay = ScreenOverlay.EQUALIZER },
                             onRescanMusic = { settingsViewModel.rescanLibrary() },
                             onSetFilterShortTracks = { settingsViewModel.setFilterShortTracks(it) },
@@ -464,7 +492,19 @@ fun MainAppContent(
                             onExportBackup = onExportBackup,
                             onRestoreBackup = onRestoreBackup,
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
-                            onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) }
+                            onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
+                            onSetCustomSongThumbnailUri = { settingsViewModel.setCustomSongThumbnailUri(it) },
+                            onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
+                            onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
+                            onSetHighRefreshRate120HzEnabled = { settingsViewModel.setHighRefreshRate120HzEnabled(it) },
+                            onSetPreventResumeIfAudioPlaying = { settingsViewModel.setPreventResumeIfAudioPlaying(it) },
+                            onSetCreatePlaylistsFromM3u = { settingsViewModel.setCreatePlaylistsFromM3u(it) },
+                            onSetShowAlbumsView = { settingsViewModel.setShowAlbumsView(it) },
+                            onSetShowArtistsView = { settingsViewModel.setShowArtistsView(it) },
+                            onSetShowFoldersView = { settingsViewModel.setShowFoldersView(it) },
+                            onSetMiniPlayerSwipeGesturesEnabled = { settingsViewModel.setMiniPlayerSwipeGesturesEnabled(it) },
+                            onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
+                            onDeleteSongs = { songsToDelete -> libraryViewModel.deleteSongs(songsToDelete) }
                         )
                     }
                 }
@@ -496,8 +536,14 @@ fun MainAppContent(
                             vibrationEnabled = settings.vibrationEnabled,
                             materialDesignEnabled = settings.materialDesignEnabled,
                             glassmorphicLevel = settings.glassmorphicLevel,
+                            currentPositionMs = playerState.currentPositionMs,
+                            totalDurationMs = playerState.totalDurationMs,
+                            swipeGesturesEnabled = settings.miniPlayerSwipeGesturesEnabled,
                             onTogglePlayPause = { nowPlayingViewModel.togglePlayPause() },
                             onNextTrack = { nowPlayingViewModel.skipToNext() },
+                            onPreviousTrack = { nowPlayingViewModel.skipToPrevious() },
+                            isSleepTimerActive = playerState.isSleepTimerActive,
+                            sleepTimerRemainingMs = playerState.sleepTimerRemainingMs,
                             onClick = { activeOverlay = ScreenOverlay.NOW_PLAYING },
                             onToggleFavorite = { nowPlayingViewModel.toggleFavorite() }
                         )
@@ -525,6 +571,7 @@ fun MainAppContent(
                         GlassNavigationBar(
                             selectedTab = selectedTab,
                             onTabSelected = { selectedTab = it },
+                            vibrationEnabled = settings.vibrationEnabled,
                             materialDesignEnabled = settings.materialDesignEnabled,
                             glassmorphicLevel = settings.glassmorphicLevel
                         )
@@ -691,4 +738,33 @@ fun MainAppContent(
             }
         }
     }
+}
+
+fun apply120HzMode(window: android.view.Window, enabled: Boolean) {
+    try {
+        if (enabled) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                val display = window.context.display
+                val mode120 = display?.supportedModes?.firstOrNull { it.refreshRate >= 119f }
+                if (mode120 != null) {
+                    val params = window.attributes
+                    params.preferredDisplayModeId = mode120.modeId
+                    window.attributes = params
+                }
+            } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                val params = window.attributes
+                params.preferredRefreshRate = 120f
+                window.attributes = params
+            }
+        } else {
+            val params = window.attributes
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                params.preferredDisplayModeId = 0
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                params.preferredRefreshRate = 0f
+            }
+            window.attributes = params
+        }
+    } catch (_: Exception) {}
 }

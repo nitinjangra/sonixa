@@ -85,6 +85,7 @@ class NotificationRepository @Inject constructor(
     }
 
     fun addNotification(title: String, message: String, category: NotificationCategory) {
+        if (_notifications.value.any { it.title == title }) return
         val notif = AppNotification(title = title, message = message, category = category)
         _notifications.value = listOf(notif) + _notifications.value
     }

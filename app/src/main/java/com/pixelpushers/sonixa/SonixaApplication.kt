@@ -24,27 +24,21 @@ class SonixaApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         localLogger.log("App", "Sonixa Application created & local crash logger initialized.")
 
-        if (localLogger.hasCrashedOnLastRun()) {
-            val logPath = localLogger.getLogDirectoryPath()
-            notificationRepository.addNotification(
-                title = "⚠️ App Recovered from Previous Crash",
-                message = "Sonixa encountered an unexpected error during the last session. Debug log stored at:\n$logPath/Sonixa_Debug_Log.txt",
-                category = NotificationCategory.SYSTEM
-            )
-        }
+        // Automatically prune app cache on startup if it exceeds 100MB
+        com.pixelpushers.sonixa.util.CacheManager.autoPruneIfNeeded(this, 100L * 1024 * 1024)
     }
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
+                    .maxSizePercent(0.20)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(512L * 1024 * 1024) // 512MB disk cache
+                    .maxSizeBytes(100L * 1024 * 1024) // 100MB disk cache
                     .build()
             }
             .respectCacheHeaders(false)

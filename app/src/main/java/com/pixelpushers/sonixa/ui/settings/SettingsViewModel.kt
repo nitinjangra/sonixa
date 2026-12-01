@@ -45,12 +45,65 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setVibrationEnabled(enabled) }
     }
 
+    fun setHighRefreshRate120HzEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setHighRefreshRate120HzEnabled(enabled) }
+    }
+
+    fun setPreventResumeIfAudioPlaying(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setPreventResumeIfAudioPlaying(enabled) }
+    }
+
+    fun setCreatePlaylistsFromM3u(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setCreatePlaylistsFromM3u(enabled) }
+    }
+
+    fun setShowAlbumsView(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowAlbumsView(enabled) }
+    }
+
+    fun setShowArtistsView(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowArtistsView(enabled) }
+    }
+
+    fun setShowFoldersView(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowFoldersView(enabled) }
+    }
+
+    fun setMiniPlayerSwipeGesturesEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setMiniPlayerSwipeGesturesEnabled(enabled) }
+    }
+
+    fun setVolumeNormalizationEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setVolumeNormalizationEnabled(enabled) }
+    }
+
     fun setPauseOnZeroVolume(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setPauseOnZeroVolume(enabled) }
     }
 
     fun setMaterialDesignEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setMaterialDesignEnabled(enabled) }
+    }
+
+    fun skipSetup() {
+        viewModelScope.launch {
+            settingsRepository.setIsSetupCompleted(false)
+            settingsRepository.setHasScanned(true)
+        }
+    }
+
+    fun completeSetup() {
+        viewModelScope.launch {
+            settingsRepository.setIsSetupCompleted(true)
+            settingsRepository.setHasScanned(true)
+        }
+    }
+
+    fun resumeSetup() {
+        viewModelScope.launch {
+            settingsRepository.setIsSetupCompleted(false)
+            settingsRepository.setHasScanned(false)
+        }
     }
 
     fun setMaterialYouEnabled(enabled: Boolean) {
@@ -99,6 +152,18 @@ class SettingsViewModel @Inject constructor(
 
     fun setMatchAlbumColors(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setMatchAlbumColors(enabled) }
+    }
+
+    fun setCustomSongThumbnailUri(uri: String?) {
+        viewModelScope.launch { settingsRepository.setCustomSongThumbnailUri(uri) }
+    }
+
+    fun setCustomAlbumThumbnailUri(uri: String?) {
+        viewModelScope.launch { settingsRepository.setCustomAlbumThumbnailUri(uri) }
+    }
+
+    fun setCustomArtistThumbnailUri(uri: String?) {
+        viewModelScope.launch { settingsRepository.setCustomArtistThumbnailUri(uri) }
     }
 
     fun setGaplessPlayback(enabled: Boolean) {

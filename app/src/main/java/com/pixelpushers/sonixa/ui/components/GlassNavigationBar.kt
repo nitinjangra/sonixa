@@ -23,6 +23,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -50,26 +55,78 @@ fun GlassNavigationBar(
     selectedTab: MainTab,
     onTabSelected: (MainTab) -> Unit,
     onTabReselected: (MainTab) -> Unit = {},
+    vibrationEnabled: Boolean = true,
     materialDesignEnabled: Boolean = true,
     glassmorphicLevel: Int = 3,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+
+    if (materialDesignEnabled) {
+        NavigationBar(
+            modifier = modifier
+                .width(288.dp)
+                .height(64.dp)
+                .clip(RoundedCornerShape(32.dp)),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 8.dp
+        ) {
+            MainTab.entries.forEach { tab ->
+                val isSelected = selectedTab == tab
+                val tabScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.1f else 1.0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow
+                    ),
+                    label = "m3_tab_scale"
+                )
+
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = {
+                        if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (isSelected) {
+                            onTabReselected(tab)
+                        } else {
+                            onTabSelected(tab)
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.accessibilityName,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = tabScale
+                                scaleY = tabScale
+                            }
+                        )
+                    },
+                    label = {
+                        Text(text = tab.title)
+                    }
+                )
+            }
+        }
+        return
+    }
+
     GlassPill(
         glassmorphicLevel = glassmorphicLevel,
         modifier = modifier
-            .width(204.dp)
+            .width(184.dp)
             .height(56.dp),
         cornerRadius = 24.dp
     ) {
         Row(
             modifier = Modifier
-                .width(204.dp)
+                .width(184.dp)
                 .height(56.dp)
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MainTab.entries.forEachIndexed { index, tab ->
+            MainTab.entries.forEach { tab ->
                 val isSelected = selectedTab == tab
 
                 val indicatorColor by animateColorAsState(
@@ -83,23 +140,13 @@ fun GlassNavigationBar(
                 )
 
                 val tabScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.15f else 1.0f,
+                    targetValue = if (isSelected) 1.2f else 1.0f,
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
                     label = "tab_scale"
                 )
-
-                val clipShape = if (materialDesignEnabled) {
-                    when (index) {
-                        0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-                        MainTab.entries.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
-                        else -> RoundedCornerShape(6.dp)
-                    }
-                } else {
-                    CircleShape
-                }
 
                 Box(
                     modifier = Modifier
@@ -108,12 +155,13 @@ fun GlassNavigationBar(
                             scaleX = tabScale
                             scaleY = tabScale
                         }
-                        .clip(clipShape)
+                        .clip(CircleShape)
                         .background(indicatorColor)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             if (isSelected) {
                                 onTabReselected(tab)
                             } else {

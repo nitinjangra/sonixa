@@ -2,7 +2,9 @@ package com.pixelpushers.sonixa.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.compose.runtime.Immutable
 
+@Immutable
 @Entity(tableName = "songs")
 data class SongEntity(
     @PrimaryKey val id: Long,
