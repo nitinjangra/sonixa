@@ -89,7 +89,7 @@ fun LyricsScreen(
         }
     }
 
-    LaunchedEffect(currentLineIndex) {
+    LaunchedEffect(currentLineIndex, autoScrollLocked) {
         if (!autoScrollLocked && currentLineIndex >= 0 && currentLineIndex < uiState.lyricsLines.size) {
             listState.animateScrollToItem(currentLineIndex)
         }
@@ -122,21 +122,38 @@ fun LyricsScreen(
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                ) {
                     Text(
                         text = song.title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                     Text(
                         text = song.artist,
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
 
-                Spacer(modifier = Modifier.size(48.dp))
+                if (uiState.isSynced && uiState.lyricsLines.isNotEmpty() || uiState.plainText.isNotEmpty()) {
+                    IconButton(onClick = { showAddLyricsDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add or Edit Lyrics",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.size(48.dp))
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -201,16 +218,36 @@ fun LyricsScreen(
                             label = "lyric_text_color"
                         )
 
-                        Text(
-                            text = line.text,
-                            fontSize = (if (isCurrent) 22 else 18).let { (it + fontSizeOffset).sp },
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            textAlign = TextAlign.Center,
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSeekTo(line.timestampMs) }
-                        )
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            Text(
+                                text = line.text,
+                                fontSize = (if (isCurrent) 22 else 18).let { (it + fontSizeOffset).sp },
+                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                color = textColor,
+                                textAlign = TextAlign.Center
+                            )
+                            if (!line.translation.isNullOrBlank()) {
+                                val subColor by animateColorAsState(
+                                    targetValue = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                    else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f),
+                                    label = "lyric_sub_color"
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = line.translation,
+                                    fontSize = (if (isCurrent) 16 else 14).let { (it + fontSizeOffset).sp },
+                                    fontWeight = FontWeight.Normal,
+                                    color = subColor,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
             } else if (uiState.plainText.isNotEmpty()) {
@@ -367,7 +404,7 @@ fun EmptyLyricsState(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Add a .lrc file or paste the words, and they'll light up in time with the music.",
+            text = "Add a .lrc file (supporting primary & romanized/translated sub-lines) or paste the words, and they'll light up in time with the music.",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

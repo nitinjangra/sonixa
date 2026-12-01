@@ -70,10 +70,36 @@ object CacheManager {
         }
     }
 
-    fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 100L * 1024 * 1024) {
+    fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 250L * 1024 * 1024) {
         val currentSize = getCacheSize(context)
         if (currentSize > maxSizeBytes) {
-            clearCache(context)
+            clearCacheExcludingCoil(context)
+        }
+    }
+
+    private fun clearCacheExcludingCoil(context: Context) {
+        try {
+            val internalCache = context.cacheDir
+            if (internalCache != null && internalCache.exists()) {
+                deleteDirContentsExcluding(internalCache, setOf("image_cache"))
+            }
+            val externalCache = context.externalCacheDir
+            if (externalCache != null && externalCache.exists()) {
+                deleteDirContentsExcluding(externalCache, setOf("image_cache"))
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun deleteDirContentsExcluding(dir: File, excludeDirNames: Set<String>) {
+        dir.listFiles()?.forEach { file ->
+            if (file.isDirectory) {
+                if (!excludeDirNames.contains(file.name)) {
+                    deleteDirContents(file)
+                    file.delete()
+                }
+            } else {
+                file.delete()
+            }
         }
     }
 }

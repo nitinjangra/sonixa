@@ -77,6 +77,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setVolumeNormalizationEnabled(enabled) }
     }
 
+    fun setReplayGainMode(mode: com.pixelpushers.sonixa.util.ReplayGainMode) {
+        viewModelScope.launch { settingsRepository.setReplayGainMode(mode) }
+    }
+
     fun setPauseOnZeroVolume(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setPauseOnZeroVolume(enabled) }
     }

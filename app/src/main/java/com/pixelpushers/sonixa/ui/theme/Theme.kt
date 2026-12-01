@@ -62,6 +62,13 @@ fun SonixaTheme(
         hour < 6 || hour >= 18
     }
 
+    val isDark = when (appTheme) {
+        AppTheme.SYSTEM -> isSystemDark
+        AppTheme.LIGHT -> false
+        AppTheme.DARK, AppTheme.BLACK -> true
+        AppTheme.DAY_NIGHT_AUTO -> isNightTime
+    }
+
     val baseColorScheme = when (appTheme) {
         AppTheme.SYSTEM -> if (isSystemDark) DarkColorScheme else LightColorScheme
         AppTheme.LIGHT -> LightColorScheme
@@ -71,11 +78,12 @@ fun SonixaTheme(
     }
 
     val finalColorScheme = when {
+        appTheme == AppTheme.BLACK -> BlackColorScheme
         dynamicAccentColor != null -> {
             baseColorScheme.copy(primary = dynamicAccentColor)
         }
         materialDesignEnabled && materialYouEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (isSystemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         else -> {
             baseColorScheme

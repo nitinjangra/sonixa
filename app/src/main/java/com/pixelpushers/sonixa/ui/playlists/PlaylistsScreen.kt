@@ -898,7 +898,7 @@ fun PlaylistDetailOverlay(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "Add tracks from your library and make it a banger.",
+                        text = "Add tracks from your library or batch-select from your favorites to get started.",
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
