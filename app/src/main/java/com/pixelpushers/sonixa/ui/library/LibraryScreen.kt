@@ -3,12 +3,17 @@ package com.pixelpushers.sonixa.ui.library
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -345,6 +350,18 @@ fun LibraryScreen(
                     ) {
                         visibleSections.forEachIndexed { index, section ->
                             val isSelected = selectedSection == section
+                            val pillBgColor by animateColorAsState(
+                                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                ),
+                                label = "pill_bg_color"
+                            )
+                            val pillTextColor by animateColorAsState(
+                                targetValue = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                label = "pill_text_color"
+                            )
                             val shape = when (index) {
                                 0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
                                 visibleSections.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
@@ -356,10 +373,12 @@ fun LibraryScreen(
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .clip(shape)
-                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .background(pillBgColor)
                                     .clickable {
                                         selectedSection = section
                                         selectedAlbumName = null
+                                        selectedArtistName = null
+                                        selectedFolderPath = null
                                         if (section != LibrarySection.SONGS) {
                                             isBulkSelectActive = false
                                             selectedSongIds = emptySet()
@@ -371,7 +390,7 @@ fun LibraryScreen(
                                     text = section.name.lowercase().replaceFirstChar { it.uppercase() },
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = pillTextColor
                                 )
                             }
                         }
@@ -390,6 +409,8 @@ fun LibraryScreen(
                                 onClick = {
                                     selectedSection = section
                                     selectedAlbumName = null
+                                    selectedArtistName = null
+                                    selectedFolderPath = null
                                     if (section != LibrarySection.SONGS) {
                                         isBulkSelectActive = false
                                         selectedSongIds = emptySet()
@@ -772,105 +793,111 @@ fun LibraryScreen(
         }
 
         // Album Detail View overlay
-        selectedAlbumName?.let { albumName ->
-            val albumSongs = remember(albumName, songs) { songs.filter { it.album == albumName } }
-            val firstSong = albumSongs.firstOrNull()
+        AnimatedVisibility(
+            visible = selectedAlbumName != null,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut()
+        ) {
+            selectedAlbumName?.let { albumName ->
+                val albumSongs = remember(albumName, songs) { songs.filter { it.album == albumName } }
+                val firstSong = albumSongs.firstOrNull()
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .clickable { }
-            ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .clickable { }
                 ) {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text(
-                        text = "← Back",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { selectedAlbumName = null }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp)
                     ) {
-                        AsyncImage(
-                            model = firstSong?.artworkUri,
-                            contentDescription = albumName,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(100.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "← Back",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { selectedAlbumName = null }
                         )
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        Column {
-                            Text(
-                                text = albumName,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = firstSong?.artist ?: "Unknown Artist",
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${albumSongs.size} songs",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = { onPlayAll(albumSongs) },
-                            enabled = albumSongs.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Play", color = Color.Black)
-                        }
-
-                        Button(
-                            onClick = { onShuffleAll(albumSongs) },
-                            enabled = albumSongs.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 140.dp)
-                    ) {
-                        items(albumSongs) { song ->
-                            SongRowItem(
-                                song = song,
-                                isPlaying = song.id == currentPlayingSongId,
-                                onClick = { onSongClick(song) }
+                            AsyncImage(
+                                model = firstSong?.artworkUri,
+                                contentDescription = albumName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(100.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                             )
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                Text(
+                                    text = albumName,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = firstSong?.artist ?: "Unknown Artist",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${albumSongs.size} songs",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(
+                                onClick = { onPlayAll(albumSongs) },
+                                enabled = albumSongs.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Play", color = Color.Black)
+                            }
+
+                            Button(
+                                onClick = { onShuffleAll(albumSongs) },
+                                enabled = albumSongs.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 140.dp)
+                        ) {
+                            items(albumSongs) { song ->
+                                SongRowItem(
+                                    song = song,
+                                    isPlaying = song.id == currentPlayingSongId,
+                                    onClick = { onSongClick(song) }
+                                )
+                            }
                         }
                     }
                 }
@@ -878,104 +905,110 @@ fun LibraryScreen(
         }
 
         // Artist Detail View overlay
-        selectedArtistName?.let { artistName ->
-            val artistSongs = remember(artistName, songs) { songs.filter { it.artist == artistName } }
+        AnimatedVisibility(
+            visible = selectedArtistName != null,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut()
+        ) {
+            selectedArtistName?.let { artistName ->
+                val artistSongs = remember(artistName, songs) { songs.filter { it.artist == artistName } }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .clickable { }
-            ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .clickable { }
                 ) {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text(
-                        text = "← Back",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { selectedArtistName = null }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "← Back",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { selectedArtistName = null }
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = artistName,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(40.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = artistName,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                Text(
+                                    text = artistName,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "${artistSongs.size} songs",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        Column {
-                            Text(
-                                text = artistName,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = "${artistSongs.size} songs",
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(
+                                onClick = { onPlayAll(artistSongs) },
+                                enabled = artistSongs.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Play", color = Color.Black)
+                            }
+
+                            Button(
+                                onClick = { onShuffleAll(artistSongs) },
+                                enabled = artistSongs.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
+                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = { onPlayAll(artistSongs) },
-                            enabled = artistSongs.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.weight(1f)
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 140.dp)
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Play", color = Color.Black)
-                        }
-
-                        Button(
-                            onClick = { onShuffleAll(artistSongs) },
-                            enabled = artistSongs.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 140.dp)
-                    ) {
-                        items(artistSongs) { song ->
-                            SongRowItem(
-                                song = song,
-                                isPlaying = song.id == currentPlayingSongId,
-                                onClick = { onSongClick(song) }
-                            )
+                            items(artistSongs) { song ->
+                                SongRowItem(
+                                    song = song,
+                                    isPlaying = song.id == currentPlayingSongId,
+                                    onClick = { onSongClick(song) }
+                                )
+                            }
                         }
                     }
                 }
@@ -983,112 +1016,118 @@ fun LibraryScreen(
         }
 
         // Folder Detail View overlay
-        selectedFolderPath?.let { folderPath ->
-            val folderSongs = remember(folderPath, songs) { songs.filter { it.folderPath == folderPath } }
-            val (folderName, displayPath) = remember(folderPath) { formatFolderNameAndPath(folderPath) }
+        AnimatedVisibility(
+            visible = selectedFolderPath != null,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut()
+        ) {
+            selectedFolderPath?.let { folderPath ->
+                val folderSongs = remember(folderPath, songs) { songs.filter { it.folderPath == folderPath } }
+                val (folderName, displayPath) = remember(folderPath) { formatFolderNameAndPath(folderPath) }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .clickable { }
-            ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .clickable { }
                 ) {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text(
-                        text = "← Back",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { selectedFolderPath = null }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "← Back",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { selectedFolderPath = null }
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Folder,
-                                contentDescription = folderName,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(40.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Folder,
+                                    contentDescription = folderName,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                Text(
+                                    text = folderName,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = displayPath,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${folderSongs.size} songs",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        Column {
-                            Text(
-                                text = folderName,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = displayPath,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${folderSongs.size} songs",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(
+                                onClick = { onPlayAll(folderSongs) },
+                                enabled = folderSongs.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Play", color = Color.Black)
+                            }
+
+                            Button(
+                                onClick = { onShuffleAll(folderSongs) },
+                                enabled = folderSongs.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
+                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = { onPlayAll(folderSongs) },
-                            enabled = folderSongs.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.weight(1f)
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 140.dp)
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Play", color = Color.Black)
-                        }
-
-                        Button(
-                            onClick = { onShuffleAll(folderSongs) },
-                            enabled = folderSongs.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 140.dp)
-                    ) {
-                        items(folderSongs) { song ->
-                            SongRowItem(
-                                song = song,
-                                isPlaying = song.id == currentPlayingSongId,
-                                onClick = { onSongClick(song) }
-                            )
+                            items(folderSongs) { song ->
+                                SongRowItem(
+                                    song = song,
+                                    isPlaying = song.id == currentPlayingSongId,
+                                    onClick = { onSongClick(song) }
+                                )
+                            }
                         }
                     }
                 }
@@ -1548,7 +1587,7 @@ fun EmptyLibraryState(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Add songs to your phone or point us to your music folders, and we'll do the rest.",
+                text = "Add songs to your phone or point us to your music folders, and we'll do the rest. If music files are on your device, ensure folder inclusion filters haven't excluded them.",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 enum class LibrarySection {
-    SONGS, ALBUMS, ARTISTS, FOLDERS
+    SONGS, ARTISTS, ALBUMS, FOLDERS
 }
 
 data class AlbumItem(

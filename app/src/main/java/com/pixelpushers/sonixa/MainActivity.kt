@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -323,10 +324,6 @@ fun MainAppContent(
                 isSetupBypassed = true
                 settingsViewModel.completeSetup()
                 showCongratulationBanner = true
-            },
-            onSkipSetup = {
-                isSetupBypassed = true
-                settingsViewModel.skipSetup()
             }
         )
     } else {
@@ -343,9 +340,9 @@ fun MainAppContent(
                 AnimatedContent(
                     targetState = selectedTab,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(300)) + slideInHorizontally(animationSpec = tween(300)) { if (targetState.ordinal > initialState.ordinal) it / 3 else -it / 3 })
+                        (fadeIn(animationSpec = tween(300, easing = FastOutSlowInEasing)) + slideInHorizontally(animationSpec = tween(300, easing = FastOutSlowInEasing)) { if (targetState.ordinal > initialState.ordinal) it / 3 else -it / 3 })
                             .togetherWith(
-                                fadeOut(animationSpec = tween(300)) + slideOutHorizontally(animationSpec = tween(300)) { if (targetState.ordinal > initialState.ordinal) -it / 3 else it / 3 }
+                                fadeOut(animationSpec = tween(300, easing = FastOutSlowInEasing)) + slideOutHorizontally(animationSpec = tween(300, easing = FastOutSlowInEasing)) { if (targetState.ordinal > initialState.ordinal) -it / 3 else it / 3 }
                             )
                     },
                     modifier = Modifier.fillMaxSize(),
@@ -504,6 +501,7 @@ fun MainAppContent(
                             onSetShowFoldersView = { settingsViewModel.setShowFoldersView(it) },
                             onSetMiniPlayerSwipeGesturesEnabled = { settingsViewModel.setMiniPlayerSwipeGesturesEnabled(it) },
                             onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
+                            onSetReplayGainMode = { settingsViewModel.setReplayGainMode(it) },
                             onDeleteSongs = { songsToDelete -> libraryViewModel.deleteSongs(songsToDelete) }
                         )
                     }
@@ -583,6 +581,7 @@ fun MainAppContent(
                     visible = showCongratulationBanner,
                     onDismiss = { showCongratulationBanner = false },
                     glassmorphicLevel = settings.glassmorphicLevel,
+                    materialDesignEnabled = settings.materialDesignEnabled,
                     modifier = Modifier.fillMaxSize()
                 )
 
@@ -690,7 +689,11 @@ fun MainAppContent(
                             },
                             onRemoveFromQueue = { },
                             onClearQueue = { },
-                            onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING }
+                            onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
+                            onBrowseLibrary = {
+                                activeOverlay = ScreenOverlay.NONE
+                                selectedTab = MainTab.LIBRARY
+                            }
                         )
 
                         ScreenOverlay.NONE -> {}
