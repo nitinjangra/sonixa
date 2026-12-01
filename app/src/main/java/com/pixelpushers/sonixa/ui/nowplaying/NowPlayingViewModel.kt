@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
-import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.service.MusicPlayerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,7 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.io.File
 import javax.inject.Inject
 
 enum class RepeatMode {
@@ -140,21 +138,6 @@ class NowPlayingViewModel @Inject constructor(
     }
 
     fun playSong(song: SongEntity, playlist: List<SongEntity> = listOf(song)) {
-        val file = File(song.path)
-        if (song.path.isNotEmpty() && !file.exists()) {
-            notificationRepository.addNotification(
-                title = "Playback Issue",
-                message = "Skipped missing file: ${song.title} (${song.artist})",
-                category = NotificationCategory.PLAYBACK_ISSUES
-            )
-            val currentIndex = playlist.indexOf(song)
-            if (playlist.size > 1 && currentIndex >= 0) {
-                val nextIndex = (currentIndex + 1) % playlist.size
-                playSong(playlist[nextIndex], playlist)
-            }
-            return
-        }
-
         val index = playlist.indexOf(song).coerceAtLeast(0)
         val currentState = _playerState.value
         _playerState.value = currentState.copy(
@@ -218,6 +201,10 @@ class NowPlayingViewModel @Inject constructor(
             queue = newQueue,
             currentIndex = newIndex
         )
+
+        if (newQueue.isNotEmpty()) {
+            musicPlayerManager.playQueue(newQueue, newIndex, state.currentPositionMs)
+        }
     }
 
     fun toggleRepeat() {
