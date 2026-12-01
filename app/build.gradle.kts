@@ -16,8 +16,8 @@ android {
         applicationId = "com.pixelpushers.sonixa"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.3.0"
+        versionCode = 6
+        versionName = "2.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,6 +92,11 @@ dependencies {
 
     // Palette
     implementation(libs.androidx.palette.ktx)
+
+    // Paging 3
+    implementation(libs.androidx.room.paging)
+    implementation(libs.androidx.paging.runtime)
+    implementation(libs.androidx.paging.compose)
 
     // Recommended: Use the Compose BOM
     implementation(platform(libs.androidx.compose.bom))

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,8 +59,8 @@ class NotificationRepository @Inject constructor(
 
     private val initialNotifications = listOf(
         AppNotification(
-            title = "Welcome to Sonixa v2.2.0",
-            message = "Sonixa v2.2.0 installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
+            title = "Welcome to Sonixa v2.4.0",
+            message = "Sonixa v2.4.0 installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
             category = NotificationCategory.RELEASE_NOTES
         ),
         AppNotification(
@@ -85,9 +86,10 @@ class NotificationRepository @Inject constructor(
     }
 
     fun addNotification(title: String, message: String, category: NotificationCategory) {
-        if (_notifications.value.any { it.title == title }) return
         val notif = AppNotification(title = title, message = message, category = category)
-        _notifications.value = listOf(notif) + _notifications.value
+        _notifications.update { current ->
+            listOf(notif) + current.filterNot { it.title == title }
+        }
     }
 
     fun clearNotifications() {

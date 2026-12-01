@@ -134,8 +134,6 @@ class MediaStoreScanner @Inject constructor(
                 val mimeTypeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
                 val yearColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
 
-                val retriever = MediaMetadataRetriever()
-
                 while (cursor.moveToNext()) {
                     if (!_scanProgress.value.isScanning) {
                         break
@@ -190,11 +188,30 @@ class MediaStoreScanner @Inject constructor(
                     var sampleRate = 44100
                     var bitDepth = 16
                     var bitRate = 0
+                    var trackGain = 0.0f
+                    var albumGain = 0.0f
 
                     if (path.isNotEmpty() && file.exists()) {
+                        val fileRetriever = MediaMetadataRetriever()
                         try {
-                            retriever.setDataSource(path)
-                            val artBytes = retriever.embeddedPicture
+                            fileRetriever.setDataSource(path)
+                            val combinedMeta = listOfNotNull(
+                                fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_WRITER),
+                                fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_COMPILATION),
+                                fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_AUTHOR),
+                                fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
+                                fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE)
+                            ).joinToString(" ")
+
+                            val trackMatch = Regex("REPLAYGAIN_TRACK_GAIN\\s*[:=]\\s*([+-]?\\d*\\.?\\d+)", RegexOption.IGNORE_CASE).find(combinedMeta)
+                            if (trackMatch != null) {
+                                trackGain = trackMatch.groupValues[1].toFloatOrNull() ?: 0.0f
+                            }
+                            val albumMatch = Regex("REPLAYGAIN_ALBUM_GAIN\\s*[:=]\\s*([+-]?\\d*\\.?\\d+)", RegexOption.IGNORE_CASE).find(combinedMeta)
+                            if (albumMatch != null) {
+                                albumGain = albumMatch.groupValues[1].toFloatOrNull() ?: 0.0f
+                            }
+                            val artBytes = fileRetriever.embeddedPicture
                             if (artBytes != null && artBytes.isNotEmpty()) {
                                 val artDir = File(context.cacheDir, "album_art_cache").apply { if (!exists()) mkdirs() }
                                 val artFile = File(artDir, "art_${mediaStoreId}.jpg")
@@ -229,8 +246,8 @@ class MediaStoreScanner @Inject constructor(
                             }
 
                             if (isFlac || isM4a) {
-                                val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
-                                val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                                val sr = fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
+                                val br = fileRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
                                 if (sr != null) sampleRate = sr.toIntOrNull() ?: 44100
                                 if (br != null) bitRate = (br.toIntOrNull() ?: 0) / 1000
 
@@ -240,6 +257,8 @@ class MediaStoreScanner @Inject constructor(
                             }
                         } catch (_: Exception) {
                             // Fallback defaults
+                        } finally {
+                            try { fileRetriever.release() } catch (_: Exception) {}
                         }
                     }
 
@@ -260,7 +279,9 @@ class MediaStoreScanner @Inject constructor(
                         bitDepth = bitDepth,
                         bitRate = bitRate,
                         folderPath = folderPath,
-                        year = year
+                        year = year,
+                        trackGain = trackGain,
+                        albumGain = albumGain
                     )
 
                     scannedSongs.add(song)
@@ -272,9 +293,6 @@ class MediaStoreScanner @Inject constructor(
                         currentFolder = folderPath
                     )
                 }
-                try {
-                    retriever.release()
-                } catch (_: Exception) {}
             }
 
             songDao.insertSongs(scannedSongs)
