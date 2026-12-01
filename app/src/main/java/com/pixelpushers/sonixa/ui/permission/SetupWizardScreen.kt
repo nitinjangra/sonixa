@@ -14,9 +14,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,20 +31,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,6 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,53 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelpushers.sonixa.data.scanner.ScanProgress
 import kotlin.math.sin
-
-@Composable
-fun WaveProgressBar(
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "wave_progress")
-    val phase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave_phase"
-    )
-
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(20.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-    ) {
-        val width = size.width
-        val height = size.height
-        val centerY = height / 2f
-        val amplitude = height * 0.35f
-        val frequency = (4f * Math.PI / width).toFloat()
-
-        val path = Path().apply {
-            moveTo(0f, centerY)
-            for (x in 0..width.toInt() step 4) {
-                val y = centerY + amplitude * sin(frequency * x + phase)
-                lineTo(x.toFloat(), y)
-            }
-            lineTo(width, height)
-            lineTo(0f, height)
-            close()
-        }
-
-        drawPath(
-            path = path,
-            color = color
-        )
-    }
-}
 
 @Composable
 fun WizardStepper(
@@ -209,8 +158,7 @@ fun SetupWizardScreen(
     onRemoveSkippedFolder: (String) -> Unit,
     onStartScan: () -> Unit,
     onCancelScan: () -> Unit,
-    onCompleteSetup: () -> Unit,
-    onSkipSetup: () -> Unit = {}
+    onCompleteSetup: () -> Unit
 ) {
     var step by remember { mutableIntStateOf(1) } // 1: Permissions, 2: Filters, 3: Hidden & Skipped Folders, 4: Music Folders, 5: Scanning
 
@@ -244,29 +192,13 @@ fun SetupWizardScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                WizardStepper(
-                    currentStep = step,
-                    totalSteps = 5,
-                    onStepClick = { if (it < step) step = it }
-                )
+            WizardStepper(
+                currentStep = step,
+                totalSteps = 5,
+                onStepClick = { if (it < step) step = it }
+            )
 
-                TextButton(
-                    onClick = onSkipSetup,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                ) {
-                    Text(
-                        text = "Skip",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             // Step Icon Header with Material Loading around Boot Logo
             Box(
@@ -342,7 +274,7 @@ fun SetupWizardScreen(
                     else -> if (scanProgress.isScanning) "Scanning ${scanProgress.currentFolder.ifEmpty { "device storage" }}... (${scanProgress.scannedCount} tracks found)" else "Scan complete!"
                 },
                 fontSize = 15.sp,
-                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 lineHeight = 22.sp
             )
@@ -381,17 +313,6 @@ fun SetupWizardScreen(
                         ) {
                             Text(text = "Next", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedButton(
-                        onClick = onSkipSetup,
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Text(text = "I'll do it later", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
                     }
                 }
 
@@ -564,48 +485,61 @@ fun SetupWizardScreen(
                 }
 
                 5 -> {
-                    if (scanProgress.isScanning) {
-                        Text(
-                            text = "Scanning: ${scanProgress.currentFolder.ifEmpty { "device storage" }}\n(${scanProgress.scannedCount} tracks found)...",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            minLines = 3,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 160.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (scanProgress.isScanning) {
+                            Text(
+                                text = "${scanProgress.scannedCount} high-resolution tracks indexed",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(24.dp))
 
-                        WaveProgressBar()
+                            androidx.compose.material3.LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(32.dp))
 
-                        OutlinedButton(
-                            onClick = {
-                                onCancelScan()
-                                onCompleteSetup()
-                            },
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                        ) {
-                            Text(text = "Cancel Scan", fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
-                        }
-                    } else {
-                        Button(
-                            onClick = onCompleteSetup,
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                        ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.Black)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Get Started", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                            OutlinedButton(
+                                onClick = {
+                                    onCancelScan()
+                                    onCompleteSetup()
+                                },
+                                shape = RoundedCornerShape(24.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                            ) {
+                                Text(text = "Cancel Scan", fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
+                            }
+                        } else {
+                            Button(
+                                onClick = onCompleteSetup,
+                                shape = RoundedCornerShape(24.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.Black)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = "Get Started", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                            }
                         }
                     }
                 }

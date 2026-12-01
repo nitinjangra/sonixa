@@ -2,6 +2,7 @@ package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.util.ReplayGainMode
 import android.os.Environment
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -9,6 +10,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
@@ -134,6 +137,7 @@ fun SettingsScreen(
     onSetShowFoldersView: (Boolean) -> Unit = {},
     onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
+    onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     onDeleteSongs: (List<Long>) -> Unit = {},
     isMiniPlayerVisible: Boolean = false,
@@ -151,7 +155,6 @@ fun SettingsScreen(
     var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    val query = searchQuery.trim().lowercase()
 
     Box(
         modifier = modifier
@@ -246,296 +249,486 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val query = searchQuery.trim().lowercase()
+            val matches: (String, String) -> Boolean = { title, sub ->
+                query.isEmpty() || title.lowercase().contains(query) || sub.lowercase().contains(query)
+            }
+
+            val themeSub = when (settings.theme) {
+                AppTheme.SYSTEM -> "System Default"
+                AppTheme.LIGHT -> "Light Theme"
+                AppTheme.DARK -> "Dark Theme"
+                AppTheme.BLACK -> "OLED Pure Black"
+                AppTheme.DAY_NIGHT_AUTO -> "Day & Night Auto (Light Day / Dark Night)"
+            }
+            val songClickSub = if (settings.songClickBehavior == SongClickBehavior.OPEN_NOW_PLAYING) "Open Now Playing" else "Play in background"
+            val glassLevelSub = when (settings.glassmorphicLevel) {
+                0 -> "Off (Solid Surfaces)"
+                1 -> "Level 1 (Subtle)"
+                2 -> "Level 2 (Light)"
+                3 -> "Level 3 (Balanced)"
+                4 -> "Level 4 (Heavy)"
+                else -> "Level 5 (Ultra-Dense)"
+            }
+            val sleepTimerSub = when (settings.defaultSleepTimerMinutes) {
+                0 -> "Off"
+                -1 -> "End of Track"
+                else -> "${settings.defaultSleepTimerMinutes} minutes"
+            }
+
+            val showTheme = matches("Theme", themeSub)
+            val showRandomTheme = matches("Generate random vector theme", "Create and save a unique random accent color")
+            val showThumbnailSection = matches("Thumbnail section", "Select custom song, album, and artist thumbnails")
+            val showMatchAlbum = matches("Match album artwork colors", "Adapt accent color to current playing track")
+            val showMaterialDesign = matches("Material Design system", "Enable Material 3 components across the app")
+            val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
+            val showGlassmorphic = matches("Glassmorphic effect level", glassLevelSub)
+            val show120Hz = matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
+
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz
+
+            val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
+            val showSongClick = matches("On song click behavior", songClickSub)
+            val showResumePlayback = matches("Resume playback on app opening", "Automatically resume last played song on startup")
+            val showPreventResume = matches("Prevent auto-resume if other audio is playing", "Do not resume music if another app is playing audio")
+            val showPauseDisconnect = matches("Pause on headset/Bluetooth disconnect", "Pause playback when headphones or Bluetooth disconnect")
+            val showPauseZeroVol = matches("Pause when media volume is zero", "Automatically pause playback when device volume is muted")
+            val showGapless = matches("Gapless playback", "Seamless transition between tracks")
+            val showHaptic = matches("Haptic feedback on playback controls", "Vibrate on play, pause, previous, and next taps")
+            val showSleepTimer = matches("Default sleep timer duration", sleepTimerSub)
+            val showStartTimer = matches("Start default timer on playback", "Automatically start default sleep timer when music starts playing")
+            val showMiniSwipe = matches("Mini player swipe gestures", "Swipe left or right on the mini player to skip tracks")
+
+            val showPlaybackSection = showEqualizer || showSongClick || showResumePlayback || showPreventResume || showPauseDisconnect || showPauseZeroVol || showGapless || showHaptic || showSleepTimer || showStartTimer || showMiniSwipe
+
+            val showHighRes = matches("High-res output", "Enable 24-bit / 96 kHz direct output when available")
+            val showFormatBadges = matches("Show format badges", "Display FLAC badge on lossless tracks")
+            val showVolNorm = matches("Volume normalization", "Normalize playback volume across tracks to prevent sudden volume spikes")
+            val showReplayGain = matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
+
+            val showAudioSection = showHighRes || showFormatBadges || showVolNorm || showReplayGain
+
+            val showMusicScan = matches("Music scan", "Configure scan folders, filters, and scan library")
+            val showM3uPlaylists = matches("Create playlists from M3U files", "Automatically import .m3u and .m3u8 playlist files during music scan")
+            val showDuplicateScanner = matches("Duplicate files scanner", "Find and clean up duplicate tracks in your music library")
+            val showLibraryViews = matches("Music library view settings", "Configure visibility for Albums, Artists, and Folders tabs")
+
+            val showLibrarySection = showMusicScan || showM3uPlaylists || showDuplicateScanner || showLibraryViews
+
+            val showCache = matches("Clear App Cache", "Images, thumbnails, and temporary files")
+
+            val showStorageSection = showCache
+
+            val showExport = matches("Export Backup", "Save playlists, settings, and pinned items to a JSON file")
+            val showImport = matches("Import / Restore Backup", "Restore playlists, settings, and pinned items from a backup file")
+
+            val showBackupSection = showExport || showImport
+
+            val showSonixaAbout = matches("Sonixa", "Version 2.4.0 (High-Res Audio Player)")
+            val showAudioEngine = matches("Audio Engine", "Media3 ExoPlayer with direct high-res bit-depth decoding")
+            val showPrivacy = matches("Privacy & Storage", "100% offline — Your music never leaves your device")
+            val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
+            val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
+
+            val showAboutSection = showSonixaAbout || showAudioEngine || showPrivacy || showMadeWithLove || showCoffee
+
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Appearance Section
-                item {
-                    SettingsSectionHeader("APPEARANCE")
-                }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        SettingsRowClickable(
-                            title = "Theme",
-                            subtitle = when (settings.theme) {
-                                AppTheme.SYSTEM -> "System Default"
-                                AppTheme.LIGHT -> "Light Theme"
-                                AppTheme.DARK -> "Dark Theme"
-                                AppTheme.BLACK -> "OLED Pure Black"
-                                AppTheme.DAY_NIGHT_AUTO -> "Day & Night Auto (Light Day / Dark Night)"
-                            },
-                            onClick = { showThemeSheet = true }
-                        )
-                        SettingsRowClickable(
-                            title = "Generate random vector theme",
-                            subtitle = "Create and save a unique random accent color",
-                            onClick = onGenerateRandomTheme
-                        )
-                        SettingsRowClickable(
-                            title = "Thumbnail section",
-                            subtitle = "Select custom song, album, and artist thumbnails",
-                            onClick = { showThumbnailSettingsPage = true }
-                        )
-                        SettingsRowSwitch(
-                            title = "Match album artwork colors",
-                            subtitle = "Adapt accent color to current playing track",
-                            checked = settings.matchAlbumColors,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetMatchAlbumColors
-                        )
-                        SettingsRowSwitch(
-                            title = "Material Design system",
-                            subtitle = "Enable Material 3 components across the app",
-                            checked = settings.materialDesignEnabled,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetMaterialDesignEnabled
-                        )
-                        SettingsRowSwitch(
-                            title = "Material You dynamic color",
-                            subtitle = "Use wallpaper-based dynamic theming",
-                            checked = settings.materialYouEnabled && settings.materialDesignEnabled,
-                            enabled = settings.materialDesignEnabled,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = {
-                                if (settings.materialDesignEnabled) {
-                                    onSetMaterialYouEnabled(it)
-                                }
-                            }
-                        )
-                        SettingsRowClickable(
-                            title = "Glassmorphic effect level",
-                            subtitle = when (settings.glassmorphicLevel) {
-                                0 -> "Off (Solid Surfaces)"
-                                1 -> "Level 1 (Subtle)"
-                                2 -> "Level 2 (Light)"
-                                3 -> "Level 3 (Balanced)"
-                                4 -> "Level 4 (Heavy)"
-                                else -> "Level 5 (Ultra-Dense)"
-                            },
-                            onClick = { showGlassmorphicSheet = true }
-                        )
-
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        val supports120Hz = remember(context) { is120HzDisplaySupported(context) }
-                        if (supports120Hz) {
-                            SettingsRowSwitch(
-                                title = "120Hz High Refresh Rate Mode",
-                                subtitle = "Force ultra-smooth 120Hz display refresh rate (Default: Off)",
-                                checked = settings.highRefreshRate120HzEnabled,
-                                vibrationEnabled = settings.vibrationEnabled,
-                                onCheckedChange = onSetHighRefreshRate120HzEnabled
+                if (query.isNotEmpty() && !(showAppearanceSection || showPlaybackSection || showAudioSection || showLibrarySection || showStorageSection || showBackupSection || showAboutSection)) {
+                    item {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 40.dp)
+                        ) {
+                            Text(
+                                text = "No settings found matching \"$searchQuery\"",
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
 
-                // Playback Section
-                item {
-                    SettingsSectionHeader("PLAYBACK")
+                // Appearance Section
+                if (showAppearanceSection) {
+                    item {
+                        SettingsSectionHeader("APPEARANCE")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showTheme) {
+                                SettingsRowClickable(
+                                    title = "Theme",
+                                    subtitle = themeSub,
+                                    onClick = { showThemeSheet = true }
+                                )
+                            }
+                            if (showRandomTheme) {
+                                SettingsRowClickable(
+                                    title = "Generate random vector theme",
+                                    subtitle = "Create and save a unique random accent color",
+                                    onClick = onGenerateRandomTheme
+                                )
+                            }
+                            if (showThumbnailSection) {
+                                SettingsRowClickable(
+                                    title = "Thumbnail section",
+                                    subtitle = "Select custom song, album, and artist thumbnails",
+                                    onClick = { showThumbnailSettingsPage = true }
+                                )
+                            }
+                            if (showMatchAlbum) {
+                                SettingsRowSwitch(
+                                    title = "Match album artwork colors",
+                                    subtitle = "Adapt accent color to current playing track",
+                                    checked = settings.matchAlbumColors,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetMatchAlbumColors
+                                )
+                            }
+                            if (showMaterialDesign) {
+                                SettingsRowSwitch(
+                                    title = "Material Design system",
+                                    subtitle = "Enable Material 3 components across the app",
+                                    checked = settings.materialDesignEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetMaterialDesignEnabled
+                                )
+                            }
+                            if (showMaterialYou) {
+                                SettingsRowSwitch(
+                                    title = "Material You dynamic color",
+                                    subtitle = "Use wallpaper-based dynamic theming",
+                                    checked = settings.materialYouEnabled && settings.materialDesignEnabled,
+                                    enabled = settings.materialDesignEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = {
+                                        if (settings.materialDesignEnabled) {
+                                            onSetMaterialYouEnabled(it)
+                                        }
+                                    }
+                                )
+                            }
+                            if (showGlassmorphic) {
+                                SettingsRowClickable(
+                                    title = "Glassmorphic effect level",
+                                    subtitle = glassLevelSub,
+                                    onClick = { showGlassmorphicSheet = true }
+                                )
+                            }
+
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val supports120Hz = remember(context) { is120HzDisplaySupported(context) }
+                            if (supports120Hz && show120Hz) {
+                                SettingsRowSwitch(
+                                    title = "120Hz High Refresh Rate Mode",
+                                    subtitle = "Force ultra-smooth 120Hz display refresh rate (Default: Off)",
+                                    checked = settings.highRefreshRate120HzEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetHighRefreshRate120HzEnabled
+                                )
+                            }
+                        }
+                    }
                 }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        SettingsRowClickable(
-                            title = "Equalizer",
-                            subtitle = "Adjust frequency bands and bass boost",
-                            onClick = onOpenEqualizer
-                        )
-                        SettingsRowClickable(
-                            title = "On song click behavior",
-                            subtitle = if (settings.songClickBehavior == SongClickBehavior.OPEN_NOW_PLAYING) "Open Now Playing" else "Play in background",
-                            onClick = { showSongClickSheet = true }
-                        )
-                        SettingsRowSwitch(
-                            title = "Resume playback on app opening",
-                            subtitle = "Automatically resume last played song on startup",
-                            checked = settings.resumePlaybackOnStart,
-                            onCheckedChange = onSetResumePlaybackOnStart
-                        )
-                        SettingsRowSwitch(
-                            title = "Prevent auto-resume if other audio is playing",
-                            subtitle = "Do not resume music if another app is playing audio",
-                            checked = settings.preventResumeIfAudioPlaying && settings.resumePlaybackOnStart,
-                            enabled = settings.resumePlaybackOnStart,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetPreventResumeIfAudioPlaying
-                        )
-                        SettingsRowSwitch(
-                            title = "Pause on headset/Bluetooth disconnect",
-                            subtitle = "Pause playback when headphones or Bluetooth disconnect",
-                            checked = settings.pauseOnAudioDisconnect,
-                            onCheckedChange = onSetPauseOnAudioDisconnect
-                        )
-                        SettingsRowSwitch(
-                            title = "Pause when media volume is zero",
-                            subtitle = "Automatically pause playback when device volume is muted",
-                            checked = settings.pauseOnZeroVolume,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetPauseOnZeroVolume
-                        )
-                        SettingsRowSwitch(
-                            title = "Gapless playback",
-                            subtitle = "Seamless transition between tracks",
-                            checked = settings.gaplessPlayback,
-                            onCheckedChange = onSetGaplessPlayback
-                        )
-                        SettingsRowSwitch(
-                            title = "Haptic feedback on playback controls",
-                            subtitle = "Vibrate on play, pause, previous, and next taps",
-                            checked = settings.vibrationEnabled,
-                            onCheckedChange = onSetVibrationEnabled
-                        )
-                        SettingsRowClickable(
-                            title = "Default sleep timer duration",
-                            subtitle = when (settings.defaultSleepTimerMinutes) {
-                                0 -> "Off"
-                                -1 -> "End of Track"
-                                else -> "${settings.defaultSleepTimerMinutes} minutes"
-                            },
-                            onClick = { showDefaultSleepTimerSheet = true }
-                        )
-                        SettingsRowSwitch(
-                            title = "Start default timer on playback",
-                            subtitle = "Automatically start default sleep timer when music starts playing",
-                            checked = settings.startDefaultTimerOnPlayback && settings.defaultSleepTimerMinutes != 0,
-                            enabled = settings.defaultSleepTimerMinutes != 0,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetStartDefaultTimerOnPlayback
-                        )
-                        SettingsRowSwitch(
-                            title = "Mini player swipe gestures",
-                            subtitle = "Swipe left or right on the mini player to skip tracks",
-                            checked = settings.miniPlayerSwipeGesturesEnabled,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetMiniPlayerSwipeGesturesEnabled
-                        )
+
+                // Playback Section
+                if (showPlaybackSection) {
+                    item {
+                        SettingsSectionHeader("PLAYBACK")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showEqualizer) {
+                                SettingsRowClickable(
+                                    title = "Equalizer",
+                                    subtitle = "Adjust frequency bands and bass boost",
+                                    onClick = onOpenEqualizer
+                                )
+                            }
+                            if (showSongClick) {
+                                SettingsRowClickable(
+                                    title = "On song click behavior",
+                                    subtitle = songClickSub,
+                                    onClick = { showSongClickSheet = true }
+                                )
+                            }
+                            if (showResumePlayback) {
+                                SettingsRowSwitch(
+                                    title = "Resume playback on app opening",
+                                    subtitle = "Automatically resume last played song on startup",
+                                    checked = settings.resumePlaybackOnStart,
+                                    onCheckedChange = onSetResumePlaybackOnStart
+                                )
+                            }
+                            if (showPreventResume) {
+                                SettingsRowSwitch(
+                                    title = "Prevent auto-resume if other audio is playing",
+                                    subtitle = "Do not resume music if another app is playing audio",
+                                    checked = settings.preventResumeIfAudioPlaying && settings.resumePlaybackOnStart,
+                                    enabled = settings.resumePlaybackOnStart,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetPreventResumeIfAudioPlaying
+                                )
+                            }
+                            if (showPauseDisconnect) {
+                                SettingsRowSwitch(
+                                    title = "Pause on headset/Bluetooth disconnect",
+                                    subtitle = "Pause playback when headphones or Bluetooth disconnect",
+                                    checked = settings.pauseOnAudioDisconnect,
+                                    onCheckedChange = onSetPauseOnAudioDisconnect
+                                )
+                            }
+                            if (showPauseZeroVol) {
+                                SettingsRowSwitch(
+                                    title = "Pause when media volume is zero",
+                                    subtitle = "Automatically pause playback when device volume is muted",
+                                    checked = settings.pauseOnZeroVolume,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetPauseOnZeroVolume
+                                )
+                            }
+                            if (showGapless) {
+                                SettingsRowSwitch(
+                                    title = "Gapless playback",
+                                    subtitle = "Seamless transition between tracks",
+                                    checked = settings.gaplessPlayback,
+                                    onCheckedChange = onSetGaplessPlayback
+                                )
+                            }
+                            if (showHaptic) {
+                                SettingsRowSwitch(
+                                    title = "Haptic feedback on playback controls",
+                                    subtitle = "Vibrate on play, pause, previous, and next taps",
+                                    checked = settings.vibrationEnabled,
+                                    onCheckedChange = onSetVibrationEnabled
+                                )
+                            }
+                            if (showSleepTimer) {
+                                SettingsRowClickable(
+                                    title = "Default sleep timer duration",
+                                    subtitle = sleepTimerSub,
+                                    onClick = { showDefaultSleepTimerSheet = true }
+                                )
+                            }
+                            if (showStartTimer) {
+                                SettingsRowSwitch(
+                                    title = "Start default timer on playback",
+                                    subtitle = "Automatically start default sleep timer when music starts playing",
+                                    checked = settings.startDefaultTimerOnPlayback && settings.defaultSleepTimerMinutes != 0,
+                                    enabled = settings.defaultSleepTimerMinutes != 0,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetStartDefaultTimerOnPlayback
+                                )
+                            }
+                            if (showMiniSwipe) {
+                                SettingsRowSwitch(
+                                    title = "Mini player swipe gestures",
+                                    subtitle = "Swipe left or right on the mini player to skip tracks",
+                                    checked = settings.miniPlayerSwipeGesturesEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetMiniPlayerSwipeGesturesEnabled
+                                )
+                            }
+                        }
                     }
                 }
 
                 // Audio Section
-                item {
-                    SettingsSectionHeader("AUDIO & QUALITY")
-                }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        SettingsRowSwitch(
-                            title = "High-res output",
-                            subtitle = "Enable 24-bit / 96 kHz direct output when available",
-                            checked = settings.highResOutput,
-                            onCheckedChange = onSetHighResOutput
-                        )
-                        SettingsRowSwitch(
-                            title = "Show format badges",
-                            subtitle = "Display FLAC badge on lossless tracks",
-                            checked = settings.showFormatBadges,
-                            onCheckedChange = onSetShowFormatBadges
-                        )
-                        SettingsRowSwitch(
-                            title = "Volume normalization",
-                            subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
-                            checked = settings.volumeNormalizationEnabled,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetVolumeNormalizationEnabled
-                        )
+                if (showAudioSection) {
+                    item {
+                        SettingsSectionHeader("AUDIO & QUALITY")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showHighRes) {
+                                SettingsRowSwitch(
+                                    title = "High-res output",
+                                    subtitle = "Enable 24-bit / 96 kHz direct output when available",
+                                    checked = settings.highResOutput,
+                                    onCheckedChange = onSetHighResOutput
+                                )
+                            }
+                            if (showFormatBadges) {
+                                SettingsRowSwitch(
+                                    title = "Show format badges",
+                                    subtitle = "Display FLAC badge on lossless tracks",
+                                    checked = settings.showFormatBadges,
+                                    onCheckedChange = onSetShowFormatBadges
+                                )
+                            }
+                            if (showVolNorm) {
+                                SettingsRowSwitch(
+                                    title = "Volume normalization",
+                                    subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
+                                    checked = settings.volumeNormalizationEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetVolumeNormalizationEnabled
+                                )
+                            }
+                            if (settings.volumeNormalizationEnabled && showReplayGain) {
+                                SettingsRowClickable(
+                                    title = "ReplayGain Mode",
+                                    subtitle = "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)",
+                                    onClick = {
+                                        val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
+                                        onSetReplayGainMode(nextMode)
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
 
                 // Library Section
-                item {
-                    SettingsSectionHeader("LIBRARY")
-                }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        SettingsRowClickable(
-                            title = "Music scan",
-                            subtitle = "Configure scan folders, filters, and scan library",
-                            onClick = { showMusicScanPage = true }
-                        )
-                        SettingsRowSwitch(
-                            title = "Create playlists from M3U files",
-                            subtitle = "Automatically import .m3u and .m3u8 playlist files during music scan",
-                            checked = settings.createPlaylistsFromM3u,
-                            vibrationEnabled = settings.vibrationEnabled,
-                            onCheckedChange = onSetCreatePlaylistsFromM3u
-                        )
-                        SettingsRowClickable(
-                            title = "Duplicate files scanner",
-                            subtitle = "Find and clean up duplicate tracks in your music library",
-                            onClick = { showDuplicateFilesDialog = true }
-                        )
-                        SettingsRowClickable(
-                            title = "Music library view settings",
-                            subtitle = "Configure visibility for Albums, Artists, and Folders tabs",
-                            onClick = { showLibraryViewSettingsPage = true }
-                        )
+                if (showLibrarySection) {
+                    item {
+                        SettingsSectionHeader("LIBRARY")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showMusicScan) {
+                                SettingsRowClickable(
+                                    title = "Music scan",
+                                    subtitle = "Configure scan folders, filters, and scan library",
+                                    onClick = { showMusicScanPage = true }
+                                )
+                            }
+                            if (showM3uPlaylists) {
+                                SettingsRowSwitch(
+                                    title = "Create playlists from M3U files",
+                                    subtitle = "Automatically import .m3u and .m3u8 playlist files during music scan",
+                                    checked = settings.createPlaylistsFromM3u,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetCreatePlaylistsFromM3u
+                                )
+                            }
+                            if (showDuplicateScanner) {
+                                SettingsRowClickable(
+                                    title = "Duplicate files scanner",
+                                    subtitle = "Find and clean up duplicate tracks in your music library",
+                                    onClick = { showDuplicateFilesDialog = true }
+                                )
+                            }
+                            if (showLibraryViews) {
+                                SettingsRowClickable(
+                                    title = "Music library view settings",
+                                    subtitle = "Configure visibility for Albums, Artists, and Folders tabs",
+                                    onClick = { showLibraryViewSettingsPage = true }
+                                )
+                            }
+                        }
                     }
                 }
 
                 // Storage & Cache Section
-                item {
-                    SettingsSectionHeader("STORAGE & CACHE")
-                }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        var cacheSizeBytes by remember { mutableStateOf(com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)) }
-                        val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
+                if (showStorageSection) {
+                    item {
+                        SettingsSectionHeader("STORAGE & CACHE")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showCache) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                var cacheSizeBytes by remember { mutableStateOf(com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)) }
+                                val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
 
-                        SettingsRowClickable(
-                            title = "Clear App Cache",
-                            subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
-                            onClick = {
-                                com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
-                                cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                SettingsRowClickable(
+                                    title = "Clear App Cache",
+                                    subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
+                                    onClick = {
+                                        com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
+                                        cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
                 }
 
                 // Backup & Restore Section
-                item {
-                    SettingsSectionHeader("BACKUP & RESTORE")
-                }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        SettingsRowClickable(
-                            title = "Export Backup",
-                            subtitle = "Save playlists, settings, and pinned items to a JSON file",
-                            onClick = onExportBackup
-                        )
-                        SettingsRowClickable(
-                            title = "Import / Restore Backup",
-                            subtitle = "Restore playlists, settings, and pinned items from a backup file",
-                            onClick = onRestoreBackup
-                        )
+                if (showBackupSection) {
+                    item {
+                        SettingsSectionHeader("BACKUP & RESTORE")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showExport) {
+                                SettingsRowClickable(
+                                    title = "Export Backup",
+                                    subtitle = "Save playlists, settings, and pinned items to a JSON file",
+                                    onClick = onExportBackup
+                                )
+                            }
+                            if (showImport) {
+                                SettingsRowClickable(
+                                    title = "Import / Restore Backup",
+                                    subtitle = "Restore playlists, settings, and pinned items from a backup file",
+                                    onClick = onRestoreBackup
+                                )
+                            }
+                        }
                     }
                 }
 
-                item {
-                    SettingsSectionHeader("ABOUT")
-                }
-                item {
-                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                        SettingsRowClickable(
-                            title = "Sonixa",
-                            subtitle = "Version 2.3.0 (High-Res Audio Player)",
-                            onClick = { }
-                        )
-                        SettingsRowClickable(
-                            title = "Audio Engine",
-                            subtitle = "Media3 ExoPlayer with direct high-res bit-depth decoding",
-                            onClick = { }
-                        )
-                        SettingsRowClickable(
-                            title = "Privacy & Storage",
-                            subtitle = "100% offline — Your music never leaves your device",
-                            onClick = { }
-                        )
-                        SettingsRowClickable(
-                            title = "Made with ❤️ in Bharat for Audiophiles",
-                            subtitle = "Crafted for high-resolution offline music enjoyment",
-                            onClick = { }
-                        )
+                // About Section
+                if (showAboutSection) {
+                    item {
+                        SettingsSectionHeader("ABOUT")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showSonixaAbout) {
+                                SettingsRowClickable(
+                                    title = "Sonixa",
+                                    subtitle = "Version 2.4.0 (High-Res Audio Player)",
+                                    onClick = { }
+                                )
+                            }
+                            if (showAudioEngine) {
+                                SettingsRowClickable(
+                                    title = "Audio Engine",
+                                    subtitle = "Media3 ExoPlayer with direct high-res bit-depth decoding",
+                                    onClick = { }
+                                )
+                            }
+                            if (showPrivacy) {
+                                SettingsRowClickable(
+                                    title = "Privacy & Storage",
+                                    subtitle = "100% offline — Your music never leaves your device",
+                                    onClick = { }
+                                )
+                            }
+                            if (showMadeWithLove) {
+                                SettingsRowClickable(
+                                    title = "Made with ❤️ in Bharat for Audiophiles",
+                                    subtitle = "Crafted for high-resolution offline music enjoyment",
+                                    onClick = { }
+                                )
+                            }
+                            if (showCoffee) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                SettingsRowClickable(
+                                    title = "Buy Me a Coffee ☕",
+                                    subtitle = "Support development and fuel future updates",
+                                    onClick = {
+                                        try {
+                                            val intent = android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse("https://buymeacoffee.com/pixelpushers7")
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -906,6 +1099,18 @@ fun SettingsRowSwitch(
             onCheckedChange = {
                 if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onCheckedChange(it)
+            },
+            thumbContent = if (checked) {
+                {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else {
+                null
             },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.Black,
@@ -1510,7 +1715,7 @@ fun MusicLibraryDiagnosticsDialog(
                     issueSongs.forEach { song ->
                         val file = java.io.File(song.path)
                         val sizeBytes = if (file.exists()) file.length() else 0L
-                        val sizeStr = if (file.exists()) String.format(java.util.Locale.getDefault(), "%.2f MB", sizeBytes / (1024.0 * 1024.0)) else "Missing / Inaccessible"
+                        val sizeStr = if (file.exists()) String.format(java.util.Locale.US, "%.2f MB", sizeBytes / (1024.0 * 1024.0)) else "Missing / Inaccessible"
                         
                         Column(
                             modifier = Modifier
@@ -1607,6 +1812,21 @@ fun MusicLibraryDiagnosticsDialog(
     )
 }
 
+fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net.Uri, fileNamePrefix: String): String? {
+    return try {
+        val thumbDir = java.io.File(context.filesDir, "custom_thumbnails").apply { if (!exists()) mkdirs() }
+        val destFile = java.io.File(thumbDir, "${fileNamePrefix}.jpg")
+        context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            destFile.outputStream().use { outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+        } ?: return null
+        destFile.absolutePath
+    } catch (_: Exception) {
+        null
+    }
+}
+
 @Composable
 fun ThumbnailSettingsPage(
     settings: UserSettings,
@@ -1617,14 +1837,25 @@ fun ThumbnailSettingsPage(
 ) {
     BackHandler { onBack() }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+
     val songImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.toString()?.let { onSetCustomSongThumbnailUri(it) }
+        uri?.let {
+            val path = copyThumbnailToAppStorage(context, it, "song_thumbnail")
+            if (path != null) onSetCustomSongThumbnailUri(path)
+        }
     }
     val albumImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.toString()?.let { onSetCustomAlbumThumbnailUri(it) }
+        uri?.let {
+            val path = copyThumbnailToAppStorage(context, it, "album_thumbnail")
+            if (path != null) onSetCustomAlbumThumbnailUri(path)
+        }
     }
     val artistImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.toString()?.let { onSetCustomArtistThumbnailUri(it) }
+        uri?.let {
+            val path = copyThumbnailToAppStorage(context, it, "artist_thumbnail")
+            if (path != null) onSetCustomArtistThumbnailUri(path)
+        }
     }
 
     Box(
