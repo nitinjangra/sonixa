@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -331,32 +333,6 @@ fun PlaylistsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-
-                            Surface(
-                                onClick = { showNewPlaylistDialog = true },
-                                shape = RoundedCornerShape(20.dp),
-                                color = Color(0xFF163228),
-                                border = BorderStroke(1.dp, Color(0xFF1E4537))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null,
-                                        tint = Color(0xFF10B981),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = "New",
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF10B981)
-                                    )
-                                }
-                            }
                         }
                     }
 
@@ -373,6 +349,7 @@ fun PlaylistsScreen(
                         items(playlists, key = { it.id }) { playlist ->
                             CustomPlaylistRow(
                                 playlist = playlist,
+                                getSongsForPlaylist = getSongsForPlaylist,
                                 getSongCount = getSongCountForPlaylist,
                                 materialDesignEnabled = materialDesignEnabled,
                                 onClick = { selectedPlaylistEntity = playlist }
@@ -454,32 +431,6 @@ fun PlaylistsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-
-                            Surface(
-                                onClick = { showNewPlaylistDialog = true },
-                                shape = RoundedCornerShape(20.dp),
-                                color = Color(0xFF163228),
-                                border = BorderStroke(1.dp, Color(0xFF1E4537))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null,
-                                        tint = Color(0xFF10B981),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = "New",
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF10B981)
-                                    )
-                                }
-                            }
                         }
                     }
 
@@ -496,6 +447,7 @@ fun PlaylistsScreen(
                         items(playlists, key = { it.id }) { playlist ->
                             CustomPlaylistCard(
                                 playlist = playlist,
+                                getSongsForPlaylist = getSongsForPlaylist,
                                 getSongCount = getSongCountForPlaylist,
                                 materialDesignEnabled = materialDesignEnabled,
                                 onClick = { selectedPlaylistEntity = playlist }
@@ -621,11 +573,15 @@ fun PlaylistsScreen(
 @Composable
 fun CustomPlaylistRow(
     playlist: PlaylistEntity,
+    getSongsForPlaylist: (Long) -> Flow<List<SongEntity>>,
     getSongCount: (Long) -> Flow<Int>,
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val songs by getSongsForPlaylist(playlist.id).collectAsState(initial = emptyList())
     val count by getSongCount(playlist.id).collectAsState(initial = 0)
+    val firstArtworkUri = songs.firstOrNull { !it.artworkUri.isNullOrEmpty() }?.artworkUri
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -634,19 +590,30 @@ fun CustomPlaylistRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+        if (!firstArtworkUri.isNullOrEmpty()) {
+            AsyncImage(
+                model = firstArtworkUri,
                 contentDescription = playlist.name,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                    contentDescription = playlist.name,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
@@ -673,11 +640,15 @@ fun CustomPlaylistRow(
 @Composable
 fun CustomPlaylistCard(
     playlist: PlaylistEntity,
+    getSongsForPlaylist: (Long) -> Flow<List<SongEntity>>,
     getSongCount: (Long) -> Flow<Int>,
     materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val songs by getSongsForPlaylist(playlist.id).collectAsState(initial = emptyList())
     val count by getSongCount(playlist.id).collectAsState(initial = 0)
+    val firstArtworkUri = songs.firstOrNull { !it.artworkUri.isNullOrEmpty() }?.artworkUri
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
@@ -691,19 +662,30 @@ fun CustomPlaylistCard(
                 .padding(16.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+            if (!firstArtworkUri.isNullOrEmpty()) {
+                AsyncImage(
+                    model = firstArtworkUri,
                     contentDescription = playlist.name,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
                 )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = playlist.name,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -809,14 +791,61 @@ fun PlaylistDetailOverlay(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DefaultAlbumArtPlaceholder(
-                    styleIndex = (playlistEntity?.id?.toInt() ?: title.hashCode()).let { Math.abs(it) % 6 },
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(RoundedCornerShape(20.dp)),
-                    initial = title,
-                    iconSize = 36.dp
-                )
+                if (playlistEntity == null) {
+                    val autoIcon = when {
+                        title.contains("Favorite", true) -> Icons.Default.Favorite
+                        title.contains("Recent", true) -> Icons.Default.History
+                        else -> Icons.Default.Whatshot
+                    }
+                    val autoColor = when {
+                        title.contains("Favorite", true) -> Color(0xFFE11D48)
+                        title.contains("Recent", true) -> Color(0xFF3B82F6)
+                        else -> Color(0xFF10B981)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(autoColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = autoIcon,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                } else {
+                    val firstArtworkUri = songs.firstOrNull { !it.artworkUri.isNullOrEmpty() }?.artworkUri
+                    if (!firstArtworkUri.isNullOrEmpty()) {
+                        AsyncImage(
+                            model = firstArtworkUri,
+                            contentDescription = title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(100.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                        )
+                    } else {
+                        DefaultAlbumArtPlaceholder(
+                            styleIndex = playlistEntity.id.toInt() % 6,
+                            modifier = Modifier
+                                .size(100.dp)
+                                .clip(RoundedCornerShape(20.dp)),
+                            initial = title,
+                            iconSize = 36.dp
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.width(16.dp))
 
