@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.pixelpushers.sonixa.data.preferences.AppTheme
@@ -56,11 +57,17 @@ fun SonixaTheme(
     val isSystemDark = isSystemInDarkTheme()
     val context = LocalContext.current
 
+    val isNightTime = remember {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        hour < 6 || hour >= 18
+    }
+
     val baseColorScheme = when (appTheme) {
         AppTheme.SYSTEM -> if (isSystemDark) DarkColorScheme else LightColorScheme
         AppTheme.LIGHT -> LightColorScheme
         AppTheme.DARK -> DarkColorScheme
         AppTheme.BLACK -> BlackColorScheme
+        AppTheme.DAY_NIGHT_AUTO -> if (isNightTime) DarkColorScheme else LightColorScheme
     }
 
     val finalColorScheme = when {
