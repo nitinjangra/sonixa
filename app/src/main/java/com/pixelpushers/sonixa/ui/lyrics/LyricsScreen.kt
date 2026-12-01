@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,6 +72,8 @@ fun LyricsScreen(
 
     var showAddLyricsDialog by remember { mutableStateOf(false) }
     var inputText by remember { mutableStateOf("") }
+    var autoScrollLocked by remember { mutableStateOf(false) }
+    var fontSizeOffset by remember { mutableIntStateOf(0) }
 
     val listState = rememberLazyListState()
 
@@ -85,7 +90,7 @@ fun LyricsScreen(
     }
 
     LaunchedEffect(currentLineIndex) {
-        if (currentLineIndex >= 0 && currentLineIndex < uiState.lyricsLines.size) {
+        if (!autoScrollLocked && currentLineIndex >= 0 && currentLineIndex < uiState.lyricsLines.size) {
             listState.animateScrollToItem(currentLineIndex)
         }
     }
@@ -131,33 +136,41 @@ fun LyricsScreen(
                     )
                 }
 
-                IconButton(onClick = { showAddLyricsDialog = true }) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add lyrics",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
+                Spacer(modifier = Modifier.size(48.dp))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Chips: Synced / Plain
+            // Chips & Controls Row
             if (uiState.isSynced || uiState.plainText.isNotEmpty()) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilterChip(
-                        selected = uiState.isSynced,
-                        onClick = {},
-                        label = { Text("Synced") }
+                        selected = autoScrollLocked,
+                        onClick = { autoScrollLocked = !autoScrollLocked },
+                        label = { Text(if (autoScrollLocked) "Scroll Locked" else "Auto-Scroll") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (autoScrollLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                                contentDescription = "Lock",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     )
-                    FilterChip(
-                        selected = !uiState.isSynced && uiState.plainText.isNotEmpty(),
-                        onClick = {},
-                        label = { Text("Plain") }
-                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { fontSizeOffset = (fontSizeOffset - 2).coerceAtLeast(-6) }) {
+                            Text("A-", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                        }
+                        IconButton(onClick = { fontSizeOffset = (fontSizeOffset + 2).coerceAtMost(10) }) {
+                            Text("A+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                        }
+                    }
                 }
             }
 
@@ -190,7 +203,7 @@ fun LyricsScreen(
 
                         Text(
                             text = line.text,
-                            fontSize = if (isCurrent) 22.sp else 18.sp,
+                            fontSize = (if (isCurrent) 22 else 18).let { (it + fontSizeOffset).sp },
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                             color = textColor,
                             textAlign = TextAlign.Center,
@@ -208,16 +221,15 @@ fun LyricsScreen(
                     item {
                         Text(
                             text = uiState.plainText,
-                            fontSize = 18.sp,
+                            fontSize = (18 + fontSizeOffset).sp,
                             color = MaterialTheme.colorScheme.onBackground,
-                            lineHeight = 28.sp,
+                            lineHeight = (28 + fontSizeOffset).sp,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             } else {
                 EmptyLyricsState(
-                    onAddLrcFile = { showAddLyricsDialog = true },
                     onPasteLyrics = { showAddLyricsDialog = true }
                 )
             }
@@ -329,7 +341,6 @@ fun EmptyLyricsIllustration(
 
 @Composable
 fun EmptyLyricsState(
-    onAddLrcFile: () -> Unit,
     onPasteLyrics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -367,7 +378,7 @@ fun EmptyLyricsState(
         Spacer(modifier = Modifier.height(28.dp))
 
         Button(
-            onClick = onAddLrcFile,
+            onClick = onPasteLyrics,
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             modifier = Modifier
@@ -375,28 +386,10 @@ fun EmptyLyricsState(
                 .height(50.dp)
         ) {
             Text(
-                text = "Add .lrc file",
+                text = "Paste lyrics",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedButton(
-            onClick = onPasteLyrics,
-            shape = RoundedCornerShape(24.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Text(
-                text = "Paste lyrics",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
             )
         }
     }

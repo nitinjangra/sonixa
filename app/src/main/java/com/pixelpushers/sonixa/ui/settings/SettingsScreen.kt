@@ -2,7 +2,13 @@ package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import android.os.Environment
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,15 +41,26 @@ import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import com.pixelpushers.sonixa.ui.components.materialPressScale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -56,6 +73,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +93,7 @@ import com.pixelpushers.sonixa.ui.components.DefaultThumbnailStyle
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
+    initialShowMusicScanPage: Boolean = false,
     onSetTheme: (AppTheme) -> Unit,
     onSetMatchAlbumColors: (Boolean) -> Unit,
     onSetGaplessPlayback: (Boolean) -> Unit,
@@ -107,18 +126,32 @@ fun SettingsScreen(
     onSetCustomSongThumbnailUri: (String?) -> Unit = {},
     onSetCustomAlbumThumbnailUri: (String?) -> Unit = {},
     onSetCustomArtistThumbnailUri: (String?) -> Unit = {},
+    onSetHighRefreshRate120HzEnabled: (Boolean) -> Unit = {},
+    onSetPreventResumeIfAudioPlaying: (Boolean) -> Unit = {},
+    onSetCreatePlaylistsFromM3u: (Boolean) -> Unit = {},
+    onSetShowAlbumsView: (Boolean) -> Unit = {},
+    onSetShowArtistsView: (Boolean) -> Unit = {},
+    onSetShowFoldersView: (Boolean) -> Unit = {},
+    onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
+    onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
+    onDeleteSongs: (List<Long>) -> Unit = {},
+    isMiniPlayerVisible: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    var showThemeSheet by remember { mutableStateOf(false) }
-    var showSongClickSheet by remember { mutableStateOf(false) }
-    var showSkippedFoldersSheet by remember { mutableStateOf(false) }
-    var showThumbnailSheet by remember { mutableStateOf(false) }
-    var showGlassmorphicSheet by remember { mutableStateOf(false) }
-    var showMusicScanPage by remember { mutableStateOf(false) }
-    var showThumbnailSettingsPage by remember { mutableStateOf(false) }
-    var showDefaultSleepTimerSheet by remember { mutableStateOf(false) }
-    var showDiagnosticsDialog by remember { mutableStateOf(false) }
+    var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    var showSongClickSheet by rememberSaveable { mutableStateOf(false) }
+    var showSkippedFoldersSheet by rememberSaveable { mutableStateOf(false) }
+    var showThumbnailSheet by rememberSaveable { mutableStateOf(false) }
+    var showGlassmorphicSheet by rememberSaveable { mutableStateOf(false) }
+    var showMusicScanPage by rememberSaveable { mutableStateOf(initialShowMusicScanPage) }
+    var showLibraryViewSettingsPage by rememberSaveable { mutableStateOf(false) }
+    var showThumbnailSettingsPage by rememberSaveable { mutableStateOf(false) }
+    var showDefaultSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
+    var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
+    var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    val query = searchQuery.trim().lowercase()
 
     Box(
         modifier = modifier
@@ -135,9 +168,20 @@ fun SettingsScreen(
             )
             return@Box
         }
+        if (showLibraryViewSettingsPage) {
+            MusicLibraryViewSettingsPage(
+                settings = settings,
+                onSetShowAlbumsView = onSetShowAlbumsView,
+                onSetShowArtistsView = onSetShowArtistsView,
+                onSetShowFoldersView = onSetShowFoldersView,
+                onBack = { showLibraryViewSettingsPage = false }
+            )
+            return@Box
+        }
         if (showMusicScanPage) {
             MusicScanSettingsPage(
                 settings = settings,
+                isMiniPlayerVisible = isMiniPlayerVisible,
                 onSetFilterShortTracks = onSetFilterShortTracks,
                 onSetExcludeHiddenFolders = onSetExcludeHiddenFolders,
                 onSetIgnoreTracksSmallerThan1Mb = onSetIgnoreTracksSmallerThan1Mb,
@@ -161,6 +205,15 @@ fun SettingsScreen(
             return@Box
         }
 
+        if (showDuplicateFilesDialog) {
+            DuplicateFilesDialog(
+                songs = songs,
+                materialDesignEnabled = settings.materialDesignEnabled,
+                onDeleteSongs = onDeleteSongs,
+                onDismiss = { showDuplicateFilesDialog = false }
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -175,7 +228,23 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search settings...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                singleLine = true,
+                shape = RoundedCornerShape(24.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -186,10 +255,16 @@ fun SettingsScreen(
                     SettingsSectionHeader("APPEARANCE")
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                         SettingsRowClickable(
                             title = "Theme",
-                            subtitle = settings.theme.name.lowercase().replaceFirstChar { it.uppercase() },
+                            subtitle = when (settings.theme) {
+                                AppTheme.SYSTEM -> "System Default"
+                                AppTheme.LIGHT -> "Light Theme"
+                                AppTheme.DARK -> "Dark Theme"
+                                AppTheme.BLACK -> "OLED Pure Black"
+                                AppTheme.DAY_NIGHT_AUTO -> "Day & Night Auto (Light Day / Dark Night)"
+                            },
                             onClick = { showThemeSheet = true }
                         )
                         SettingsRowClickable(
@@ -218,8 +293,9 @@ fun SettingsScreen(
                         )
                         SettingsRowSwitch(
                             title = "Material You dynamic color",
-                            subtitle = "Use wallpaper-based dynamic theming (M3 sub-toggle)",
+                            subtitle = "Use wallpaper-based dynamic theming",
                             checked = settings.materialYouEnabled && settings.materialDesignEnabled,
+                            enabled = settings.materialDesignEnabled,
                             vibrationEnabled = settings.vibrationEnabled,
                             onCheckedChange = {
                                 if (settings.materialDesignEnabled) {
@@ -239,6 +315,18 @@ fun SettingsScreen(
                             },
                             onClick = { showGlassmorphicSheet = true }
                         )
+
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val supports120Hz = remember(context) { is120HzDisplaySupported(context) }
+                        if (supports120Hz) {
+                            SettingsRowSwitch(
+                                title = "120Hz High Refresh Rate Mode",
+                                subtitle = "Force ultra-smooth 120Hz display refresh rate (Default: Off)",
+                                checked = settings.highRefreshRate120HzEnabled,
+                                vibrationEnabled = settings.vibrationEnabled,
+                                onCheckedChange = onSetHighRefreshRate120HzEnabled
+                            )
+                        }
                     }
                 }
 
@@ -247,7 +335,7 @@ fun SettingsScreen(
                     SettingsSectionHeader("PLAYBACK")
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                         SettingsRowClickable(
                             title = "Equalizer",
                             subtitle = "Adjust frequency bands and bass boost",
@@ -263,6 +351,14 @@ fun SettingsScreen(
                             subtitle = "Automatically resume last played song on startup",
                             checked = settings.resumePlaybackOnStart,
                             onCheckedChange = onSetResumePlaybackOnStart
+                        )
+                        SettingsRowSwitch(
+                            title = "Prevent auto-resume if other audio is playing",
+                            subtitle = "Do not resume music if another app is playing audio",
+                            checked = settings.preventResumeIfAudioPlaying && settings.resumePlaybackOnStart,
+                            enabled = settings.resumePlaybackOnStart,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetPreventResumeIfAudioPlaying
                         )
                         SettingsRowSwitch(
                             title = "Pause on headset/Bluetooth disconnect",
@@ -291,15 +387,27 @@ fun SettingsScreen(
                         )
                         SettingsRowClickable(
                             title = "Default sleep timer duration",
-                            subtitle = if (settings.defaultSleepTimerMinutes == -1) "End of Track" else "${settings.defaultSleepTimerMinutes} minutes",
+                            subtitle = when (settings.defaultSleepTimerMinutes) {
+                                0 -> "Off"
+                                -1 -> "End of Track"
+                                else -> "${settings.defaultSleepTimerMinutes} minutes"
+                            },
                             onClick = { showDefaultSleepTimerSheet = true }
                         )
                         SettingsRowSwitch(
                             title = "Start default timer on playback",
                             subtitle = "Automatically start default sleep timer when music starts playing",
-                            checked = settings.startDefaultTimerOnPlayback,
+                            checked = settings.startDefaultTimerOnPlayback && settings.defaultSleepTimerMinutes != 0,
+                            enabled = settings.defaultSleepTimerMinutes != 0,
                             vibrationEnabled = settings.vibrationEnabled,
                             onCheckedChange = onSetStartDefaultTimerOnPlayback
+                        )
+                        SettingsRowSwitch(
+                            title = "Mini player swipe gestures",
+                            subtitle = "Swipe left or right on the mini player to skip tracks",
+                            checked = settings.miniPlayerSwipeGesturesEnabled,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetMiniPlayerSwipeGesturesEnabled
                         )
                     }
                 }
@@ -309,7 +417,7 @@ fun SettingsScreen(
                     SettingsSectionHeader("AUDIO & QUALITY")
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                         SettingsRowSwitch(
                             title = "High-res output",
                             subtitle = "Enable 24-bit / 96 kHz direct output when available",
@@ -322,6 +430,13 @@ fun SettingsScreen(
                             checked = settings.showFormatBadges,
                             onCheckedChange = onSetShowFormatBadges
                         )
+                        SettingsRowSwitch(
+                            title = "Volume normalization",
+                            subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
+                            checked = settings.volumeNormalizationEnabled,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetVolumeNormalizationEnabled
+                        )
                     }
                 }
 
@@ -330,11 +445,49 @@ fun SettingsScreen(
                     SettingsSectionHeader("LIBRARY")
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                         SettingsRowClickable(
                             title = "Music scan",
                             subtitle = "Configure scan folders, filters, and scan library",
                             onClick = { showMusicScanPage = true }
+                        )
+                        SettingsRowSwitch(
+                            title = "Create playlists from M3U files",
+                            subtitle = "Automatically import .m3u and .m3u8 playlist files during music scan",
+                            checked = settings.createPlaylistsFromM3u,
+                            vibrationEnabled = settings.vibrationEnabled,
+                            onCheckedChange = onSetCreatePlaylistsFromM3u
+                        )
+                        SettingsRowClickable(
+                            title = "Duplicate files scanner",
+                            subtitle = "Find and clean up duplicate tracks in your music library",
+                            onClick = { showDuplicateFilesDialog = true }
+                        )
+                        SettingsRowClickable(
+                            title = "Music library view settings",
+                            subtitle = "Configure visibility for Albums, Artists, and Folders tabs",
+                            onClick = { showLibraryViewSettingsPage = true }
+                        )
+                    }
+                }
+
+                // Storage & Cache Section
+                item {
+                    SettingsSectionHeader("STORAGE & CACHE")
+                }
+                item {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        var cacheSizeBytes by remember { mutableStateOf(com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)) }
+                        val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
+
+                        SettingsRowClickable(
+                            title = "Clear App Cache",
+                            subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
+                            onClick = {
+                                com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
+                                cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                            }
                         )
                     }
                 }
@@ -344,7 +497,7 @@ fun SettingsScreen(
                     SettingsSectionHeader("BACKUP & RESTORE")
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                         SettingsRowClickable(
                             title = "Export Backup",
                             subtitle = "Save playlists, settings, and pinned items to a JSON file",
@@ -362,10 +515,10 @@ fun SettingsScreen(
                     SettingsSectionHeader("ABOUT")
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                         SettingsRowClickable(
                             title = "Sonixa",
-                            subtitle = "Version 2.1.0 (High-Res Audio Player)",
+                            subtitle = "Version 2.3.0 (High-Res Audio Player)",
                             onClick = { }
                         )
                         SettingsRowClickable(
@@ -483,10 +636,13 @@ fun DefaultSleepTimerSelectionSheet(
             Spacer(modifier = Modifier.height(12.dp))
 
             val options = listOf(
+                0 to "Off",
                 15 to "15 minutes",
                 30 to "30 minutes",
                 45 to "45 minutes",
                 60 to "60 minutes",
+                90 to "90 minutes",
+                120 to "120 minutes",
                 -1 to "End of Track"
             )
 
@@ -606,19 +762,41 @@ fun GlassmorphicLevelSelectionSheet(
 
 @Composable
 fun SettingsSectionHeader(title: String) {
-    Text(
-        text = title,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
-    )
+    val icon = when (title.uppercase()) {
+        "APPEARANCE" -> Icons.Default.Palette
+        "PLAYBACK" -> Icons.Default.PlayArrow
+        "AUDIO & QUALITY" -> Icons.Default.GraphicEq
+        "LIBRARY" -> Icons.Default.LibraryMusic
+        "STORAGE & CACHE" -> Icons.Default.Storage
+        "BACKUP & RESTORE" -> Icons.Default.Backup
+        else -> Icons.Default.Info
+    }
+
+    Row(
+        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = title,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable
-fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+fun SettingsCard(materialDesignEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     com.pixelpushers.sonixa.ui.components.GlassCard(
         cornerRadius = 24.dp,
+        materialDesignEnabled = materialDesignEnabled,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -634,12 +812,24 @@ fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 fun SettingsRowClickable(
     title: String,
     subtitle: String,
+    materialDesignEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressModifier = if (materialDesignEnabled) {
+        Modifier.materialPressScale(interactionSource)
+    } else {
+        Modifier
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .then(pressModifier)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple()
+            ) { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -665,19 +855,34 @@ fun SettingsRowSwitch(
     title: String,
     subtitle: String,
     checked: Boolean,
+    enabled: Boolean = true,
+    materialDesignEnabled: Boolean = true,
     vibrationEnabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val alpha = if (enabled) 1.0f else 0.4f
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressModifier = if (materialDesignEnabled && enabled) {
+        Modifier.materialPressScale(interactionSource)
+    } else {
+        Modifier
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
+            .then(pressModifier)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple()
+            ) {
                 if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onCheckedChange(!checked)
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .graphicsLayer { this.alpha = alpha },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -697,6 +902,7 @@ fun SettingsRowSwitch(
         Spacer(modifier = Modifier.width(12.dp))
         Switch(
             checked = checked,
+            enabled = enabled,
             onCheckedChange = {
                 if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onCheckedChange(it)
@@ -741,6 +947,7 @@ fun ThemeSelectionSheet(
                     AppTheme.LIGHT -> "Light Theme"
                     AppTheme.DARK -> "Dark Theme"
                     AppTheme.BLACK -> "OLED Pure Black"
+                    AppTheme.DAY_NIGHT_AUTO -> "Day & Night Auto (Light Day / Dark Night)"
                 }
 
                 val swatchColor = when (theme) {
@@ -748,6 +955,7 @@ fun ThemeSelectionSheet(
                     AppTheme.LIGHT -> Color(0xFFF4F6F8)
                     AppTheme.DARK -> Color(0xFF0F1115)
                     AppTheme.BLACK -> Color(0xFF000000)
+                    AppTheme.DAY_NIGHT_AUTO -> Color(0xFF3B82F6)
                 }
 
                 Row(
@@ -897,6 +1105,7 @@ fun DefaultThumbnailSelectionSheet(
 @Composable
 fun MusicScanSettingsPage(
     settings: UserSettings,
+    isMiniPlayerVisible: Boolean = false,
     onSetFilterShortTracks: (Boolean) -> Unit,
     onSetExcludeHiddenFolders: (Boolean) -> Unit,
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit,
@@ -910,8 +1119,9 @@ fun MusicScanSettingsPage(
 ) {
     BackHandler { onBack() }
 
-    var showIncludedFoldersSheet by remember { mutableStateOf(false) }
-    var showSkippedFoldersSheet by remember { mutableStateOf(false) }
+    var showIncludedFoldersSheet by rememberSaveable { mutableStateOf(false) }
+    var showSkippedFoldersSheet by rememberSaveable { mutableStateOf(false) }
+    val fabBottomPadding = if (isMiniPlayerVisible) 152.dp else 84.dp
 
     Box(
         modifier = Modifier
@@ -993,30 +1203,36 @@ fun MusicScanSettingsPage(
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            val scanInteractionSource = remember { MutableInteractionSource() }
-            Button(
-                onClick = onScanNow,
-                interactionSource = scanInteractionSource,
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .materialPressScale(scanInteractionSource)
-            ) {
+        val scanInteractionSource = remember { MutableInteractionSource() }
+        ExtendedFloatingActionButton(
+            onClick = onScanNow,
+            interactionSource = scanInteractionSource,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = Color.Black,
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = fabBottomPadding)
+                .materialPressScale(scanInteractionSource),
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(20.dp)
+                )
+            },
+            text = {
                 Text(
                     text = "Scan Now",
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
                 )
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
-        }
+        )
 
         if (showIncludedFoldersSheet) {
             IncludedFoldersSheet(
@@ -1227,11 +1443,12 @@ fun MusicLibraryDiagnosticsDialog(
     songs: List<SongEntity>,
     onDismiss: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val totalSongs = songs.size
     val formatGroups = songs.groupBy { 
         if (it.isFlac) "FLAC Lossless" else it.mimeType.substringAfter("/").uppercase() 
     }
-    val missingFiles = songs.filter { it.path.isNotEmpty() && !java.io.File(it.path).exists() }
+    val issueSongs = songs.filter { it.path.isNotEmpty() && !java.io.File(it.path).exists() }
     val lowBitrateSongs = songs.filter { !it.isFlac && it.bitRate < 192 && it.bitRate > 0 }
 
     AlertDialog(
@@ -1246,7 +1463,10 @@ fun MusicLibraryDiagnosticsDialog(
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(350.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
                 Text(
                     text = "Total Track Count: $totalSongs",
@@ -1274,24 +1494,44 @@ fun MusicLibraryDiagnosticsDialog(
 
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Format Health & Issues Analysis:",
+                    text = "Tagged Issue Music Files (${issueSongs.size}):",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = if (issueSongs.isEmpty()) Color(0xFF10B981) else Color(0xFFEF4444)
                 )
 
-                if (missingFiles.isEmpty()) {
+                if (issueSongs.isEmpty()) {
                     Text(
                         text = "✓ All track file paths exist and are accessible on storage.",
                         fontSize = 13.sp,
                         color = Color(0xFF10B981)
                     )
                 } else {
-                    Text(
-                        text = "⚠ Found ${missingFiles.size} missing/inaccessible file paths.",
-                        fontSize = 13.sp,
-                        color = Color(0xFFEF4444)
-                    )
+                    issueSongs.forEach { song ->
+                        val file = java.io.File(song.path)
+                        val sizeBytes = if (file.exists()) file.length() else 0L
+                        val sizeStr = if (file.exists()) String.format(java.util.Locale.getDefault(), "%.2f MB", sizeBytes / (1024.0 * 1024.0)) else "Missing / Inaccessible"
+                        
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                .padding(10.dp)
+                        ) {
+                            Text(text = "Name: ${song.title}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(text = "Location: ${song.path}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = "Size: $sizeStr", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Format Health & Issues Analysis:",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
                 if (lowBitrateSongs.isNotEmpty()) {
                     Text(
@@ -1309,11 +1549,59 @@ fun MusicLibraryDiagnosticsDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Close", color = Color.Black, fontWeight = FontWeight.Bold)
+                if (issueSongs.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                val dateFormat = SimpleDateFormat("yyyy_MM_dd_HH_mm_ss", Locale.getDefault())
+                                val timestamp = dateFormat.format(Date())
+                                val fileName = "Sonexa_tagged_music_file_$timestamp.txt"
+
+                                val reportContent = buildString {
+                                    appendLine("==========================================")
+                                    appendLine("SONEXA TAGGED MUSIC FILES DIAGNOSTIC REPORT")
+                                    appendLine("Generated: ${Date()}")
+                                    appendLine("Total Tagged Issue Files: ${issueSongs.size}")
+                                    appendLine("==========================================")
+                                    appendLine()
+                                    issueSongs.forEachIndexed { index, song ->
+                                        val file = java.io.File(song.path)
+                                        val sizeBytes = if (file.exists()) file.length() else 0L
+                                        appendLine("${index + 1}. Name: ${song.title}")
+                                        appendLine("   Artist: ${song.artist}")
+                                        appendLine("   Location: ${song.path}")
+                                        appendLine("   Size: ${if (file.exists()) String.format(Locale.getDefault(), "%.2f MB", sizeBytes / (1024.0 * 1024.0)) else "Missing / Inaccessible"}")
+                                        appendLine("------------------------------------------")
+                                    }
+                                }
+
+                                val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                                if (!downloadsDir.exists()) downloadsDir.mkdirs()
+                                val reportFile = java.io.File(downloadsDir, fileName)
+                                reportFile.writeText(reportContent, Charsets.UTF_8)
+
+                                Toast.makeText(context, "Report saved to Downloads:\n$fileName", Toast.LENGTH_LONG).show()
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Failed to save report: ${e.message}", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text("Download Report")
+                    }
+                }
+
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text("Close", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
             }
         }
     )
@@ -1496,4 +1784,230 @@ fun ThumbnailSettingsPage(
             }
         }
     }
+}
+
+fun is120HzDisplaySupported(context: android.content.Context): Boolean {
+    return try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            val display = context.display ?: return false
+            display.supportedModes.any { it.refreshRate >= 119f }
+        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            val windowManager = context.getSystemService(android.content.Context.WINDOW_SERVICE) as? android.view.WindowManager
+            val display = windowManager?.defaultDisplay
+            display?.supportedModes?.any { it.refreshRate >= 119f } ?: false
+        } else {
+            false
+        }
+    } catch (_: Exception) {
+        false
+    }
+}
+
+@Composable
+fun MusicLibraryViewSettingsPage(
+    settings: UserSettings,
+    onSetShowAlbumsView: (Boolean) -> Unit,
+    onSetShowArtistsView: (Boolean) -> Unit,
+    onSetShowFoldersView: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    BackHandler { onBack() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Music Library Views",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                SettingsSectionHeader("LIBRARY TAB VISIBILITY")
+            }
+
+            item {
+                SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                    SettingsRowSwitch(
+                        title = "Show Albums View",
+                        subtitle = "Display Albums tab and grouping in Music Library",
+                        checked = settings.showAlbumsView,
+                        vibrationEnabled = settings.vibrationEnabled,
+                        onCheckedChange = onSetShowAlbumsView
+                    )
+                    SettingsRowSwitch(
+                        title = "Show Artists View",
+                        subtitle = "Display Artists tab and grouping in Music Library",
+                        checked = settings.showArtistsView,
+                        vibrationEnabled = settings.vibrationEnabled,
+                        onCheckedChange = onSetShowArtistsView
+                    )
+                    SettingsRowSwitch(
+                        title = "Show Folders View",
+                        subtitle = "Display Folders tab and directory browser in Music Library",
+                        checked = settings.showFoldersView,
+                        vibrationEnabled = settings.vibrationEnabled,
+                        onCheckedChange = onSetShowFoldersView
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DuplicateFilesDialog(
+    songs: List<SongEntity>,
+    materialDesignEnabled: Boolean = true,
+    onDeleteSongs: (List<Long>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val duplicateGroups = remember(songs) {
+        songs.groupBy { "${it.title.trim().lowercase()}_${it.artist.trim().lowercase()}" }
+            .filter { it.value.size > 1 }
+    }
+
+    var selectedForDeletion by remember { mutableStateOf(setOf<Long>()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Duplicate Files Scanner",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(350.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                if (duplicateGroups.isEmpty()) {
+                    Text(
+                        text = "✓ No duplicate tracks found in your library.",
+                        fontSize = 14.sp,
+                        color = Color(0xFF10B981)
+                    )
+                } else {
+                    Text(
+                        text = "Found ${duplicateGroups.size} groups of duplicate tracks:",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    duplicateGroups.forEach { (_, groupSongs) ->
+                        val original = groupSongs.first()
+                        val duplicates = groupSongs.drop(1)
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "• ${original.title} by ${original.artist}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Original: ${original.path}",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            duplicates.forEach { dup ->
+                                val isSelected = selectedForDeletion.contains(dup.id)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedForDeletion = if (isSelected) selectedForDeletion - dup.id else selectedForDeletion + dup.id
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = "Duplicate: ${dup.path}", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                                    }
+                                    Checkbox(
+                                        checked = isSelected,
+                                        onCheckedChange = { checked ->
+                                            selectedForDeletion = if (checked) selectedForDeletion + dup.id else selectedForDeletion - dup.id
+                                        },
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            checkmarkColor = if (materialDesignEnabled) Color.Black else Color.White
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (duplicateGroups.isNotEmpty()) {
+                    Button(
+                        onClick = {
+                            if (selectedForDeletion.isNotEmpty()) {
+                                onDeleteSongs(selectedForDeletion.toList())
+                                onDismiss()
+                            }
+                        },
+                        enabled = selectedForDeletion.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text("Delete Selected (${selectedForDeletion.size})", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text("Close", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    )
 }

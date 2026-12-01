@@ -8,6 +8,7 @@ import com.pixelpushers.sonixa.data.repository.AppNotification
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.data.scanner.MediaStoreScanner
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -54,7 +55,7 @@ class LibraryViewModel @Inject constructor(
     val notifications: StateFlow<List<AppNotification>> = notificationRepository.notifications
 
     fun scanMusicOnFirstRunIfEmpty() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             val dbSongs = songDao.getAllSongs().first()
             if (dbSongs.isEmpty()) {
                 scanner.scanMusic()
@@ -63,7 +64,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun scanMusic() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             scanner.scanMusic()
         }
     }
@@ -73,17 +74,19 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun toggleFavorite(song: SongEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             songDao.setFavorite(song.id, !song.isFavorite)
         }
     }
 
     fun clearNotifications() {
-        notificationRepository.clearNotifications()
+        viewModelScope.launch(Dispatchers.IO) {
+            notificationRepository.clearNotifications()
+        }
     }
 
     fun deleteSongs(songIds: List<Long>) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             songDao.deleteSongsByIds(songIds)
         }
     }

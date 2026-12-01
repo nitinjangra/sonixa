@@ -1,5 +1,9 @@
 package com.pixelpushers.sonixa.ui.nowplaying
 
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
@@ -24,6 +28,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -219,15 +224,38 @@ fun NowPlayingScreen(
                     )
                 }
 
-                Text(
-                    text = "NOW PLAYING",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.size(32.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (isSleepTimerActive) {
+                        val minutes = (sleepTimerRemainingMs / 1000) / 60
+                        val seconds = (sleepTimerRemainingMs / 1000) % 60
+                        GlassPill(
+                            modifier = Modifier.clickable { onOpenSleepTimer() },
+                            cornerRadius = 16.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.HourglassEmpty,
+                                    contentDescription = "Sleep Timer",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -256,7 +284,22 @@ fun NowPlayingScreen(
                             .fillMaxWidth()
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                            .pointerInput(Unit) {
+                                detectVerticalDragGestures(
+                                    onVerticalDrag = { _, dragAmount ->
+                                        offsetY = (offsetY + dragAmount).coerceAtLeast(0f)
+                                    },
+                                    onDragEnd = {
+                                        if (offsetY > 100f) {
+                                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onDismiss()
+                                        } else {
+                                            offsetY = 0f
+                                        }
+                                    }
+                                )
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         if (showLyricsInThumbnailArea) {
@@ -423,7 +466,8 @@ fun NowPlayingScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.basicMarquee(iterations = 1)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -524,10 +568,19 @@ fun NowPlayingScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    val qualityText = if (song.isFlac) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val btDeviceName = remember { getActiveBluetoothDeviceName(context) }
+
+                    val baseQuality = if (song.isFlac) {
                         "FLAC · ${song.bitDepth}-bit / ${song.sampleRate / 1000} kHz"
                     } else {
                         "${song.mimeType.substringAfter("/").uppercase()} · 320 kbps"
+                    }
+
+                    val qualityText = if (!btDeviceName.isNullOrBlank()) {
+                        "$baseQuality  •  Played via $btDeviceName"
+                    } else {
+                        baseQuality
                     }
 
                     Box(
@@ -933,6 +986,29 @@ fun ShortcutItem(
             }
         }
     }
+}
+
+fun getActiveBluetoothDeviceName(context: Context): String? {
+    try {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            for (device in devices) {
+                if (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    device.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                    val productName = device.productName?.toString()
+                    if (!productName.isNullOrBlank()) {
+                        return productName
+                    }
+                }
+            }
+        }
+        if (audioManager.isBluetoothA2dpOn) {
+            return "Bluetooth Audio"
+        }
+    } catch (_: Exception) {}
+    return null
 }
 
 
