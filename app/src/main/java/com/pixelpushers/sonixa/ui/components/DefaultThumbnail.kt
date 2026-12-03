@@ -6,7 +6,11 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.res.painterResource
 import com.pixelpushers.sonixa.R
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -47,7 +51,9 @@ enum class DefaultThumbnailStyle(val title: String, val colors: List<Color>) {
     NEON_VIOLET("Neon Violet", listOf(Color(0xFF7F00FF), Color(0xFFE100FF))),
     OCEAN_BLUE("Ocean Blue", listOf(Color(0xFF2193B0), Color(0xFF6DD5ED))),
     CORAL_ROSE("Coral Rose", listOf(Color(0xFFEC6F66), Color(0xFFF3A183))),
-    CLASSIC_CD("Classic CD", listOf(Color(0xFFE0E0E0), Color(0xFF9E9E9E)))
+    CLASSIC_CD("Classic CD", listOf(Color(0xFFE0E0E0), Color(0xFF9E9E9E))),
+    SONIXA_MONO("Sonixa Monotone CD", listOf(Color.Black, Color.DarkGray)),
+    SONIXA_NEON("Sonixa Neon CD", listOf(Color(0xFF0F051D), Color(0xFF1E1035)))
 }
 
 enum class DefaultSongThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
@@ -87,6 +93,83 @@ fun DefaultAlbumArtPlaceholder(
                     .fillMaxSize()
                     .padding(6.dp)
             )
+            if (!customUri.isNullOrBlank()) {
+                var isError by remember(customUri) { mutableStateOf(false) }
+                if (!isError) {
+                    AsyncImage(
+                        model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(customUri),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onError = { isError = true },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    if (style == DefaultThumbnailStyle.SONIXA_MONO || style == DefaultThumbnailStyle.SONIXA_NEON) {
+        val isNeon = style == DefaultThumbnailStyle.SONIXA_NEON
+        val bgColor = if (isNeon) Color(0xFF090410) else Color.Black
+        val primaryColor = if (isNeon) Color(0xFF5BE0B3) else Color.White
+        val accentColor = if (isNeon) Color(0xFFE94057) else Color.LightGray
+
+        Box(
+            modifier = modifier.background(bgColor),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension / 2f - 4f
+
+                drawCircle(
+                    color = if (isNeon) Color(0xFF3B82F6) else Color.LightGray,
+                    radius = radius,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
+                )
+
+                drawCircle(
+                    color = if (isNeon) Color(0xFF1E1035) else Color.DarkGray,
+                    radius = radius * 0.28f,
+                    center = center
+                )
+                drawCircle(
+                    color = Color.Black,
+                    radius = radius * 0.16f,
+                    center = center
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxSize().padding(12.dp)
+            ) {
+                Text(
+                    text = "SONIXA",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 2.sp,
+                    color = primaryColor
+                )
+                Text(
+                    text = "MUSIC ALBUM",
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp,
+                    color = accentColor
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Icon(
+                    imageVector = Icons.Default.Album,
+                    contentDescription = null,
+                    tint = primaryColor.copy(alpha = 0.8f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
             if (!customUri.isNullOrBlank()) {
                 var isError by remember(customUri) { mutableStateOf(false) }
                 if (!isError) {
