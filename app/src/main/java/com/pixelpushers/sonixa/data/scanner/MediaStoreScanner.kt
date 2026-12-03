@@ -102,6 +102,7 @@ class MediaStoreScanner @Inject constructor(
             (${MediaStore.Audio.Media.IS_MUSIC} != 0 
              OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE '%audio%' 
              OR ${MediaStore.Audio.Media.DATA} LIKE '%.m4a'
+             OR ${MediaStore.Audio.Media.DATA} LIKE '%.m43'
              OR ${MediaStore.Audio.Media.DATA} LIKE '%.mp4'
              OR ${MediaStore.Audio.Media.DATA} LIKE '%.flac'
              OR ${MediaStore.Audio.Media.DATA} LIKE '%.mp3'
