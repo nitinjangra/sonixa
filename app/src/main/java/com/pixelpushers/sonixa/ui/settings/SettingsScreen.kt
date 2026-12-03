@@ -249,6 +249,9 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val supports120Hz = remember(context) { is120HzDisplaySupported(context) }
+
             val query = searchQuery.trim().lowercase()
             val matches: (String, String) -> Boolean = { title, sub ->
                 query.isEmpty() || title.lowercase().contains(query) || sub.lowercase().contains(query)
@@ -283,7 +286,7 @@ fun SettingsScreen(
             val showMaterialDesign = matches("Material Design system", "Enable Material 3 components across the app")
             val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
             val showGlassmorphic = matches("Glassmorphic effect level", glassLevelSub)
-            val show120Hz = matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
+            val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
 
             val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz
 
@@ -304,7 +307,7 @@ fun SettingsScreen(
             val showHighRes = matches("High-res output", "Enable 24-bit / 96 kHz direct output when available")
             val showFormatBadges = matches("Show format badges", "Display FLAC badge on lossless tracks")
             val showVolNorm = matches("Volume normalization", "Normalize playback volume across tracks to prevent sudden volume spikes")
-            val showReplayGain = matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
+            val showReplayGain = settings.volumeNormalizationEnabled && matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
 
             val showAudioSection = showHighRes || showFormatBadges || showVolNorm || showReplayGain
 
@@ -423,9 +426,7 @@ fun SettingsScreen(
                                 )
                             }
 
-                            val context = androidx.compose.ui.platform.LocalContext.current
-                            val supports120Hz = remember(context) { is120HzDisplaySupported(context) }
-                            if (supports120Hz && show120Hz) {
+                            if (show120Hz) {
                                 SettingsRowSwitch(
                                     title = "120Hz High Refresh Rate Mode",
                                     subtitle = "Force ultra-smooth 120Hz display refresh rate (Default: Off)",
