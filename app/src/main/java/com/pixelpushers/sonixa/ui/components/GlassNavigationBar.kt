@@ -150,6 +150,7 @@ fun GlassNavigationBar(
     } else {
         GlassPill(
             glassmorphicLevel = glassmorphicLevel,
+            materialDesignEnabled = false,
             modifier = modifier
                 .width(260.dp)
                 .height(68.dp),
