@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Palette
@@ -692,10 +693,30 @@ fun SettingsScreen(
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                             if (showSonixaAbout) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
                                     title = "Sonixa",
                                     subtitle = "Version 2.4.0 (High-Res Audio Player)",
-                                    onClick = { }
+                                    onClick = { },
+                                    trailingContent = {
+                                        IconButton(
+                                            onClick = {
+                                                try {
+                                                    val intent = android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
+                                                    )
+                                                    context.startActivity(intent)
+                                                } catch (_: Exception) {}
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Code,
+                                                contentDescription = "GitHub Repository",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
                                 )
                             }
                             if (showVersionHistory) {
@@ -708,13 +729,13 @@ fun SettingsScreen(
                             if (showGitHub) {
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
-                                    title = "GitHub Repository 🐙",
+                                    title = "GitHub Repository",
                                     subtitle = "Explore source code, contribute, or star the project",
                                     onClick = {
                                         try {
                                             val intent = android.content.Intent(
                                                 android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse("https://github.com/pixelpushers7/Sonixa")
+                                                android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
                                             )
                                             context.startActivity(intent)
                                         } catch (_: Exception) {}
@@ -1038,6 +1059,7 @@ fun SettingsRowClickable(
     subtitle: String,
     materialDesignEnabled: Boolean = true,
     enabled: Boolean = true,
+    trailingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -1074,6 +1096,10 @@ fun SettingsRowClickable(
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
             )
+        }
+        if (trailingContent != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            trailingContent()
         }
     }
 }
