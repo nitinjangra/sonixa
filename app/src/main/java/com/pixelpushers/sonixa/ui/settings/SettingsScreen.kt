@@ -328,12 +328,12 @@ fun SettingsScreen(
             val showBackupSection = showExport || showImport
 
             val showSonixaAbout = matches("Sonixa", "Version 2.4.0 (High-Res Audio Player)")
-            val showAudioEngine = matches("Audio Engine", "Media3 ExoPlayer with direct high-res bit-depth decoding")
-            val showPrivacy = matches("Privacy & Storage", "100% offline — Your music never leaves your device")
-            val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
+            val showGitHub = matches("GitHub Repository", "Explore source code, contribute, or star the project")
             val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
+            val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
+            val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showAudioEngine || showPrivacy || showMadeWithLove || showCoffee
+            val showAboutSection = showSonixaAbout || showGitHub || showCoffee || showPrivacy || showMadeWithLove
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -692,25 +692,20 @@ fun SettingsScreen(
                                     onClick = { }
                                 )
                             }
-                            if (showAudioEngine) {
+                            if (showGitHub) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
-                                    title = "Audio Engine",
-                                    subtitle = "Media3 ExoPlayer with direct high-res bit-depth decoding",
-                                    onClick = { }
-                                )
-                            }
-                            if (showPrivacy) {
-                                SettingsRowClickable(
-                                    title = "Privacy & Storage",
-                                    subtitle = "100% offline — Your music never leaves your device",
-                                    onClick = { }
-                                )
-                            }
-                            if (showMadeWithLove) {
-                                SettingsRowClickable(
-                                    title = "Made with ❤️ in Bharat for Audiophiles",
-                                    subtitle = "Crafted for high-resolution offline music enjoyment",
-                                    onClick = { }
+                                    title = "GitHub Repository 🐙",
+                                    subtitle = "Explore source code, contribute, or star the project",
+                                    onClick = {
+                                        try {
+                                            val intent = android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse("https://github.com/pixelpushers7/Sonixa")
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
+                                    }
                                 )
                             }
                             if (showCoffee) {
@@ -727,6 +722,20 @@ fun SettingsScreen(
                                             context.startActivity(intent)
                                         } catch (_: Exception) {}
                                     }
+                                )
+                            }
+                            if (showPrivacy) {
+                                SettingsRowClickable(
+                                    title = "Privacy in mind, no ads, no bloatware",
+                                    subtitle = "100% offline & private — Just pure audio experience",
+                                    onClick = { }
+                                )
+                            }
+                            if (showMadeWithLove) {
+                                SettingsRowClickable(
+                                    title = "Made with ❤️ in Bharat for Audiophiles",
+                                    subtitle = "Crafted for high-resolution offline music enjoyment",
+                                    onClick = { }
                                 )
                             }
                         }
