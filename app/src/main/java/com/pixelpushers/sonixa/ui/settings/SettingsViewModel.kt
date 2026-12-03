@@ -45,6 +45,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setLastSeenVersionCode(code) }
     }
 
+    fun addRecentAlbumThumbnail(uri: String) {
+        viewModelScope.launch { settingsRepository.addRecentAlbumThumbnail(uri) }
+    }
+
     fun setVibrationEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setVibrationEnabled(enabled) }
     }
