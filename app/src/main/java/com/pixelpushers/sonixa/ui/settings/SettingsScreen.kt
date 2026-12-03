@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultSongThumbnailStyle
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistThumbnailStyle
@@ -146,6 +147,7 @@ fun SettingsScreen(
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
     onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
+    onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     onDeleteSongs: (List<Long>) -> Unit = {},
     isMiniPlayerVisible: Boolean = false,
@@ -178,6 +180,7 @@ fun SettingsScreen(
                 onSetCustomArtistThumbnailUri = onSetCustomArtistThumbnailUri,
                 onSetDefaultThumbnailIndex = onSetDefaultThumbnailIndex,
                 onSetDefaultArtistThumbnailIndex = onSetDefaultArtistThumbnailIndex,
+                onSetDefaultSongThumbnailIndex = onSetDefaultSongThumbnailIndex,
                 onAddRecentAlbumThumbnail = onAddRecentAlbumThumbnail,
                 onBack = { showThumbnailSettingsPage = false }
             )
@@ -1904,6 +1907,7 @@ fun ThumbnailSettingsPage(
     onSetCustomArtistThumbnailUri: (String?) -> Unit,
     onSetDefaultThumbnailIndex: (Int) -> Unit = {},
     onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
+    onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -2007,6 +2011,43 @@ fun ThumbnailSettingsPage(
                                         TextButton(onClick = { onSetCustomSongThumbnailUri(null) }) {
                                             Text("Reset to Default", color = MaterialTheme.colorScheme.error)
                                         }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Sample Song Thumbnail Styles (Includes Instruments)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                            ) {
+                                items(DefaultSongThumbnailStyle.entries.size) { index ->
+                                    val isSelected = settings.defaultSongThumbnailIndex == index && settings.customSongThumbnailUri == null
+                                    Box(
+                                        modifier = Modifier
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .clickable {
+                                                onSetDefaultSongThumbnailIndex(index)
+                                                onSetCustomSongThumbnailUri(null)
+                                            }
+                                    ) {
+                                        DefaultSongPlaceholder(
+                                            styleIndex = index,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 20.dp
+                                        )
                                     }
                                 }
                             }

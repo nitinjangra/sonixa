@@ -56,11 +56,15 @@ enum class DefaultThumbnailStyle(val title: String, val colors: List<Color>) {
     SONIXA_NEON("Sonixa Neon CD", listOf(Color(0xFF0F051D), Color(0xFF1E1035)))
 }
 
-enum class DefaultSongThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    NOTE("Musical Note", Icons.Default.MusicNote),
-    VINYL("Vinyl Record", Icons.Default.Album),
-    WAVE("Sound Wave", Icons.Default.GraphicEq),
-    RADIO("Radio", Icons.Default.Radio)
+enum class DefaultSongThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector?, val drawableRes: Int? = null) {
+    NOTE("Musical Note", Icons.Default.MusicNote, null),
+    VINYL("Vinyl Record", Icons.Default.Album, null),
+    WAVE("Sound Wave", Icons.Default.GraphicEq, null),
+    RADIO("Radio", Icons.Default.Radio, null),
+    TABLA("Tabla Drums", null, R.drawable.song_sample_1),
+    ELECTRIC_GUITAR("Electric Guitar", null, R.drawable.song_sample_2),
+    ACOUSTIC_STRINGS("Acoustic Strings", null, R.drawable.song_sample_3),
+    FRETBOARD("Guitar Fretboard", null, R.drawable.song_sample_4)
 }
 
 enum class DefaultArtistThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector?) {
@@ -261,12 +265,24 @@ fun DefaultSongPlaceholder(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = style.icon,
-            contentDescription = style.title,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(iconSize)
-        )
+        if (style.drawableRes != null) {
+            Image(
+                painter = painterResource(id = style.drawableRes),
+                contentDescription = style.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            val ic = style.icon
+            if (ic != null) {
+                Icon(
+                    imageVector = ic,
+                    contentDescription = style.title,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(iconSize)
+                )
+            }
+        }
 
         if (!customUri.isNullOrBlank()) {
             var isError by remember(customUri) { mutableStateOf(false) }
