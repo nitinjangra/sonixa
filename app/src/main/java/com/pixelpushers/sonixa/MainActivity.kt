@@ -316,6 +316,10 @@ fun MainAppContent(
     LaunchedEffect(currentVersionCode, settings.lastSeenVersionCode, showSplashScreen) {
         if (!showSplashScreen && settings.lastSeenVersionCode > 0 && currentVersionCode > settings.lastSeenVersionCode) {
             showChangelogSheet = true
+            libraryViewModel.replaceReleaseNotesNotification(
+                "Sonixa v2.4.0 Updated Successfully 🎉",
+                "Sonixa v2.4.0 is ready. Tap to view What's New & Changelogs!"
+            )
             settingsViewModel.setLastSeenVersionCode(currentVersionCode)
         } else if (settings.lastSeenVersionCode == 0) {
             settingsViewModel.setLastSeenVersionCode(currentVersionCode)
@@ -419,7 +423,8 @@ fun MainAppContent(
                                 isSetupBypassed = false
                                 settingsViewModel.resumeSetup()
                             },
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            onOpenChangelog = { showChangelogSheet = true }
                         )
 
                         MainTab.SEARCH -> SearchScreen(
