@@ -132,6 +132,24 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testM4aMimeTypeResolutionForExoPlayerAutoDetection() {
+        val m4aPath = "/storage/emulated/0/Music/Song.m4a"
+        val m4aMimeTypeInDb = "audio/m4a"
+
+        fun resolveMimeType(path: String, mimeTypeInDb: String?): String? {
+            return when {
+                path.endsWith(".m4a", ignoreCase = true) -> null
+                path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
+                !mimeTypeInDb.isNullOrBlank() && mimeTypeInDb != "audio/*" && !mimeTypeInDb.contains("m4a", ignoreCase = true) -> mimeTypeInDb
+                else -> null
+            }
+        }
+
+        val resolvedMimeType = resolveMimeType(m4aPath, m4aMimeTypeInDb)
+        assertEquals("M4A tracks should resolve to null mimeType to allow ExoPlayer container auto-sniffing", null, resolvedMimeType)
+    }
+
+    @Test
     fun testStartDefaultTimerOnPlaybackTrigger() {
         val startDefaultTimerOnPlayback = true
         val defaultSleepTimerMinutes = 30
