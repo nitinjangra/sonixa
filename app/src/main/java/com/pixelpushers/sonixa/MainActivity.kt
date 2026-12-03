@@ -303,7 +303,7 @@ fun MainAppContent(
             appTheme = settings.theme,
             onSplashFinished = { showSplashScreen = false }
         )
-    } else if (!isSetupBypassed && (!settings.hasScanned || scanProgress.isScanning)) {
+    } else if (!isSetupBypassed && !settings.hasScanned) {
         SetupWizardScreen(
             hasPermission = hasPermission,
             onRequestPermission = onRequestPermission,
