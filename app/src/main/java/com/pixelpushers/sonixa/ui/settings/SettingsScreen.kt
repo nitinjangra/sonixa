@@ -728,6 +728,20 @@ fun SettingsScreen(
                                     onClick = { showVersionHistorySheet = true }
                                 )
                             }
+                            if (showPrivacy) {
+                                SettingsRowClickable(
+                                    title = "Privacy in mind, no ads, no bloatware",
+                                    subtitle = "100% offline & private — Just pure audio experience",
+                                    onClick = { }
+                                )
+                            }
+                            if (showMadeWithLove) {
+                                SettingsRowClickable(
+                                    title = "Made with ❤️ in Bharat for Audiophiles",
+                                    subtitle = "Crafted for high-resolution offline music enjoyment",
+                                    onClick = { }
+                                )
+                            }
                             if (showCoffee) {
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
@@ -742,20 +756,6 @@ fun SettingsScreen(
                                             context.startActivity(intent)
                                         } catch (_: Exception) {}
                                     }
-                                )
-                            }
-                            if (showPrivacy) {
-                                SettingsRowClickable(
-                                    title = "Privacy in mind, no ads, no bloatware",
-                                    subtitle = "100% offline & private — Just pure audio experience",
-                                    onClick = { }
-                                )
-                            }
-                            if (showMadeWithLove) {
-                                SettingsRowClickable(
-                                    title = "Made with ❤️ in Bharat for Audiophiles",
-                                    subtitle = "Crafted for high-resolution offline music enjoyment",
-                                    onClick = { }
                                 )
                             }
                         }
