@@ -1,0 +1,97 @@
+package com.pixelpushers.sonixa.util
+
+data class FeatureCategory(
+    val title: String,
+    val items: List<String>
+)
+
+data class VersionReleaseNotes(
+    val versionCode: Int,
+    val versionName: String,
+    val releaseDate: String,
+    val highlightBadges: List<String>,
+    val categories: List<FeatureCategory>
+)
+
+object ChangelogProvider {
+
+    val history: List<VersionReleaseNotes> = listOf(
+        VersionReleaseNotes(
+            versionCode = 6,
+            versionName = "2.4.0",
+            releaseDate = "2026-04-02",
+            highlightBadges = listOf("ReplayGain", "Dual-Line Lyrics", "Custom Thumbnails", "Paging 3"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "🎧 Audiophile Playback",
+                    items = listOf(
+                        "Automatic ReplayGain track and album loudness normalization.",
+                        "Direct 24-bit / 96 kHz bit-depth reporting and direct output."
+                    )
+                ),
+                FeatureCategory(
+                    title = "📜 Lyrics & Visuals",
+                    items = listOf(
+                        "Dual-line synced lyrics supporting primary language + romanized/translated sub-lines.",
+                        "Custom local image thumbnails for individual songs, albums, and artists."
+                    )
+                ),
+                FeatureCategory(
+                    title = "⚡ Performance & Reliability",
+                    items = listOf(
+                        "Room database Paging 3 (PagingSource) architecture for 10,000+ track libraries.",
+                        "Coil memory-optimized downsampling preventing memory spikes."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎨 UI & Setup Wizard",
+                    items = listOf(
+                        "Streamlined first-run setup wizard with Material 3 progress indicators and zero UI shakiness.",
+                        "Reordered library section pills (Songs → Artists → Albums → Folders) with smooth spring animations."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
+            versionCode = 5,
+            versionName = "2.3.0",
+            releaseDate = "2026-04-01",
+            highlightBadges = listOf("M3U Import", "Duplicate Scanner", "Auto Theme"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "📁 Library & Scanning",
+                    items = listOf(
+                        "M3U and M3U8 playlist file auto-import during library scans.",
+                        "In-app duplicate files scanner and batch cleaner in Settings."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎨 Themes & Customization",
+                    items = listOf(
+                        "Time-based Day & Night Auto Theme switching.",
+                        "Configurable Music Library tab visibility for Albums, Artists, and Folders."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
+            versionCode = 4,
+            versionName = "2.2.0",
+            releaseDate = "2026-03-31",
+            highlightBadges = listOf("Search History", "Ambidextrous Mode", "Included Folders"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "🔍 Search & Ergonomics",
+                    items = listOf(
+                        "Persistent recent search query history with category filters.",
+                        "Ambidextrous left/right-handed control orientation."
+                    )
+                )
+            )
+        )
+    )
+
+    fun getLatest(): VersionReleaseNotes = history.first()
+
+    fun getByVersionCode(code: Int): VersionReleaseNotes? = history.find { it.versionCode == code }
+}

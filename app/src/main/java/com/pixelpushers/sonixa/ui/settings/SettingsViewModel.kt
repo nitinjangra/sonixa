@@ -41,6 +41,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setHasScanned(hasScanned) }
     }
 
+    fun setLastSeenVersionCode(code: Int) {
+        viewModelScope.launch { settingsRepository.setLastSeenVersionCode(code) }
+    }
+
     fun setVibrationEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setVibrationEnabled(enabled) }
     }
