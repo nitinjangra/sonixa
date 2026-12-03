@@ -3,6 +3,8 @@ package com.pixelpushers.sonixa.ui.settings
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
+import com.pixelpushers.sonixa.R
+import androidx.compose.ui.res.painterResource
 import android.os.Environment
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -331,12 +333,11 @@ fun SettingsScreen(
 
             val showSonixaAbout = matches("Sonixa", "Version 2.4.0 (High-Res Audio Player)")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
-            val showGitHub = matches("GitHub Repository", "Explore source code, contribute, or star the project")
             val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showVersionHistory || showGitHub || showCoffee || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showVersionHistory || showCoffee || showPrivacy || showMadeWithLove
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -711,9 +712,10 @@ fun SettingsScreen(
                                             }
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Code,
+                                                painter = painterResource(id = R.drawable.ic_github),
                                                 contentDescription = "GitHub Repository",
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(24.dp)
                                             )
                                         }
                                     }
@@ -724,22 +726,6 @@ fun SettingsScreen(
                                     title = "Version History & Release Notes 📜",
                                     subtitle = "View changelogs and release notes for all versions",
                                     onClick = { showVersionHistorySheet = true }
-                                )
-                            }
-                            if (showGitHub) {
-                                val context = androidx.compose.ui.platform.LocalContext.current
-                                SettingsRowClickable(
-                                    title = "GitHub Repository",
-                                    subtitle = "Explore source code, contribute, or star the project",
-                                    onClick = {
-                                        try {
-                                            val intent = android.content.Intent(
-                                                android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
-                                            )
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {}
-                                    }
                                 )
                             }
                             if (showCoffee) {
