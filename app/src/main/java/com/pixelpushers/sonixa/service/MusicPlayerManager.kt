@@ -187,6 +187,14 @@ class MusicPlayerManager @Inject constructor(
         }
     }
 
+    fun updateQueueMetadata(refreshedSongs: List<SongEntity>) {
+        if (currentQueue.isEmpty() || refreshedSongs.isEmpty()) return
+        val songMap = refreshedSongs.associateBy { it.id }
+        currentQueue = currentQueue.map { song ->
+            songMap[song.id] ?: song
+        }
+    }
+
     fun playQueue(queue: List<SongEntity>, startIndex: Int, startPositionMs: Long = 0L, playWhenReady: Boolean = true) {
         scope.launch {
             try {
