@@ -44,6 +44,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultArtistThumbnailStyle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -144,6 +145,7 @@ fun SettingsScreen(
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
+    onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     onDeleteSongs: (List<Long>) -> Unit = {},
     isMiniPlayerVisible: Boolean = false,
@@ -175,6 +177,7 @@ fun SettingsScreen(
                 onSetCustomAlbumThumbnailUri = onSetCustomAlbumThumbnailUri,
                 onSetCustomArtistThumbnailUri = onSetCustomArtistThumbnailUri,
                 onSetDefaultThumbnailIndex = onSetDefaultThumbnailIndex,
+                onSetDefaultArtistThumbnailIndex = onSetDefaultArtistThumbnailIndex,
                 onAddRecentAlbumThumbnail = onAddRecentAlbumThumbnail,
                 onBack = { showThumbnailSettingsPage = false }
             )
@@ -1900,6 +1903,7 @@ fun ThumbnailSettingsPage(
     onSetCustomAlbumThumbnailUri: (String?) -> Unit,
     onSetCustomArtistThumbnailUri: (String?) -> Unit,
     onSetDefaultThumbnailIndex: (Int) -> Unit = {},
+    onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -2147,6 +2151,43 @@ fun ThumbnailSettingsPage(
                                         TextButton(onClick = { onSetCustomArtistThumbnailUri(null) }) {
                                             Text("Reset to Default", color = MaterialTheme.colorScheme.error)
                                         }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Sample Artist Thumbnail Styles (Includes Concert Stage)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(90.dp)
+                            ) {
+                                items(DefaultArtistThumbnailStyle.entries.size) { index ->
+                                    val isSelected = settings.defaultArtistThumbnailIndex == index && settings.customArtistThumbnailUri == null
+                                    Box(
+                                        modifier = Modifier
+                                            .aspectRatio(1f)
+                                            .clip(CircleShape)
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                shape = CircleShape
+                                            )
+                                            .clickable {
+                                                onSetDefaultArtistThumbnailIndex(index)
+                                                onSetCustomArtistThumbnailUri(null)
+                                            }
+                                    ) {
+                                        DefaultArtistPlaceholder(
+                                            styleIndex = index,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 18.dp
+                                        )
                                     }
                                 }
                             }

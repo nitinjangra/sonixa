@@ -63,11 +63,12 @@ enum class DefaultSongThumbnailStyle(val title: String, val icon: androidx.compo
     RADIO("Radio", Icons.Default.Radio)
 }
 
-enum class DefaultArtistThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+enum class DefaultArtistThumbnailStyle(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector?) {
     PERSON("Silhouette", Icons.Default.Person),
     MIC("Microphone", Icons.Default.Mic),
     STAR("Artist Star", Icons.Default.Star),
-    CROWN("Iconic", Icons.Default.EmojiEvents)
+    CROWN("Iconic", Icons.Default.EmojiEvents),
+    CONCERT("Concert Stage", null)
 }
 
 @Composable
@@ -293,12 +294,24 @@ fun DefaultArtistPlaceholder(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = style.icon,
-            contentDescription = style.title,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(iconSize)
-        )
+        if (style == DefaultArtistThumbnailStyle.CONCERT) {
+            Image(
+                painter = painterResource(id = R.drawable.artist_sample_1),
+                contentDescription = "Concert Stage",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            val ic = style.icon
+            if (ic != null) {
+                Icon(
+                    imageVector = ic,
+                    contentDescription = style.title,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(iconSize)
+                )
+            }
+        }
 
         if (!customUri.isNullOrBlank()) {
             var isError by remember(customUri) { mutableStateOf(false) }
