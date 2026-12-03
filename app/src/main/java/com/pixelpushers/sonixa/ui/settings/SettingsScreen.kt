@@ -146,6 +146,7 @@ fun SettingsScreen(
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
+    onAddRecentArtistThumbnail: (String) -> Unit = {},
     onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
     onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
@@ -182,6 +183,7 @@ fun SettingsScreen(
                 onSetDefaultArtistThumbnailIndex = onSetDefaultArtistThumbnailIndex,
                 onSetDefaultSongThumbnailIndex = onSetDefaultSongThumbnailIndex,
                 onAddRecentAlbumThumbnail = onAddRecentAlbumThumbnail,
+                onAddRecentArtistThumbnail = onAddRecentArtistThumbnail,
                 onBack = { showThumbnailSettingsPage = false }
             )
             return@Box
@@ -1909,6 +1911,7 @@ fun ThumbnailSettingsPage(
     onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
     onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
+    onAddRecentArtistThumbnail: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -1933,7 +1936,10 @@ fun ThumbnailSettingsPage(
     val artistImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             val path = copyThumbnailToAppStorage(context, it, "artist_thumbnail")
-            if (path != null) onSetCustomArtistThumbnailUri(path)
+            if (path != null) {
+                onSetCustomArtistThumbnailUri(path)
+                onAddRecentArtistThumbnail(path)
+            }
         }
     }
 
@@ -2229,6 +2235,39 @@ fun ThumbnailSettingsPage(
                                             modifier = Modifier.fillMaxSize(),
                                             iconSize = 18.dp
                                         )
+                                    }
+                                }
+                            }
+
+                            if (settings.recentArtistThumbnails.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("Previous Artist Uploads", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                androidx.compose.foundation.lazy.LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(settings.recentArtistThumbnails.size) { idx ->
+                                        val uriStr = settings.recentArtistThumbnails[idx]
+                                        val isSelected = settings.customArtistThumbnailUri == uriStr
+                                        Box(
+                                            modifier = Modifier
+                                                .size(50.dp)
+                                                .clip(CircleShape)
+                                                .border(
+                                                    width = if (isSelected) 2.dp else 1.dp,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                    shape = CircleShape
+                                                )
+                                                .clickable { onSetCustomArtistThumbnailUri(uriStr) }
+                                        ) {
+                                            AsyncImage(
+                                                model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(uriStr),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
                                     }
                                 }
                             }

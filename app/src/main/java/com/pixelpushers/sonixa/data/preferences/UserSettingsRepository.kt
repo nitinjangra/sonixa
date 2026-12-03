@@ -93,7 +93,8 @@ data class UserSettings(
     val volumeNormalizationEnabled: Boolean = false,
     val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK,
     val lastSeenVersionCode: Int = 0,
-    val recentAlbumThumbnails: List<String> = emptyList()
+    val recentAlbumThumbnails: List<String> = emptyList(),
+    val recentArtistThumbnails: List<String> = emptyList()
 )
 
 @Singleton
@@ -157,6 +158,7 @@ class UserSettingsRepository @Inject constructor(
         val REPLAYGAIN_MODE = stringPreferencesKey("replay_gain_mode")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val RECENT_ALBUM_THUMBNAILS = stringPreferencesKey("recent_album_thumbnails")
+        val RECENT_ARTIST_THUMBNAILS = stringPreferencesKey("recent_artist_thumbnails")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -232,7 +234,8 @@ class UserSettingsRepository @Inject constructor(
                 ReplayGainMode.TRACK
             },
             lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0,
-            recentAlbumThumbnails = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList()
+            recentAlbumThumbnails = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
+            recentArtistThumbnails = prefs[Keys.RECENT_ARTIST_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList()
         )
     }
 
@@ -245,6 +248,16 @@ class UserSettingsRepository @Inject constructor(
             current.add(0, uri)
             if (current.size > 10) current.removeAt(current.size - 1)
             prefs[Keys.RECENT_ALBUM_THUMBNAILS] = current.joinToString("\u001F")
+        }
+    }
+
+    suspend fun addRecentArtistThumbnail(uri: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.RECENT_ARTIST_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]"))?.toMutableList() ?: mutableListOf()
+            current.remove(uri)
+            current.add(0, uri)
+            if (current.size > 10) current.removeAt(current.size - 1)
+            prefs[Keys.RECENT_ARTIST_THUMBNAILS] = current.joinToString("\u001F")
         }
     }
 
