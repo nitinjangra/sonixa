@@ -308,7 +308,7 @@ fun SettingsScreen(
             val showHighRes = matches("High-res output", "Enable 24-bit / 96 kHz direct output when available")
             val showFormatBadges = matches("Show format badges", "Display FLAC badge on lossless tracks")
             val showVolNorm = matches("Volume normalization", "Normalize playback volume across tracks to prevent sudden volume spikes")
-            val showReplayGain = settings.volumeNormalizationEnabled && matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
+            val showReplayGain = matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
 
             val showAudioSection = showHighRes || showFormatBadges || showVolNorm || showReplayGain
 
@@ -575,13 +575,17 @@ fun SettingsScreen(
                                     onCheckedChange = onSetVolumeNormalizationEnabled
                                 )
                             }
-                            if (settings.volumeNormalizationEnabled && showReplayGain) {
+                            if (showReplayGain) {
+                                val isNormEnabled = settings.volumeNormalizationEnabled
                                 SettingsRowClickable(
                                     title = "ReplayGain Mode",
-                                    subtitle = "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)",
+                                    subtitle = if (isNormEnabled) "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)" else "Enable volume normalization to activate ReplayGain mode",
+                                    enabled = isNormEnabled,
                                     onClick = {
-                                        val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
-                                        onSetReplayGainMode(nextMode)
+                                        if (isNormEnabled) {
+                                            val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
+                                            onSetReplayGainMode(nextMode)
+                                        }
                                     }
                                 )
                             }
@@ -1033,22 +1037,26 @@ fun SettingsRowClickable(
     title: String,
     subtitle: String,
     materialDesignEnabled: Boolean = true,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val pressModifier = if (materialDesignEnabled) {
+    val pressModifier = if (materialDesignEnabled && enabled) {
         Modifier.materialPressScale(interactionSource)
     } else {
         Modifier
     }
+
+    val alpha = if (enabled) 1.0f else 0.4f
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(pressModifier)
             .clickable(
+                enabled = enabled,
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple()
+                indication = if (enabled) androidx.compose.material3.ripple() else null
             ) { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1059,12 +1067,12 @@ fun SettingsRowClickable(
                 text = title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
             )
             Text(
                 text = subtitle,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
             )
         }
     }
