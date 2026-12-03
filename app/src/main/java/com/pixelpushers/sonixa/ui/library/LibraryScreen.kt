@@ -1212,7 +1212,7 @@ fun LibraryScreen(
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(fabAlignment)
                 .padding(end = 20.dp, bottom = fabBottomPadding)
         ) {
             val onClickShuffle = {
@@ -1231,8 +1231,11 @@ fun LibraryScreen(
                     elevation = FloatingActionButtonDefaults.elevation(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .height(48.dp)
+                            .padding(horizontal = if (isFabExpanded) 16.dp else 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shuffle,
@@ -1256,11 +1259,12 @@ fun LibraryScreen(
             } else {
                 Box(
                     modifier = Modifier
+                        .height(48.dp)
                         .shadow(8.dp, RoundedCornerShape(24.dp))
                         .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable { onClickShuffle() }
-                        .padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 12.dp),
+                        .padding(horizontal = if (isFabExpanded) 16.dp else 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1310,7 +1314,7 @@ fun LibraryScreen(
                         }
                     }
                 },
-                shape = CircleShape,
+                shape = RoundedCornerShape(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.Black,
                 modifier = Modifier.size(48.dp)
@@ -1318,7 +1322,8 @@ fun LibraryScreen(
                 Icon(
                     imageVector = Icons.Default.ArrowUpward,
                     contentDescription = "Scroll to top",
-                    modifier = Modifier.size(24.dp)
+                    tint = Color.Black,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
