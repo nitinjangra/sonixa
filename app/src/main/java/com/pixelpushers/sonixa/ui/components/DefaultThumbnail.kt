@@ -19,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,16 +67,6 @@ fun DefaultAlbumArtPlaceholder(
     initial: String? = null,
     iconSize: Dp = 32.dp
 ) {
-    if (!customUri.isNullOrBlank()) {
-        AsyncImage(
-            model = customUri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-        return
-    }
-
     val style = DefaultThumbnailStyle.entries.getOrElse(styleIndex) { DefaultThumbnailStyle.MINT_TEAL }
     val brush = Brush.linearGradient(colors = style.colors)
 
@@ -119,6 +113,19 @@ fun DefaultAlbumArtPlaceholder(
                 modifier = Modifier.size(iconSize)
             )
         }
+
+        if (!customUri.isNullOrBlank()) {
+            var isError by remember(customUri) { mutableStateOf(false) }
+            if (!isError) {
+                AsyncImage(
+                    model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(customUri),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onError = { isError = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
     }
 }
 
@@ -129,16 +136,6 @@ fun DefaultSongPlaceholder(
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp
 ) {
-    if (!customUri.isNullOrBlank()) {
-        AsyncImage(
-            model = customUri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-        return
-    }
-
     val style = DefaultSongThumbnailStyle.entries.getOrElse(styleIndex) { DefaultSongThumbnailStyle.NOTE }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
@@ -150,6 +147,19 @@ fun DefaultSongPlaceholder(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(iconSize)
         )
+
+        if (!customUri.isNullOrBlank()) {
+            var isError by remember(customUri) { mutableStateOf(false) }
+            if (!isError) {
+                AsyncImage(
+                    model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(customUri),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onError = { isError = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
     }
 }
 
@@ -160,16 +170,6 @@ fun DefaultArtistPlaceholder(
     modifier: Modifier = Modifier,
     iconSize: Dp = 28.dp
 ) {
-    if (!customUri.isNullOrBlank()) {
-        AsyncImage(
-            model = customUri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-        return
-    }
-
     val style = DefaultArtistThumbnailStyle.entries.getOrElse(styleIndex) { DefaultArtistThumbnailStyle.PERSON }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
@@ -181,5 +181,18 @@ fun DefaultArtistPlaceholder(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(iconSize)
         )
+
+        if (!customUri.isNullOrBlank()) {
+            var isError by remember(customUri) { mutableStateOf(false) }
+            if (!isError) {
+                AsyncImage(
+                    model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(customUri),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onError = { isError = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
     }
 }

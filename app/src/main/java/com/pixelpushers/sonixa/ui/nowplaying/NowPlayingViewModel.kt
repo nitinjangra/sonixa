@@ -203,7 +203,7 @@ class NowPlayingViewModel @Inject constructor(
         )
 
         if (newQueue.isNotEmpty()) {
-            musicPlayerManager.playQueue(newQueue, newIndex, state.currentPositionMs)
+            musicPlayerManager.playQueue(newQueue, newIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
         }
     }
 

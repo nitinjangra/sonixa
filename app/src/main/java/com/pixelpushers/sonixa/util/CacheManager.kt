@@ -70,10 +70,65 @@ object CacheManager {
         }
     }
 
-    fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 100L * 1024 * 1024) {
-        val currentSize = getCacheSize(context)
+    fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 250L * 1024 * 1024) {
+        val currentSize = getCacheSizeExcludingCoil(context)
         if (currentSize > maxSizeBytes) {
-            clearCache(context)
+            clearCacheExcludingCoil(context)
+        }
+    }
+
+    private fun getCacheSizeExcludingCoil(context: Context): Long {
+        var totalSize = 0L
+        try {
+            val internalCache = context.cacheDir
+            if (internalCache != null && internalCache.exists()) {
+                totalSize += getFolderSizeExcluding(internalCache, setOf("image_cache"))
+            }
+            val externalCache = context.externalCacheDir
+            if (externalCache != null && externalCache.exists()) {
+                totalSize += getFolderSizeExcluding(externalCache, setOf("image_cache"))
+            }
+        } catch (_: Exception) {}
+        return totalSize
+    }
+
+    private fun getFolderSizeExcluding(file: File, excludeDirNames: Set<String>): Long {
+        var size = 0L
+        if (file.isDirectory) {
+            if (!excludeDirNames.contains(file.name)) {
+                file.listFiles()?.forEach { child ->
+                    size += getFolderSizeExcluding(child, excludeDirNames)
+                }
+            }
+        } else if (file.isFile) {
+            size += file.length()
+        }
+        return size
+    }
+
+    private fun clearCacheExcludingCoil(context: Context) {
+        try {
+            val internalCache = context.cacheDir
+            if (internalCache != null && internalCache.exists()) {
+                deleteDirContentsExcluding(internalCache, setOf("image_cache"))
+            }
+            val externalCache = context.externalCacheDir
+            if (externalCache != null && externalCache.exists()) {
+                deleteDirContentsExcluding(externalCache, setOf("image_cache"))
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun deleteDirContentsExcluding(dir: File, excludeDirNames: Set<String>) {
+        dir.listFiles()?.forEach { file ->
+            if (file.isDirectory) {
+                if (!excludeDirNames.contains(file.name)) {
+                    deleteDirContents(file)
+                    file.delete()
+                }
+            } else {
+                file.delete()
+            }
         }
     }
 }

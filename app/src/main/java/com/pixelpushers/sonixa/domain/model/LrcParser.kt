@@ -2,7 +2,8 @@ package com.pixelpushers.sonixa.domain.model
 
 data class LyricsLine(
     val timestampMs: Long,
-    val text: String
+    val text: String,
+    val translation: String? = null
 )
 
 object LrcParser {
@@ -12,14 +13,11 @@ object LrcParser {
     fun parse(lrcText: String): List<LyricsLine> {
         if (lrcText.isBlank()) return emptyList()
 
-        val lines = mutableListOf<LyricsLine>()
+        val rawLines = mutableListOf<Pair<Long, String>>()
 
         lrcText.lines().forEach { line ->
             val trimmed = line.trim()
             val matches = LRC_LINE_REGEX.findAll(trimmed)
-
-            var textContent = ""
-            val timestamps = mutableListOf<Long>()
 
             for (match in matches) {
                 val min = match.groupValues[1].toLongOrNull() ?: 0L
@@ -32,15 +30,26 @@ object LrcParser {
                 }
 
                 val totalMs = (min * 60 * 1000) + (sec * 1000) + ms
-                timestamps.add(totalMs)
-                textContent = match.groupValues[4].trim()
-            }
-
-            timestamps.forEach { time ->
-                lines.add(LyricsLine(timestampMs = time, text = textContent))
+                val textContent = match.groupValues[4].trim()
+                if (textContent.isNotEmpty()) {
+                    rawLines.add(Pair(totalMs, textContent))
+                }
             }
         }
 
-        return lines.sortedBy { it.timestampMs }
+        val sorted = rawLines.sortedBy { it.first }
+        val merged = mutableListOf<LyricsLine>()
+
+        // Merge adjacent lines with the exact same or very close timestamp into dual-line lyrics
+        for (item in sorted) {
+            val last = merged.lastOrNull()
+            if (last != null && last.timestampMs == item.first && last.translation == null) {
+                merged[merged.size - 1] = last.copy(translation = item.second)
+            } else {
+                merged.add(LyricsLine(timestampMs = item.first, text = item.second))
+            }
+        }
+
+        return merged
     }
 }

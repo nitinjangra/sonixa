@@ -1,0 +1,3 @@
+- [ ] Implement settings search filter state and search bar UI in `SettingsScreen.kt`
+- [ ] Add category header icons for visual polish
+- [ ] Verify build and test suite

@@ -180,12 +180,19 @@ fun NowPlayingScreen(
     }
 
     var offsetY by remember { mutableStateOf(0f) }
+    val dragScale = (1f - (offsetY / 1800f)).coerceIn(0.85f, 1f)
+    val dragAlpha = (1f - (offsetY / 1200f)).coerceIn(0.6f, 1f)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .offset { IntOffset(0, offsetY.toInt().coerceAtLeast(0)) }
+            .graphicsLayer {
+                scaleX = dragScale
+                scaleY = dragScale
+                alpha = dragAlpha
+            }
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onVerticalDrag = { _, dragAmount ->
@@ -351,17 +358,36 @@ fun NowPlayingScreen(
                                                         label = "pager_lyric_color"
                                                     )
 
-                                                    Text(
-                                                        text = line.text,
-                                                        fontSize = if (isCurrent) 20.sp else 16.sp,
-                                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                                        color = textColor,
-                                                        textAlign = TextAlign.Center,
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .clickable { onSeekToLyric(line.timestampMs) }
                                                             .padding(horizontal = 8.dp)
-                                                    )
+                                                    ) {
+                                                        Text(
+                                                            text = line.text,
+                                                            fontSize = if (isCurrent) 20.sp else 16.sp,
+                                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                                            color = textColor,
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                        if (!line.translation.isNullOrBlank()) {
+                                                            val subColor by animateColorAsState(
+                                                                targetValue = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                                                else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f),
+                                                                label = "pager_sub_color"
+                                                            )
+                                                            Spacer(modifier = Modifier.height(3.dp))
+                                                            Text(
+                                                                text = line.translation,
+                                                                fontSize = if (isCurrent) 15.sp else 13.sp,
+                                                                fontWeight = FontWeight.Normal,
+                                                                color = subColor,
+                                                                textAlign = TextAlign.Center
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         } else if (lyricsState.plainText.isNotEmpty()) {

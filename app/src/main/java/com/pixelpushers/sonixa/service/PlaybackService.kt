@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -113,7 +114,7 @@ class PlaybackService : MediaSessionService() {
                 addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
                 addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             }
-            registerReceiver(bluetoothReceiver, filter)
+            ContextCompat.registerReceiver(this, bluetoothReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
         } catch (_: Exception) {}
 
         val favoriteButton = CommandButton.Builder()
@@ -133,7 +134,8 @@ class PlaybackService : MediaSessionService() {
                     if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
                         val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                         val activePlayer = exoPlayer
-                        if (audioManager != null && activePlayer != null && !activePlayer.isPlaying) {
+                        val isInternalApp = controller.packageName == packageName
+                        if (!isInternalApp && audioManager != null && activePlayer != null && !activePlayer.isPlaying) {
                             var shouldPrevent = false
                             runBlocking {
                                 val settings = userSettingsRepository.userSettingsFlow.first()
@@ -142,11 +144,11 @@ class PlaybackService : MediaSessionService() {
                                 }
                             }
                             if (shouldPrevent) {
-                                return Player.COMMAND_GET_CURRENT_MEDIA_ITEM
+                                return SessionResult.RESULT_INFO_SKIPPED
                             }
                         }
                     }
-                    return super.onPlayerCommandRequest(session, controller, playerCommand)
+                    return SessionResult.RESULT_SUCCESS
                 }
 
                 override fun onCustomCommand(

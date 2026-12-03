@@ -62,6 +62,7 @@ fun QueueScreen(
     onRemoveFromQueue: (Int) -> Unit,
     onClearQueue: () -> Unit,
     onBack: () -> Unit,
+    onBrowseLibrary: () -> Unit = onBack,
     modifier: Modifier = Modifier
 ) {
     BackHandler {
@@ -137,14 +138,15 @@ fun QueueScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Play songs from your library to build a playback queue.",
+                        text = "Play songs from your library or playlists to build your listening queue.",
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp)
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Button(
-                        onClick = onBack,
+                        onClick = onBrowseLibrary,
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {

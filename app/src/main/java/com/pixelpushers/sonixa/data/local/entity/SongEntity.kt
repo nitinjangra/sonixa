@@ -26,5 +26,7 @@ data class SongEntity(
     val playCount: Int = 0,
     val lastPlayed: Long = 0L,
     val folderPath: String,
-    val year: Int = 0
+    val year: Int = 0,
+    val trackGain: Float = 0.0f,
+    val albumGain: Float = 0.0f
 )

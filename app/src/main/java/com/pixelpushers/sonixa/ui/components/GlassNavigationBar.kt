@@ -7,14 +7,17 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -23,8 +26,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,11 +35,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 enum class MainTab(
     val title: String,
@@ -62,85 +66,30 @@ fun GlassNavigationBar(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    if (materialDesignEnabled) {
-        NavigationBar(
-            modifier = modifier
-                .width(288.dp)
-                .height(64.dp)
-                .clip(RoundedCornerShape(32.dp)),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 8.dp
-        ) {
-            MainTab.entries.forEach { tab ->
-                val isSelected = selectedTab == tab
-                val tabScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.1f else 1.0f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessLow
-                    ),
-                    label = "m3_tab_scale"
-                )
-
-                NavigationBarItem(
-                    selected = isSelected,
-                    onClick = {
-                        if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (isSelected) {
-                            onTabReselected(tab)
-                        } else {
-                            onTabSelected(tab)
-                        }
-                    },
-                    icon = {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.accessibilityName,
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = tabScale
-                                scaleY = tabScale
-                            }
-                        )
-                    },
-                    label = {
-                        Text(text = tab.title)
-                    }
-                )
-            }
-        }
-        return
-    }
-
-    GlassPill(
-        glassmorphicLevel = glassmorphicLevel,
-        modifier = modifier
-            .width(184.dp)
-            .height(56.dp),
-        cornerRadius = 24.dp
-    ) {
+    val content = @Composable {
         Row(
             modifier = Modifier
-                .width(184.dp)
-                .height(56.dp)
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .fillMaxWidth()
+                .height(72.dp)
+                .padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             MainTab.entries.forEach { tab ->
                 val isSelected = selectedTab == tab
 
-                val indicatorColor by animateColorAsState(
+                val backgroundColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    label = "tab_indicator"
+                    label = "tab_bg"
                 )
 
-                val iconColor by animateColorAsState(
-                    targetValue = if (isSelected) Color.Black else MaterialTheme.colorScheme.primary,
-                    label = "tab_icon"
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "tab_content"
                 )
 
                 val tabScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.2f else 1.0f,
+                    targetValue = if (isSelected) 1.06f else 1.0f,
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow
@@ -148,16 +97,17 @@ fun GlassNavigationBar(
                     label = "tab_scale"
                 )
 
-                Box(
+                Column(
                     modifier = Modifier
-                        .size(42.dp)
                         .graphicsLayer {
                             scaleX = tabScale
                             scaleY = tabScale
                         }
-                        .clip(CircleShape)
-                        .background(indicatorColor)
-                        .clickable(
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(backgroundColor)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) {
@@ -167,17 +117,50 @@ fun GlassNavigationBar(
                             } else {
                                 onTabSelected(tab)
                             }
-                        },
-                    contentAlignment = Alignment.Center
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = tab.icon,
                         contentDescription = tab.accessibilityName,
-                        tint = iconColor,
-                        modifier = Modifier.size(22.dp)
+                        tint = contentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = tab.title,
+                        color = contentColor,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                     )
                 }
             }
+        }
+    }
+
+    if (materialDesignEnabled) {
+        Surface(
+            modifier = modifier
+                .width(260.dp)
+                .height(72.dp),
+            shape = RoundedCornerShape(36.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 8.dp
+        ) {
+            content()
+        }
+    } else {
+        GlassPill(
+            glassmorphicLevel = glassmorphicLevel,
+            materialDesignEnabled = false,
+            modifier = modifier
+                .width(260.dp)
+                .height(68.dp),
+            cornerRadius = 36.dp
+        ) {
+            content()
         }
     }
 }

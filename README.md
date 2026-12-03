@@ -1,25 +1,52 @@
 # Sonixa 🎵
 
-Sonixa is a high-resolution, offline-first Android music player built with **Jetpack Compose**, **Material 3**, and modern Android architecture. Designed with a gorgeous Apple-style Liquid Glass UI, Sonixa delivers audiophile-grade local playback with rich customization, real-time audio effects, and total privacy.
+<p align="center">
+  <img src="app/src/main/res/drawable/app_logo.png" width="120" height="120" alt="Sonixa Logo"/>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v2.4.0-brightgreen.svg?style=flat-square" alt="Version"/>
+  <img src="https://img.shields.io/badge/platform-Android-blue.svg?style=flat-square" alt="Platform"/>
+  <img src="https://img.shields.io/badge/minSdk-26%20%28Android%208.0%2B%29-orange.svg?style=flat-square" alt="Min SDK"/>
+  <img src="https://img.shields.io/badge/Compose-Material%203-purple.svg?style=flat-square" alt="Jetpack Compose"/>
+  <img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License"/>
+</p>
+
+<p align="center">
+  <b>Sonixa</b> is a high-resolution, offline-first Android music player built with <b>Jetpack Compose</b>, <b>Material 3</b>, and modern Android architecture. Designed with a gorgeous Apple-style Liquid Glass UI, Sonixa delivers audiophile-grade local playback with rich customization, real-time audio effects, ReplayGain loudness normalization, and total privacy.
+</p>
 
 ---
 
-## ✨ Key Features
+## 📑 Table of Contents
 
-### 🎧 Audiophile Playback & Audio Effects
+- [✨ Key Features](#-key-features-v240)
+- [🏛️ Architecture & Tech Stack](#️-architecture--tech-stack)
+- [📦 Project Structure](#-project-structure)
+- [🚀 Getting Started](#-getting-started)
+- [🧪 Testing](#-testing)
+- [☕ Support Me](#-support-me)
+- [📄 License](#-license)
+
+---
+
+## ✨ Key Features (v2.4.0)
+
+### 🎧 Audiophile Playback & ReplayGain
 - **High-Resolution Support**: Flawless playback of FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.
-- **5-Band Equalizer**: Custom 5-band frequency slider control with preset chips (*Flat*, *Rock*, *Pop*, *Jazz*, *Bass*).
-- **Bass Boost & Virtualizer**: Adjustable bass enhancement and virtual surround audio effects.
+- **ReplayGain & Loudness Normalization**: Automatic gain compensation parsing `REPLAYGAIN_TRACK_GAIN` and `REPLAYGAIN_ALBUM_GAIN` tags to maintain consistent listening volume across shuffled libraries.
+- **5-Band Equalizer & DSP**: Custom 5-band frequency slider control with preset chips (*Flat*, *Rock*, *Pop*, *Jazz*, *Bass*), adjustable bass boost, and virtualizer.
 - **Real-Time Audio Visualizer**: Dynamic waveform spectrum visualizer (`WaveformIcon`) reflecting active audio playback.
 - **Background Playback & Resume Protection**: Resilient foreground `MediaSessionService` with Bluetooth / audio device auto-resume conflict protection.
 
-### 📜 Live Synced Lyrics & Cover Integration
+### 📜 Dual-Line Synced Lyrics & Cover Integration
 - **Synced & Plain Lyrics**: Support for `.lrc` timestamped lyrics and plain text formats.
+- **Dual-Line Sub-Lines**: Support for primary lyrics alongside romanized or translated sub-lines (e.g., Japanese/Korean/Spanish lyrics).
 - **Cover Art / Lyrics Toggle**: Switch between album cover artwork and live scrolling synchronized lyrics directly in the Now Playing thumbnail area.
-- **Tap-to-Seek**: Tap any lyric line to instantly jump playback to that timestamp.
-- **Context Editing**: Built-in editor to add or paste lyrics for any track.
+- **Tap-to-Seek & Editing**: Tap any lyric line to instantly jump playback to that timestamp, or use the built-in editor to add/paste lyrics.
 
 ### ⏱️ Smart Utilities & Organization
+- **Custom Thumbnails**: Select and store custom local image thumbnails for individual songs, albums, and artists.
 - **Sleep Timer**: Custom timer durations with a revolving animated hourglass indicator.
 - **Playlists & Auto-Playlists**: Dedicated management for custom playlists with thumb-directional floating creation buttons, Favorites, Recently Played, and Most Played tracks.
 - **Smart Library Scanner & M3U Import**: MediaStore audio scanner with hidden folder exclusion, duration filters, and automatic `.m3u` / `.m3u8` playlist file importing.
@@ -29,22 +56,75 @@ Sonixa is a high-resolution, offline-first Android music player built with **Jet
 
 ### 🎨 Apple-Style Liquid Glass UI & Material 3
 - **Liquid Glassmorphism**: Configurable levels (1 to 5) featuring specular light refractions, multi-stop translucent gradients, and sharp text rendering.
-- **Dynamic Material 3 System**: Toggleable Material 3 compliance (`materialDesignEnabled`) supporting native Cards, Surfaces, NavigationBar, Switches, and Checkboxes.
+- **OLED Pure Black & 120Hz Mode**: Pitch-black backgrounds (`#000000`) for OLED power savings, plus forced 120Hz high refresh rate display optimization.
+- **Dynamic Material 3 System**: Toggleable Material 3 compliance supporting native Cards, Surfaces, NavigationBar, Switches, and Checkboxes.
 
-### 🛡️ Production Reliability
-- **Local Crash Logger**: Captures uncaught exceptions locally (`Sonixa_Debug_Log.txt`) with automatic restart recovery notifications.
-- **R8 Minification & Shrinking**: Fully optimized ProGuard / R8 rules for production builds.
+### 🛡️ Production Performance & Reliability
+- **Paging 3 Ready**: Room database `PagingSource` (`getPagedSongs`) architecture prepared for high-performance lazy loading across massive 10,000+ track libraries.
+- **Memory Optimized**: Coil image downsampling (`Precision.INEXACT`) preventing OOM memory spikes during rapid list scrolling.
+- **Local Crash Logger**: Captures uncaught exceptions locally (`Sonexa_Debug_Log.txt`) with automatic restart recovery notifications.
 
 ---
 
 ## 🏛️ Architecture & Tech Stack
 
-- **UI**: Jetpack Compose, Material 3, Custom Canvas Art (`WaveformIcon`, `LyricsIcon`), Liquid Glassmorphism.
-- **Architecture**: MVVM (Model-View-ViewModel) with Unidirectional Data Flow (UDF).
-- **Dependency Injection**: Dagger Hilt.
-- **Concurrency**: Kotlin Coroutines & `StateFlow`.
-- **Local Storage**: Room Database & Jetpack DataStore preferences.
-- **Media Engine**: AndroidX Media3 ExoPlayer & `MediaSessionService`.
+Sonixa adopts a strict **Unidirectional Data Flow (UDF)** package structure (`com.pixelpushers.sonixa`):
+
+```
+┌────────────────────────────────────────────────────────┐
+│                        ui/                             │
+│         (Jetpack Compose Screens, ViewModels, Theme)   │
+└──────────────────────────┬─────────────────────────────┘
+                           │ controls / observes
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│                      service/                          │
+│     (Media3 ExoPlayer, PlaybackService, AudioFx)       │
+└──────────────────────────┬─────────────────────────────┘
+                           │ reads / writes
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│                      data/ & util/                     │
+│    (Room DB Paging, MediaStore Scanner, DataStore)     │
+└────────────────────────────────────────────────────────┘
+```
+
+| Layer / Component | Technologies & Frameworks |
+| :--- | :--- |
+| **UI & Presentation** | Jetpack Compose, Material 3, Navigation 3, Compose Animations |
+| **Media Playback** | AndroidX Media3 ExoPlayer, `MediaSessionService` |
+| **Dependency Injection** | Dagger Hilt |
+| **Concurrency** | Kotlin Coroutines & `StateFlow` |
+| **Persistence** | Room Database (`PagingSource`), Jetpack DataStore Preferences |
+| **Image Loading** | Coil (`AsyncImage` with memory-optimized downsampling) |
+
+---
+
+## 📦 Project Structure
+
+```
+app/src/main/java/com/pixelpushers/sonixa/
+├── data/
+│   ├── local/          # Room Database, DAOs (SongDao, PlaylistDao, LyricsDao), Entities
+│   ├── preferences/    # Jetpack DataStore Preferences Repository
+│   ├── repository/     # Notification & Repository managers
+│   └── scanner/        # MediaStore Scanner & M3U Importer
+├── service/            # PlaybackService, MusicPlayerManager, AudioFxController
+├── ui/
+│   ├── components/     # Liquid Glass Cards, Pills, Navigation Bar, Placeholders
+│   ├── equalizer/      # 5-Band Equalizer & Visualizer Spectrum
+│   ├── library/        # Music Library Screen, Views, and ViewModels
+│   ├── lyrics/         # Synced LRC & Plain Lyrics parser and screen
+│   ├── nowplaying/     # Now Playing Fullscreen Carousel & ViewModel
+│   ├── permission/     # Setup Wizard & Permission screens
+│   ├── playlists/      # Custom & Auto Playlists
+│   ├── queue/          # Play Queue management
+│   ├── search/         # Real-time search & recent queries
+│   ├── settings/       # App Preferences, Diagnostics & Backup
+│   ├── splash/         # Cinematic Boot Splash Screen
+│   └── theme/          # Dynamic Material 3 & Liquid Glass ColorSchemes
+└── util/               # ReplayGainCalculator, CacheManager, BackupManager, CoilOptimizer
+```
 
 ---
 
@@ -74,6 +154,14 @@ To execute unit tests (including test suites for parsers, scanners, cache manage
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+---
+
+## ☕ Support Me
+
+If you enjoy using Sonixa and want to support its continued development, bug fixes, and high-resolution audiophile features, consider buying me a coffee:
+
+[☕ Buy Me a Coffee](https://buymeacoffee.com/pixelpushers7)
 
 ---
 

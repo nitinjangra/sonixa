@@ -39,6 +39,7 @@ fun CongratulationBanner(
     visible: Boolean,
     onDismiss: () -> Unit,
     glassmorphicLevel: Int = 3,
+    materialDesignEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(visible) {
@@ -63,6 +64,7 @@ fun CongratulationBanner(
         ) {
             GlassCard(
                 glassmorphicLevel = glassmorphicLevel,
+                materialDesignEnabled = materialDesignEnabled,
                 cornerRadius = 32.dp,
                 modifier = Modifier
                     .fillMaxWidth(0.85f)

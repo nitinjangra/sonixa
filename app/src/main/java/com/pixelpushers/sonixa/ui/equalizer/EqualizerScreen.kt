@@ -131,6 +131,7 @@ fun EqualizerScreen(
             if (state.isEnabled) {
                 GlassCard(
                     glassmorphicLevel = glassmorphicLevel,
+                    materialDesignEnabled = materialDesignEnabled,
                     cornerRadius = 16.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -230,6 +231,7 @@ fun EqualizerScreen(
             // 5-Band Equalizer Card with True Vertical Sliders (36% Viewport Height, Greyed out when disabled)
             GlassCard(
                 glassmorphicLevel = glassmorphicLevel,
+                materialDesignEnabled = materialDesignEnabled,
                 cornerRadius = 24.dp,
                 modifier = Modifier
                     .fillMaxWidth()

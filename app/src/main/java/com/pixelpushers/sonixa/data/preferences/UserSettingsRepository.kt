@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
+import com.pixelpushers.sonixa.util.ReplayGainMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -89,7 +90,8 @@ data class UserSettings(
     val showArtistsView: Boolean = true,
     val showFoldersView: Boolean = true,
     val miniPlayerSwipeGesturesEnabled: Boolean = true,
-    val volumeNormalizationEnabled: Boolean = false
+    val volumeNormalizationEnabled: Boolean = false,
+    val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK
 )
 
 @Singleton
@@ -150,6 +152,7 @@ class UserSettingsRepository @Inject constructor(
         val SHOW_FOLDERS_VIEW = booleanPreferencesKey("show_folders_view")
         val MINI_PLAYER_SWIPE_GESTURES_ENABLED = booleanPreferencesKey("mini_player_swipe_gestures_enabled")
         val VOLUME_NORMALIZATION_ENABLED = booleanPreferencesKey("volume_normalization_enabled")
+        val REPLAYGAIN_MODE = stringPreferencesKey("replay_gain_mode")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -218,7 +221,12 @@ class UserSettingsRepository @Inject constructor(
             showArtistsView = prefs[Keys.SHOW_ARTISTS_VIEW] ?: true,
             showFoldersView = prefs[Keys.SHOW_FOLDERS_VIEW] ?: true,
             miniPlayerSwipeGesturesEnabled = prefs[Keys.MINI_PLAYER_SWIPE_GESTURES_ENABLED] ?: true,
-            volumeNormalizationEnabled = prefs[Keys.VOLUME_NORMALIZATION_ENABLED] ?: false
+            volumeNormalizationEnabled = prefs[Keys.VOLUME_NORMALIZATION_ENABLED] ?: false,
+            replayGainMode = try {
+                ReplayGainMode.valueOf(prefs[Keys.REPLAYGAIN_MODE] ?: ReplayGainMode.TRACK.name)
+            } catch (_: Exception) {
+                ReplayGainMode.TRACK
+            }
         )
     }
 
@@ -227,6 +235,7 @@ class UserSettingsRepository @Inject constructor(
     suspend fun setShowFoldersView(enabled: Boolean) = updatePreference(Keys.SHOW_FOLDERS_VIEW, enabled)
     suspend fun setMiniPlayerSwipeGesturesEnabled(enabled: Boolean) = updatePreference(Keys.MINI_PLAYER_SWIPE_GESTURES_ENABLED, enabled)
     suspend fun setVolumeNormalizationEnabled(enabled: Boolean) = updatePreference(Keys.VOLUME_NORMALIZATION_ENABLED, enabled)
+    suspend fun setReplayGainMode(mode: ReplayGainMode) = updatePreference(Keys.REPLAYGAIN_MODE, mode.name)
 
 
 

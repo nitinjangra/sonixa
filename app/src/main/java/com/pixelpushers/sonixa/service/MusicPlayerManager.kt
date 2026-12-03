@@ -12,6 +12,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import com.pixelpushers.sonixa.util.ReplayGainCalculator
+import com.pixelpushers.sonixa.util.ReplayGainMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,9 @@ class MusicPlayerManager @Inject constructor(
     var mediaController: MediaController? = null
         private set
 
+    private var currentQueue: List<SongEntity> = emptyList()
+    private var cachedSettings: com.pixelpushers.sonixa.data.preferences.UserSettings = com.pixelpushers.sonixa.data.preferences.UserSettings()
+
     private val _playbackState = MutableStateFlow(PlaybackStateModel())
     val playbackState: StateFlow<PlaybackStateModel> = _playbackState.asStateFlow()
 
@@ -43,6 +48,26 @@ class MusicPlayerManager @Inject constructor(
     val currentMediaIndex: StateFlow<Int> = _currentMediaIndex.asStateFlow()
 
     init {
+        scope.launch {
+            var retryDelayMs = 500L
+            while (true) {
+                try {
+                    settingsRepository.userSettingsFlow.collect { settings ->
+                        cachedSettings = settings
+                        retryDelayMs = 500L
+                    }
+                    break
+                } catch (_: java.io.IOException) {
+                    delay(retryDelayMs)
+                    retryDelayMs = (retryDelayMs * 2).coerceAtMost(10000L)
+                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    throw e
+                }
+            }
+        }
+
         // Volume observer to pause when media volume reaches 0 (driven by settings toggle)
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
         val volumeObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
@@ -52,13 +77,8 @@ class MusicPlayerManager @Inject constructor(
                     val currentVolume = audioManager?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) ?: 1
                     if (currentVolume == 0) {
                         val controller = mediaController
-                        if (controller != null && controller.isPlaying) {
-                            scope.launch {
-                                val settings = settingsRepository.userSettingsFlow.first()
-                                if (settings.pauseOnZeroVolume) {
-                                    controller.pause()
-                                }
-                            }
+                        if (controller != null && controller.isPlaying && cachedSettings.pauseOnZeroVolume) {
+                            controller.pause()
                         }
                     }
                 } catch (_: Exception) {}
@@ -124,27 +144,40 @@ class MusicPlayerManager @Inject constructor(
                         durationMs = dur
                     )
 
-                    // Crossfade & Gapless volume envelope
+                    // Crossfade, Gapless & ReplayGain volume envelope
                     try {
-                        val settings = settingsRepository.userSettingsFlow.first()
+                        val settings = cachedSettings
                         val crossfadeMs = settings.crossfadeSeconds * 1000L
+
+                        var targetVolume = 1.0f
+                        if (settings.volumeNormalizationEnabled && settings.replayGainMode != ReplayGainMode.OFF) {
+                            val currentSong = currentQueue.getOrNull(controller.currentMediaItemIndex)
+                            if (currentSong != null) {
+                                val gainDb = if (settings.replayGainMode == ReplayGainMode.ALBUM) currentSong.albumGain else currentSong.trackGain
+                                targetVolume = ReplayGainCalculator.dbToMultiplier(gainDb).coerceIn(0.0f, 1.0f)
+                            }
+                        }
 
                         if (controller.isPlaying && crossfadeMs > 0 && dur > crossfadeMs * 2) {
                             val remainingMs = dur - pos
                             if (remainingMs in 1..crossfadeMs && controller.hasNextMediaItem()) {
                                 val fadeOutFraction = (remainingMs.toFloat() / crossfadeMs).coerceIn(0.05f, 1f)
-                                controller.volume = fadeOutFraction
+                                controller.volume = fadeOutFraction * targetVolume
                                 isCrossfading = true
                             } else if (isCrossfading && pos in 0..crossfadeMs) {
                                 val fadeInFraction = (pos.toFloat() / crossfadeMs).coerceIn(0.05f, 1f)
-                                controller.volume = fadeInFraction
+                                controller.volume = fadeInFraction * targetVolume
                             } else if (isCrossfading && pos > crossfadeMs) {
-                                controller.volume = 1.0f
+                                controller.volume = targetVolume
                                 isCrossfading = false
+                            } else {
+                                if (!isCrossfading && controller.volume != targetVolume) {
+                                    controller.volume = targetVolume
+                                }
                             }
                         } else {
-                            if (controller.volume != 1.0f) {
-                                controller.volume = 1.0f
+                            if (controller.volume != targetVolume) {
+                                controller.volume = targetVolume
                             }
                             isCrossfading = false
                         }
@@ -154,11 +187,20 @@ class MusicPlayerManager @Inject constructor(
         }
     }
 
-    fun playQueue(queue: List<SongEntity>, startIndex: Int, startPositionMs: Long = 0L) {
+    fun updateQueueMetadata(refreshedSongs: List<SongEntity>) {
+        if (currentQueue.isEmpty() || refreshedSongs.isEmpty()) return
+        val songMap = refreshedSongs.associateBy { it.id }
+        currentQueue = currentQueue.map { song ->
+            songMap[song.id] ?: song
+        }
+    }
+
+    fun playQueue(queue: List<SongEntity>, startIndex: Int, startPositionMs: Long = 0L, playWhenReady: Boolean = true) {
         scope.launch {
             try {
                 val controller = mediaController
                 if (controller != null && queue.isNotEmpty()) {
+                    currentQueue = queue
                     val mediaItems = queue.map { song ->
                         val metadata = MediaMetadata.Builder()
                             .setTitle(song.title)
@@ -184,10 +226,23 @@ class MusicPlayerManager @Inject constructor(
                             .build()
                     }
 
+                    val settings = cachedSettings
+                    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                    val finalPlayWhenReady = if (playWhenReady && settings.preventResumeIfAudioPlaying && (audioManager?.isMusicActive == true)) {
+                        false
+                    } else {
+                        playWhenReady
+                    }
+
                     controller.setMediaItems(mediaItems)
                     controller.seekTo(startIndex.coerceIn(0, queue.size - 1), startPositionMs.coerceAtLeast(0L))
                     controller.prepare()
-                    controller.play()
+                    controller.playWhenReady = finalPlayWhenReady
+                    if (finalPlayWhenReady) {
+                        controller.play()
+                    } else {
+                        controller.pause()
+                    }
                 }
             } catch (_: Exception) {}
         }

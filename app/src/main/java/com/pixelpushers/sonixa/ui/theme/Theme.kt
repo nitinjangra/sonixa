@@ -46,6 +46,15 @@ private val BlackColorScheme = darkColorScheme(
     onSurfaceVariant = MutedTextBlack
 )
 
+fun resolveIsDark(appTheme: AppTheme, isSystemDark: Boolean, isNightTime: Boolean): Boolean {
+    return when (appTheme) {
+        AppTheme.SYSTEM -> isSystemDark
+        AppTheme.LIGHT -> false
+        AppTheme.DARK, AppTheme.BLACK -> true
+        AppTheme.DAY_NIGHT_AUTO -> isNightTime
+    }
+}
+
 @Composable
 fun SonixaTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
@@ -59,8 +68,10 @@ fun SonixaTheme(
 
     val isNightTime = remember {
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        hour < 6 || hour >= 18
+        hour !in 6..17
     }
+
+    val isDark = resolveIsDark(appTheme, isSystemDark, isNightTime)
 
     val baseColorScheme = when (appTheme) {
         AppTheme.SYSTEM -> if (isSystemDark) DarkColorScheme else LightColorScheme
@@ -72,10 +83,12 @@ fun SonixaTheme(
 
     val finalColorScheme = when {
         dynamicAccentColor != null -> {
-            baseColorScheme.copy(primary = dynamicAccentColor)
+            val fallbackBase = if (appTheme == AppTheme.BLACK) BlackColorScheme else baseColorScheme
+            fallbackBase.copy(primary = dynamicAccentColor)
         }
+        appTheme == AppTheme.BLACK -> BlackColorScheme
         materialDesignEnabled && materialYouEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (isSystemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         else -> {
             baseColorScheme
