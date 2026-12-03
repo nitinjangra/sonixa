@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+  <!-- Outer Disc Silver Body -->
+  <path
+      android:fillColor="#E0E0E0"
+      android:pathData="M100,10 A90,90 0,1 1 100,190 A90,90 0,1 1 100,10 Z"/>
+  <!-- Metallic Sheen Wedges -->
+  <path
+      android:fillColor="#FFFFFF"
+      android:fillAlpha="0.6"
+      android:pathData="M100,100 L160,30 A90,90 0,0 0 100,10 Z"/>
+  <path
+      android:fillColor="#9E9E9E"
+      android:fillAlpha="0.5"
+      android:pathData="M100,100 L40,170 A90,90 0,0 0 100,190 Z"/>
+  <path
+      android:fillColor="#CCCCCC"
+      android:fillAlpha="0.7"
+      android:pathData="M100,100 L190,100 A90,90 0,0 0 160,30 Z"/>
+  <!-- Concentric Track Ring -->
+  <path
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="2"
+      android:fillColor="#00000000"
+      android:pathData="M100,100 m-65,0 a65,65 0,1 1 130,0 a65,65 0,1 1 -130,0"/>
+  <path
+      android:strokeColor="#9E9E9E"
+      android:strokeWidth="1.5"
+      android:fillColor="#00000000"
+      android:pathData="M100,100 m-45,0 a45,45 0,1 1 90,0 a45,45 0,1 1 -90,0"/>
+  <!-- Inner Plastic Hub Ring -->
+  <path
+      android:fillColor="#B0B0B0"
+      android:pathData="M100,100 m-30,0 a30,30 0,1 1 60,0 a30,30 0,1 1 -60,0"/>
+  <path
+      android:fillColor="#E8E8E8"
+      android:pathData="M100,100 m-24,0 a24,24 0,1 1 48,0 a24,24 0,1 1 -48,0"/>
+  <!-- Center Spindle Hole -->
+  <path
+      android:fillColor="#424242"
+      android:pathData="M100,100 m-12,0 a12,12 0,1 1 24,0 a12,12 0,1 1 -24,0"/>
+  <path
+      android:fillColor="#212121"
+      android:pathData="M100,100 m-8,0 a8,8 0,1 1 16,0 a8,8 0,1 1 -16,0"/>
+</vector>
