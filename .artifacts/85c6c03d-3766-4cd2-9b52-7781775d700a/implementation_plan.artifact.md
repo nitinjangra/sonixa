@@ -15,7 +15,7 @@ Enhance the settings experience in Sonixa with improved visual organization, cat
 
 ### UI / Settings Module
 
-#### [MODIFY] [SettingsScreen.kt](file:///Users/nitinjangra/AndroidStudioProjects/SonicCanvas/app/src/main/java/com/pixelpushers/sonixa/ui/settings/SettingsScreen.kt)
+#### [MODIFY] [SettingsScreen.kt](app/src/main/java/com/pixelpushers/sonixa/ui/settings/SettingsScreen.kt)
 - Add a top search bar to filter settings items on the fly.
 - Enhance category headers with contextual vector icons.
 - Polish spacing, typography, and card grouping.
