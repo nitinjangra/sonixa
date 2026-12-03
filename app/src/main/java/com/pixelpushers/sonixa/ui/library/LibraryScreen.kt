@@ -164,7 +164,8 @@ fun LibraryScreen(
     onResumeSetup: () -> Unit = {},
     showAlbumsView: Boolean = true,
     showArtistsView: Boolean = true,
-    showFoldersView: Boolean = true
+    showFoldersView: Boolean = true,
+    onOpenChangelog: (() -> Unit)? = null
 ) {
     val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
         LibrarySection.entries.filter { section ->
@@ -1182,6 +1183,10 @@ fun LibraryScreen(
             NotificationsSheet(
                 notifications = notifications,
                 onClear = onClearNotifications,
+                onOpenChangelog = {
+                    showNotificationsSheet = false
+                    onOpenChangelog?.invoke()
+                },
                 onDismiss = { showNotificationsSheet = false },
                 materialDesignEnabled = materialDesignEnabled
             )
@@ -2447,6 +2452,7 @@ fun getCategoryBadgeColors(category: NotificationCategory): CategoryBadgeColors 
 fun NotificationsSheet(
     notifications: List<AppNotification>,
     onClear: () -> Unit,
+    onOpenChangelog: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     materialDesignEnabled: Boolean = true
 ) {
@@ -2607,11 +2613,18 @@ fun NotificationsSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredNotifications, key = { it.id }) { notif ->
+                        val isReleaseNote = notif.category == NotificationCategory.RELEASE_NOTES
+                        val clickModifier = if (isReleaseNote && onOpenChangelog != null) {
+                            Modifier.clickable { onOpenChangelog() }
+                        } else {
+                            Modifier
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                .then(clickModifier)
                                 .padding(16.dp)
                         ) {
                             Row(
