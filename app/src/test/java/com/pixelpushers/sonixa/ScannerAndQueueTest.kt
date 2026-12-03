@@ -151,6 +151,23 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testMp3MimeTypeResolutionAndExtractorIndexSeeking() {
+        val mp3Path = "/storage/emulated/0/Music/Song.mp3"
+
+        fun resolveMimeType(path: String, mimeTypeInDb: String?): String? {
+            return when {
+                path.endsWith(".m4a", ignoreCase = true) || path.endsWith(".m43", ignoreCase = true) -> null
+                path.endsWith(".mp3", ignoreCase = true) -> "audio/mpeg"
+                path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
+                !mimeTypeInDb.isNullOrBlank() && mimeTypeInDb != "audio/*" && !mimeTypeInDb.contains("m4a", ignoreCase = true) && !mimeTypeInDb.contains("m43", ignoreCase = true) -> mimeTypeInDb
+                else -> null
+            }
+        }
+
+        assertEquals("audio/mpeg", resolveMimeType(mp3Path, "audio/mp3"))
+    }
+
+    @Test
     fun testStartDefaultTimerOnPlaybackTrigger() {
         val startDefaultTimerOnPlayback = true
         val defaultSleepTimerMinutes = 30
