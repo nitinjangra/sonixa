@@ -174,6 +174,7 @@ fun SettingsScreen(
                 onSetCustomSongThumbnailUri = onSetCustomSongThumbnailUri,
                 onSetCustomAlbumThumbnailUri = onSetCustomAlbumThumbnailUri,
                 onSetCustomArtistThumbnailUri = onSetCustomArtistThumbnailUri,
+                onSetDefaultThumbnailIndex = onSetDefaultThumbnailIndex,
                 onAddRecentAlbumThumbnail = onAddRecentAlbumThumbnail,
                 onBack = { showThumbnailSettingsPage = false }
             )
@@ -1898,6 +1899,7 @@ fun ThumbnailSettingsPage(
     onSetCustomSongThumbnailUri: (String?) -> Unit,
     onSetCustomAlbumThumbnailUri: (String?) -> Unit,
     onSetCustomArtistThumbnailUri: (String?) -> Unit,
+    onSetDefaultThumbnailIndex: (Int) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -2038,6 +2040,43 @@ fun ThumbnailSettingsPage(
                                         TextButton(onClick = { onSetCustomAlbumThumbnailUri(null) }) {
                                             Text("Reset to Default", color = MaterialTheme.colorScheme.error)
                                         }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Sample Thumbnail Styles (Includes Classic CD)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                            ) {
+                                items(DefaultThumbnailStyle.entries.size) { index ->
+                                    val isSelected = settings.defaultAlbumThumbnailIndex == index && settings.customAlbumThumbnailUri == null
+                                    Box(
+                                        modifier = Modifier
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .clickable {
+                                                onSetDefaultThumbnailIndex(index)
+                                                onSetCustomAlbumThumbnailUri(null)
+                                            }
+                                    ) {
+                                        DefaultAlbumArtPlaceholder(
+                                            styleIndex = index,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 20.dp
+                                        )
                                     }
                                 }
                             }
