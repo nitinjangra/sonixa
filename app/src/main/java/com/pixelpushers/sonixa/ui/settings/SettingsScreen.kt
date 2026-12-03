@@ -154,6 +154,7 @@ fun SettingsScreen(
     var showDefaultSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
+    var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -328,12 +329,13 @@ fun SettingsScreen(
             val showBackupSection = showExport || showImport
 
             val showSonixaAbout = matches("Sonixa", "Version 2.4.0 (High-Res Audio Player)")
+            val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showGitHub = matches("GitHub Repository", "Explore source code, contribute, or star the project")
             val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showGitHub || showCoffee || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showVersionHistory || showGitHub || showCoffee || showPrivacy || showMadeWithLove
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -692,6 +694,13 @@ fun SettingsScreen(
                                     onClick = { }
                                 )
                             }
+                            if (showVersionHistory) {
+                                SettingsRowClickable(
+                                    title = "Version History & Release Notes 📜",
+                                    subtitle = "View changelogs and release notes for all versions",
+                                    onClick = { showVersionHistorySheet = true }
+                                )
+                            }
                             if (showGitHub) {
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
@@ -808,6 +817,14 @@ fun SettingsScreen(
                     showDefaultSleepTimerSheet = false
                 },
                 onDismiss = { showDefaultSleepTimerSheet = false }
+            )
+        }
+
+        if (showVersionHistorySheet) {
+            com.pixelpushers.sonixa.ui.components.ChangelogSheet(
+                onDismiss = { showVersionHistorySheet = false },
+                glassmorphicLevel = settings.glassmorphicLevel,
+                materialDesignEnabled = settings.materialDesignEnabled
             )
         }
     }

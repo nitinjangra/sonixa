@@ -91,7 +91,8 @@ data class UserSettings(
     val showFoldersView: Boolean = true,
     val miniPlayerSwipeGesturesEnabled: Boolean = true,
     val volumeNormalizationEnabled: Boolean = false,
-    val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK
+    val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK,
+    val lastSeenVersionCode: Int = 0
 )
 
 @Singleton
@@ -153,6 +154,7 @@ class UserSettingsRepository @Inject constructor(
         val MINI_PLAYER_SWIPE_GESTURES_ENABLED = booleanPreferencesKey("mini_player_swipe_gestures_enabled")
         val VOLUME_NORMALIZATION_ENABLED = booleanPreferencesKey("volume_normalization_enabled")
         val REPLAYGAIN_MODE = stringPreferencesKey("replay_gain_mode")
+        val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -226,9 +228,12 @@ class UserSettingsRepository @Inject constructor(
                 ReplayGainMode.valueOf(prefs[Keys.REPLAYGAIN_MODE] ?: ReplayGainMode.TRACK.name)
             } catch (_: Exception) {
                 ReplayGainMode.TRACK
-            }
+            },
+            lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0
         )
     }
+
+    suspend fun setLastSeenVersionCode(code: Int) = updatePreference(Keys.LAST_SEEN_VERSION_CODE, code)
 
     suspend fun setShowAlbumsView(enabled: Boolean) = updatePreference(Keys.SHOW_ALBUMS_VIEW, enabled)
     suspend fun setShowArtistsView(enabled: Boolean) = updatePreference(Keys.SHOW_ARTISTS_VIEW, enabled)

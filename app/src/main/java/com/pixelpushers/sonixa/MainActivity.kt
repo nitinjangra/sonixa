@@ -297,6 +297,30 @@ fun MainAppContent(
     var showCongratulationBanner by remember { mutableStateOf(false) }
     var isSetupBypassed by remember { mutableStateOf(false) }
     var initialShowMusicScanPage by remember { mutableStateOf(false) }
+    var showChangelogSheet by remember { mutableStateOf(false) }
+
+    val currentVersionCode = remember(activityContext) {
+        try {
+            val pInfo = activityContext.packageManager.getPackageInfo(activityContext.packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+        } catch (_: Exception) {
+            6
+        }
+    }
+
+    LaunchedEffect(currentVersionCode, settings.lastSeenVersionCode, showSplashScreen) {
+        if (!showSplashScreen && settings.lastSeenVersionCode > 0 && currentVersionCode > settings.lastSeenVersionCode) {
+            showChangelogSheet = true
+            settingsViewModel.setLastSeenVersionCode(currentVersionCode)
+        } else if (settings.lastSeenVersionCode == 0) {
+            settingsViewModel.setLastSeenVersionCode(currentVersionCode)
+        }
+    }
 
     if (showSplashScreen) {
         SplashScreen(
@@ -585,6 +609,14 @@ fun MainAppContent(
                     materialDesignEnabled = settings.materialDesignEnabled,
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (showChangelogSheet) {
+                    com.pixelpushers.sonixa.ui.components.ChangelogSheet(
+                        onDismiss = { showChangelogSheet = false },
+                        glassmorphicLevel = settings.glassmorphicLevel,
+                        materialDesignEnabled = settings.materialDesignEnabled
+                    )
+                }
 
                 // Fullscreen Overlays with Smooth Bounce Transition on Minimize
                 AnimatedVisibility(
