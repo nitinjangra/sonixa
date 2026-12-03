@@ -1815,13 +1815,27 @@ fun MusicLibraryDiagnosticsDialog(
 fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net.Uri, fileNamePrefix: String): String? {
     return try {
         val thumbDir = java.io.File(context.filesDir, "custom_thumbnails").apply { if (!exists()) mkdirs() }
-        val destFile = java.io.File(thumbDir, "${fileNamePrefix}.jpg")
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            destFile.outputStream().use { outputStream ->
+        val destFile = java.io.File(thumbDir, "${fileNamePrefix}_${System.currentTimeMillis()}.jpg")
+        val tempFile = java.io.File.createTempFile("upload_", ".tmp", thumbDir)
+
+        val success = context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            tempFile.outputStream().use { outputStream ->
                 inputStream.copyTo(outputStream)
+                true
             }
-        } ?: return null
-        destFile.absolutePath
+        } ?: false
+
+        if (success) {
+            if (tempFile.renameTo(destFile)) {
+                destFile.absolutePath
+            } else {
+                tempFile.delete()
+                null
+            }
+        } else {
+            tempFile.delete()
+            null
+        }
     } catch (_: Exception) {
         null
     }
