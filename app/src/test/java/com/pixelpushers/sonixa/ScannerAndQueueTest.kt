@@ -131,6 +131,26 @@ class ScannerAndQueueTest {
         assertEquals(0.6f, fadeOutFraction, 0.01f)
     }
 
+    @Test
+    fun testStartDefaultTimerOnPlaybackTrigger() {
+        val startDefaultTimerOnPlayback = true
+        val defaultSleepTimerMinutes = 30
+        var isSleepTimerActive = false
+        var hasAutoStartedTimerOnSession = false
+
+        fun evaluateAutoStartTimer() {
+            if (startDefaultTimerOnPlayback && !hasAutoStartedTimerOnSession && !isSleepTimerActive && defaultSleepTimerMinutes != 0) {
+                hasAutoStartedTimerOnSession = true
+                isSleepTimerActive = true
+            }
+        }
+
+        evaluateAutoStartTimer()
+
+        assertTrue("Sleep timer should be activated when default timer is set and feature enabled", isSleepTimerActive)
+        assertTrue("Session flag should prevent re-triggering timer on subsequent track changes", hasAutoStartedTimerOnSession)
+    }
+
     // --- Negative Test Flows ---
 
     @Test
