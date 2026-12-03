@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.4.0] - 2026-04-02
+
+### Added
+- **ReplayGain & Loudness Normalization**:
+  - Automatic gain compensation parsing `REPLAYGAIN_TRACK_GAIN` and `REPLAYGAIN_ALBUM_GAIN` tags from FLAC/MP3 metadata to maintain consistent volume across shuffled playlists.
+- **Dual-Line Synced Lyrics**:
+  - Enhanced `.lrc` parser supporting primary lyrics alongside romanized or translated sub-lines.
+- **Custom Image Thumbnails**:
+  - Local custom image pickers with temporary file publishing and unique timestamped keying for song, album, and artist thumbnails.
+- **Paging 3 Room Integration**:
+  - Room database `PagingSource` (`getPagedSongs`) architecture prepared for high-performance lazy loading across massive 10,000+ track libraries.
+- **Coil Image Memory Optimization**:
+  - Optimized Coil image requests (`Precision.INEXACT`) with downsampling to prevent OOM memory spikes during rapid list scrolling.
+- **Setup Wizard Enhancements**:
+  - Streamlined first-run setup wizard with Material 3 linear progress indicators, fixed-height step containers, and removal of redundant skip actions.
+- **View Transitions & Glass Pill Semantics**:
+  - Refined transition easing (`FastOutSlowInEasing`), real-time touch-tracking scale on Now Playing swipe-down, `AnimatedContent` detail overlays, and selectable semantics (`Role.Tab`) in `GlassNavigationBar`.
+
+---
+
 ## [2.3.0] - 2026-04-01
 
 ### Added
