@@ -25,6 +25,7 @@
 - [📦 Project Structure](#-project-structure)
 - [🚀 Getting Started](#-getting-started)
 - [🧪 Testing](#-testing)
+- [🤝 Contributing](#-contributing)
 - [☕ Support Me](#-support-me)
 - [📄 License](#-license)
 
@@ -154,6 +155,17 @@ To execute unit tests (including test suites for parsers, scanners, cache manage
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+---
+
+## 🤝 Contributing
+
+We welcome community contributions! To get started:
+1. Fork the repository on GitHub.
+2. Clone your fork locally and create a feature branch (`git checkout -b feat/your-feature`).
+3. Follow our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
+4. Run unit tests (`./gradlew testDebugUnitTest`) to ensure everything passes.
+5. Push your branch and open a Pull Request targeting `main`.
 
 ---
 
