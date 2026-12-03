@@ -226,11 +226,19 @@ class MusicPlayerManager @Inject constructor(
                             .build()
                     }
 
+                    val settings = cachedSettings
+                    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                    val finalPlayWhenReady = if (playWhenReady && settings.preventResumeIfAudioPlaying && (audioManager?.isMusicActive == true)) {
+                        false
+                    } else {
+                        playWhenReady
+                    }
+
                     controller.setMediaItems(mediaItems)
                     controller.seekTo(startIndex.coerceIn(0, queue.size - 1), startPositionMs.coerceAtLeast(0L))
                     controller.prepare()
-                    controller.playWhenReady = playWhenReady
-                    if (playWhenReady) {
+                    controller.playWhenReady = finalPlayWhenReady
+                    if (finalPlayWhenReady) {
                         controller.play()
                     } else {
                         controller.pause()
