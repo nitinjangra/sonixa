@@ -71,10 +71,39 @@ object CacheManager {
     }
 
     fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 250L * 1024 * 1024) {
-        val currentSize = getCacheSize(context)
+        val currentSize = getCacheSizeExcludingCoil(context)
         if (currentSize > maxSizeBytes) {
             clearCacheExcludingCoil(context)
         }
+    }
+
+    private fun getCacheSizeExcludingCoil(context: Context): Long {
+        var totalSize = 0L
+        try {
+            val internalCache = context.cacheDir
+            if (internalCache != null && internalCache.exists()) {
+                totalSize += getFolderSizeExcluding(internalCache, setOf("image_cache"))
+            }
+            val externalCache = context.externalCacheDir
+            if (externalCache != null && externalCache.exists()) {
+                totalSize += getFolderSizeExcluding(externalCache, setOf("image_cache"))
+            }
+        } catch (_: Exception) {}
+        return totalSize
+    }
+
+    private fun getFolderSizeExcluding(file: File, excludeDirNames: Set<String>): Long {
+        var size = 0L
+        if (file.isDirectory) {
+            if (!excludeDirNames.contains(file.name)) {
+                file.listFiles()?.forEach { child ->
+                    size += getFolderSizeExcluding(child, excludeDirNames)
+                }
+            }
+        } else if (file.isFile) {
+            size += file.length()
+        }
+        return size
     }
 
     private fun clearCacheExcludingCoil(context: Context) {

@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa
 
 import com.pixelpushers.sonixa.data.preferences.AppTheme
+import com.pixelpushers.sonixa.ui.theme.resolveIsDark
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,51 +10,27 @@ class ThemeResolutionTest {
 
     @Test
     fun testLightAppThemeResolvesToLight() {
-        // Negative test: LIGHT theme should never resolve to dark mode
-        val isDark = when (AppTheme.LIGHT) {
-            AppTheme.LIGHT -> false
-            AppTheme.DARK, AppTheme.BLACK -> true
-            AppTheme.SYSTEM, AppTheme.DAY_NIGHT_AUTO -> false
-        }
-        assertFalse(isDark)
+        assertFalse(resolveIsDark(AppTheme.LIGHT, isSystemDark = true, isNightTime = true))
+        assertFalse(resolveIsDark(AppTheme.LIGHT, isSystemDark = false, isNightTime = false))
     }
 
     @Test
     fun testDarkAndBlackAppThemeResolvesToDark() {
-        // Positive test: DARK and BLACK themes should always resolve to dark mode
-        val isDarkDark = when (AppTheme.DARK) {
-            AppTheme.LIGHT -> false
-            AppTheme.DARK, AppTheme.BLACK -> true
-            AppTheme.SYSTEM, AppTheme.DAY_NIGHT_AUTO -> false
-        }
-        val isDarkBlack = when (AppTheme.BLACK) {
-            AppTheme.LIGHT -> false
-            AppTheme.DARK, AppTheme.BLACK -> true
-            AppTheme.SYSTEM, AppTheme.DAY_NIGHT_AUTO -> false
-        }
-        assertTrue(isDarkDark)
-        assertTrue(isDarkBlack)
+        assertTrue(resolveIsDark(AppTheme.DARK, isSystemDark = false, isNightTime = false))
+        assertTrue(resolveIsDark(AppTheme.BLACK, isSystemDark = false, isNightTime = false))
     }
 
     @Test
     fun testSystemAppThemeRespectsSystemSetting() {
-        // Test system theme resolving with both system dark (positive) and system light (negative)
-        val systemDark = true
-        val resolvedDark = when (AppTheme.SYSTEM) {
-            AppTheme.SYSTEM -> systemDark
-            AppTheme.LIGHT -> false
-            AppTheme.DARK, AppTheme.BLACK -> true
-            AppTheme.DAY_NIGHT_AUTO -> false
-        }
-        assertTrue(resolvedDark)
+        assertTrue(resolveIsDark(AppTheme.SYSTEM, isSystemDark = true, isNightTime = false))
+        assertFalse(resolveIsDark(AppTheme.SYSTEM, isSystemDark = false, isNightTime = true))
+    }
 
-        val systemLight = false
-        val resolvedLight = when (AppTheme.SYSTEM) {
-            AppTheme.SYSTEM -> systemLight
-            AppTheme.LIGHT -> false
-            AppTheme.DARK, AppTheme.BLACK -> true
-            AppTheme.DAY_NIGHT_AUTO -> false
-        }
-        assertFalse(resolvedLight)
+    @Test
+    fun testDayNightAutoThemeRespectsTime() {
+        // Night time (isNightTime = true) should resolve to dark
+        assertTrue(resolveIsDark(AppTheme.DAY_NIGHT_AUTO, isSystemDark = false, isNightTime = true))
+        // Day time (isNightTime = false) should resolve to light
+        assertFalse(resolveIsDark(AppTheme.DAY_NIGHT_AUTO, isSystemDark = true, isNightTime = false))
     }
 }
