@@ -68,7 +68,8 @@ enum class DefaultArtistThumbnailStyle(val title: String, val icon: androidx.com
     MIC("Microphone", Icons.Default.Mic),
     STAR("Artist Star", Icons.Default.Star),
     CROWN("Iconic", Icons.Default.EmojiEvents),
-    CONCERT("Concert Stage", null)
+    CONCERT("Concert Stage", null),
+    VINTAGE_MIC("Vintage Vocalist", null)
 }
 
 @Composable
@@ -298,6 +299,13 @@ fun DefaultArtistPlaceholder(
             Image(
                 painter = painterResource(id = R.drawable.artist_sample_1),
                 contentDescription = "Concert Stage",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (style == DefaultArtistThumbnailStyle.VINTAGE_MIC) {
+            Image(
+                painter = painterResource(id = R.drawable.artist_sample_2),
+                contentDescription = "Vintage Vocalist",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
