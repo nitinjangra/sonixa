@@ -870,7 +870,7 @@ fun PlaylistDetailOverlay(
             Spacer(modifier = Modifier.height(24.dp))
 
             if (songs.isEmpty()) {
-                // Empty Playlist State (Matching user screenshot)
+                val isFavoritesOrAuto = playlistEntity == null
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -881,13 +881,13 @@ fun PlaylistDetailOverlay(
                 ) {
                     // Overlapping cards illustration
                     EmptyPlaylistIllustration(
-                        onAddClick = { showAddSongsSheet = true }
+                        onAddClick = { if (playlistEntity != null) showAddSongsSheet = true }
                     )
 
                     Spacer(modifier = Modifier.height(28.dp))
 
                     Text(
-                        text = "Your playlist is waiting for its first song",
+                        text = if (isFavoritesOrAuto) "No favorite tracks yet" else "Your playlist is waiting for its first song",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -898,7 +898,7 @@ fun PlaylistDetailOverlay(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "Add tracks from your library or batch-select from your favorites to get started.",
+                        text = if (isFavoritesOrAuto) "Tap the heart icon on any song to add it to your Favorites." else "Add tracks from your library or batch-select from your favorites to get started.",
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -906,22 +906,24 @@ fun PlaylistDetailOverlay(
                         modifier = Modifier.padding(horizontal = 24.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(28.dp))
+                    if (playlistEntity != null) {
+                        Spacer(modifier = Modifier.height(28.dp))
 
-                    Button(
-                        onClick = { showAddSongsSheet = true },
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        Text(
-                            text = "Add songs",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black
-                        )
+                        Button(
+                            onClick = { showAddSongsSheet = true },
+                            shape = RoundedCornerShape(24.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Text(
+                                text = "Add songs",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
+                        }
                     }
                 }
             } else {
