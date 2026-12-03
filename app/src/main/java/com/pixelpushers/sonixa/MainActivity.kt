@@ -490,6 +490,7 @@ fun MainAppContent(
                             onRestoreBackup = onRestoreBackup,
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
+                            onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },
                             onSetCustomSongThumbnailUri = { settingsViewModel.setCustomSongThumbnailUri(it) },
                             onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
                             onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
