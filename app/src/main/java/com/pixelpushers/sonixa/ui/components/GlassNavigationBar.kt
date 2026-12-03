@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,7 +105,9 @@ fun GlassNavigationBar(
                         }
                         .clip(RoundedCornerShape(20.dp))
                         .background(backgroundColor)
-                        .clickable(
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) {
