@@ -210,6 +210,7 @@ class MusicPlayerManager @Inject constructor(
 
                         val mimeType = when {
                             song.path.endsWith(".m4a", ignoreCase = true) || song.path.endsWith(".m43", ignoreCase = true) -> null
+                            song.path.endsWith(".mp3", ignoreCase = true) -> "audio/mpeg"
                             song.path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
                             !song.mimeType.isNullOrBlank() && song.mimeType != "audio/*" && !song.mimeType.contains("m4a", ignoreCase = true) && !song.mimeType.contains("m43", ignoreCase = true) -> song.mimeType
                             else -> null
