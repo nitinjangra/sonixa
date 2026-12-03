@@ -502,6 +502,7 @@ fun MainAppContent(
                             onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
                             onSetSongClickBehavior = { settingsViewModel.setSongClickBehavior(it) },
                             onSetDefaultThumbnailIndex = { settingsViewModel.setDefaultThumbnailIndex(it) },
+                            onSetDefaultSongThumbnailIndex = { settingsViewModel.setDefaultSongThumbnailIndex(it) },
                             onSetResumePlaybackOnStart = { settingsViewModel.setResumePlaybackOnStart(it) },
                             onSetPauseOnAudioDisconnect = { settingsViewModel.setPauseOnAudioDisconnect(it) },
                             onSetPauseOnZeroVolume = { settingsViewModel.setPauseOnZeroVolume(it) },
