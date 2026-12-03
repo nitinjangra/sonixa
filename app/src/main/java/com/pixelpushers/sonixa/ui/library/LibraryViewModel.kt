@@ -85,6 +85,10 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
+    fun replaceReleaseNotesNotification(title: String, message: String) {
+        notificationRepository.replaceReleaseNotesNotification(title, message)
+    }
+
     fun deleteSongs(songIds: List<Long>) {
         viewModelScope.launch(Dispatchers.IO) {
             songDao.deleteSongsByIds(songIds)
