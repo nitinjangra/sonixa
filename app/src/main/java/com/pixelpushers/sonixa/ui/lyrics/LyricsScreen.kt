@@ -72,6 +72,26 @@ fun LyricsScreen(
 
     var showAddLyricsDialog by remember { mutableStateOf(false) }
     var inputText by remember { mutableStateOf("") }
+
+    val openDialogWithExistingLyrics = {
+        inputText = if (uiState.isSynced && uiState.lyricsLines.isNotEmpty()) {
+            uiState.lyricsLines.joinToString("\n") { line ->
+                val totalSec = line.timestampMs / 1000
+                val min = totalSec / 60
+                val sec = totalSec % 60
+                val millis = (line.timestampMs % 1000) / 10
+                val timeStr = String.format(java.util.Locale.US, "%02d:%02d.%02d", min, sec, millis)
+                if (!line.translation.isNullOrBlank()) {
+                    "[$timeStr] ${line.text}\n[$timeStr] ${line.translation}"
+                } else {
+                    "[$timeStr] ${line.text}"
+                }
+            }
+        } else {
+            uiState.plainText
+        }
+        showAddLyricsDialog = true
+    }
     var autoScrollLocked by remember { mutableStateOf(false) }
     var fontSizeOffset by remember { mutableIntStateOf(0) }
 
@@ -144,7 +164,7 @@ fun LyricsScreen(
                 }
 
                 if (uiState.isSynced && uiState.lyricsLines.isNotEmpty() || uiState.plainText.isNotEmpty()) {
-                    IconButton(onClick = { showAddLyricsDialog = true }) {
+                    IconButton(onClick = openDialogWithExistingLyrics) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Add or Edit Lyrics",
@@ -267,7 +287,7 @@ fun LyricsScreen(
                 }
             } else {
                 EmptyLyricsState(
-                    onPasteLyrics = { showAddLyricsDialog = true }
+                    onPasteLyrics = openDialogWithExistingLyrics
                 )
             }
         }
