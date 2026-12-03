@@ -68,30 +68,24 @@
 
 ## 🏛️ Architecture & Tech Stack
 
-Sonixa adopts a strict **Unidirectional Data Flow (UDF)** and modularized architecture:
+Sonixa adopts a strict **Unidirectional Data Flow (UDF)** package structure (`com.pixelpushers.sonixa`):
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│                        :app                            │
-│           (UI Layer: Screens, ViewModels, Theme)        │
+│                        ui/                             │
+│         (Jetpack Compose Screens, ViewModels, Theme)   │
 └──────────────────────────┬─────────────────────────────┘
-                           │ depends on
+                           │ controls / observes
                            ▼
 ┌────────────────────────────────────────────────────────┐
-│                       :core:audio                      │
-│     (Media3 Service, ExoPlayer, AudioFx, Visualizer)   │
+│                      service/                          │
+│     (Media3 ExoPlayer, PlaybackService, AudioFx)       │
 └──────────────────────────┬─────────────────────────────┘
-                           │ depends on
+                           │ reads / writes
                            ▼
 ┌────────────────────────────────────────────────────────┐
-│                       :core:data                       │
-│    (Room DB Paging, DAOs, Repositories, Scanner, Prefs)│
-└──────────────────────────┬─────────────────────────────┘
-                           │ depends on
-                           ▼
-┌────────────────────────────────────────────────────────┐
-│                       :core:model                      │
-│      (Pure Kotlin Domain Models, Entities, DTOs)       │
+│                      data/ & util/                     │
+│    (Room DB Paging, MediaStore Scanner, DataStore)     │
 └────────────────────────────────────────────────────────┘
 ```
 
