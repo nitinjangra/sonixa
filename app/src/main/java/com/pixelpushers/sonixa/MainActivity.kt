@@ -525,6 +525,7 @@ fun MainAppContent(
                             onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },
                             onSetCustomSongThumbnailUri = { settingsViewModel.setCustomSongThumbnailUri(it) },
                             onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
+                            onAddRecentAlbumThumbnail = { settingsViewModel.addRecentAlbumThumbnail(it) },
                             onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
                             onSetHighRefreshRate120HzEnabled = { settingsViewModel.setHighRefreshRate120HzEnabled(it) },
                             onSetPreventResumeIfAudioPlaying = { settingsViewModel.setPreventResumeIfAudioPlaying(it) },

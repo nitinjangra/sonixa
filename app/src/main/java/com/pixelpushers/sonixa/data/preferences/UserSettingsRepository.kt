@@ -92,7 +92,8 @@ data class UserSettings(
     val miniPlayerSwipeGesturesEnabled: Boolean = true,
     val volumeNormalizationEnabled: Boolean = false,
     val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK,
-    val lastSeenVersionCode: Int = 0
+    val lastSeenVersionCode: Int = 0,
+    val recentAlbumThumbnails: List<String> = emptyList()
 )
 
 @Singleton
@@ -155,6 +156,7 @@ class UserSettingsRepository @Inject constructor(
         val VOLUME_NORMALIZATION_ENABLED = booleanPreferencesKey("volume_normalization_enabled")
         val REPLAYGAIN_MODE = stringPreferencesKey("replay_gain_mode")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
+        val RECENT_ALBUM_THUMBNAILS = stringPreferencesKey("recent_album_thumbnails")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -229,11 +231,22 @@ class UserSettingsRepository @Inject constructor(
             } catch (_: Exception) {
                 ReplayGainMode.TRACK
             },
-            lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0
+            lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0,
+            recentAlbumThumbnails = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList()
         )
     }
 
     suspend fun setLastSeenVersionCode(code: Int) = updatePreference(Keys.LAST_SEEN_VERSION_CODE, code)
+
+    suspend fun addRecentAlbumThumbnail(uri: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]"))?.toMutableList() ?: mutableListOf()
+            current.remove(uri)
+            current.add(0, uri)
+            if (current.size > 10) current.removeAt(current.size - 1)
+            prefs[Keys.RECENT_ALBUM_THUMBNAILS] = current.joinToString("\u001F")
+        }
+    }
 
     suspend fun setShowAlbumsView(enabled: Boolean) = updatePreference(Keys.SHOW_ALBUMS_VIEW, enabled)
     suspend fun setShowArtistsView(enabled: Boolean) = updatePreference(Keys.SHOW_ARTISTS_VIEW, enabled)

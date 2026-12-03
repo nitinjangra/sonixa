@@ -5,6 +5,8 @@ import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
 import com.pixelpushers.sonixa.R
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import android.os.Environment
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -141,6 +143,7 @@ fun SettingsScreen(
     onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
+    onAddRecentAlbumThumbnail: (String) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     onDeleteSongs: (List<Long>) -> Unit = {},
     isMiniPlayerVisible: Boolean = false,
@@ -171,6 +174,7 @@ fun SettingsScreen(
                 onSetCustomSongThumbnailUri = onSetCustomSongThumbnailUri,
                 onSetCustomAlbumThumbnailUri = onSetCustomAlbumThumbnailUri,
                 onSetCustomArtistThumbnailUri = onSetCustomArtistThumbnailUri,
+                onAddRecentAlbumThumbnail = onAddRecentAlbumThumbnail,
                 onBack = { showThumbnailSettingsPage = false }
             )
             return@Box
@@ -1894,6 +1898,7 @@ fun ThumbnailSettingsPage(
     onSetCustomSongThumbnailUri: (String?) -> Unit,
     onSetCustomAlbumThumbnailUri: (String?) -> Unit,
     onSetCustomArtistThumbnailUri: (String?) -> Unit,
+    onAddRecentAlbumThumbnail: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -1909,7 +1914,10 @@ fun ThumbnailSettingsPage(
     val albumImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             val path = copyThumbnailToAppStorage(context, it, "album_thumbnail")
-            if (path != null) onSetCustomAlbumThumbnailUri(path)
+            if (path != null) {
+                onSetCustomAlbumThumbnailUri(path)
+                onAddRecentAlbumThumbnail(path)
+            }
         }
     }
     val artistImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -2029,6 +2037,39 @@ fun ThumbnailSettingsPage(
                                     if (settings.customAlbumThumbnailUri != null) {
                                         TextButton(onClick = { onSetCustomAlbumThumbnailUri(null) }) {
                                             Text("Reset to Default", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (settings.recentAlbumThumbnails.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("Previous Album Uploads", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                androidx.compose.foundation.lazy.LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(settings.recentAlbumThumbnails.size) { idx ->
+                                        val uriStr = settings.recentAlbumThumbnails[idx]
+                                        val isSelected = settings.customAlbumThumbnailUri == uriStr
+                                        Box(
+                                            modifier = Modifier
+                                                .size(50.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .border(
+                                                    width = if (isSelected) 2.dp else 1.dp,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                                .clickable { onSetCustomAlbumThumbnailUri(uriStr) }
+                                        ) {
+                                            AsyncImage(
+                                                model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(uriStr),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
                                         }
                                     }
                                 }
