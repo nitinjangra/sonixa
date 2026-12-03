@@ -424,6 +424,9 @@ fun MainAppContent(
                                 settingsViewModel.resumeSetup()
                             },
                             materialDesignEnabled = settings.materialDesignEnabled,
+                            showAlbumsView = settings.showAlbumsView,
+                            showArtistsView = settings.showArtistsView,
+                            showFoldersView = settings.showFoldersView,
                             onOpenChangelog = { showChangelogSheet = true }
                         )
 
