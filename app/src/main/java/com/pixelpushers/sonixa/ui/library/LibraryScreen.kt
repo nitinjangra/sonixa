@@ -2,6 +2,7 @@ package com.pixelpushers.sonixa.ui.library
 
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -15,6 +16,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -793,12 +795,14 @@ fun LibraryScreen(
         }
 
         // Album Detail View overlay
-        AnimatedVisibility(
-            visible = selectedAlbumName != null,
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut()
-        ) {
-            selectedAlbumName?.let { albumName ->
+        AnimatedContent(
+            targetState = selectedAlbumName,
+            transitionSpec = {
+                (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
+            },
+            label = "album_detail_transition"
+        ) { albumName ->
+            if (albumName != null) {
                 val albumSongs = remember(albumName, songs) { songs.filter { it.album == albumName } }
                 val firstSong = albumSongs.firstOrNull()
 
@@ -905,12 +909,14 @@ fun LibraryScreen(
         }
 
         // Artist Detail View overlay
-        AnimatedVisibility(
-            visible = selectedArtistName != null,
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut()
-        ) {
-            selectedArtistName?.let { artistName ->
+        AnimatedContent(
+            targetState = selectedArtistName,
+            transitionSpec = {
+                (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
+            },
+            label = "artist_detail_transition"
+        ) { artistName ->
+            if (artistName != null) {
                 val artistSongs = remember(artistName, songs) { songs.filter { it.artist == artistName } }
 
                 Box(
@@ -1016,12 +1022,14 @@ fun LibraryScreen(
         }
 
         // Folder Detail View overlay
-        AnimatedVisibility(
-            visible = selectedFolderPath != null,
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut()
-        ) {
-            selectedFolderPath?.let { folderPath ->
+        AnimatedContent(
+            targetState = selectedFolderPath,
+            transitionSpec = {
+                (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
+            },
+            label = "folder_detail_transition"
+        ) { folderPath ->
+            if (folderPath != null) {
                 val folderSongs = remember(folderPath, songs) { songs.filter { it.folderPath == folderPath } }
                 val (folderName, displayPath) = remember(folderPath) { formatFolderNameAndPath(folderPath) }
 
