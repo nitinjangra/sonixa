@@ -49,8 +49,22 @@ class MusicPlayerManager @Inject constructor(
 
     init {
         scope.launch {
-            settingsRepository.userSettingsFlow.collect { settings ->
-                cachedSettings = settings
+            var retryDelayMs = 500L
+            while (true) {
+                try {
+                    settingsRepository.userSettingsFlow.collect { settings ->
+                        cachedSettings = settings
+                        retryDelayMs = 500L
+                    }
+                    break
+                } catch (_: java.io.IOException) {
+                    delay(retryDelayMs)
+                    retryDelayMs = (retryDelayMs * 2).coerceAtMost(10000L)
+                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    throw e
+                }
             }
         }
 
