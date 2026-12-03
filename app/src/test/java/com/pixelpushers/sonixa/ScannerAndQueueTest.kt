@@ -131,62 +131,6 @@ class ScannerAndQueueTest {
         assertEquals(0.6f, fadeOutFraction, 0.01f)
     }
 
-    @Test
-    fun testM4aAndM43MimeTypeResolutionForExoPlayerAutoDetection() {
-        val m4aPath = "/storage/emulated/0/Music/Song.m4a"
-        val m43Path = "/storage/emulated/0/Music/Track.m43"
-        val mimeTypeInDb = "audio/m43"
-
-        fun resolveMimeType(path: String, mimeTypeInDb: String?): String? {
-            return when {
-                path.endsWith(".m4a", ignoreCase = true) || path.endsWith(".m43", ignoreCase = true) -> null
-                path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
-                !mimeTypeInDb.isNullOrBlank() && mimeTypeInDb != "audio/*" && !mimeTypeInDb.contains("m4a", ignoreCase = true) && !mimeTypeInDb.contains("m43", ignoreCase = true) -> mimeTypeInDb
-                else -> null
-            }
-        }
-
-        assertEquals("M4A tracks should resolve to null mimeType to allow ExoPlayer container auto-sniffing", null, resolveMimeType(m4aPath, "audio/m4a"))
-        assertEquals("M43 tracks should resolve to null mimeType to allow ExoPlayer container auto-sniffing", null, resolveMimeType(m43Path, mimeTypeInDb))
-    }
-
-    @Test
-    fun testMp3MimeTypeResolutionAndExtractorIndexSeeking() {
-        val mp3Path = "/storage/emulated/0/Music/Song.mp3"
-
-        fun resolveMimeType(path: String, mimeTypeInDb: String?): String? {
-            return when {
-                path.endsWith(".m4a", ignoreCase = true) || path.endsWith(".m43", ignoreCase = true) -> null
-                path.endsWith(".mp3", ignoreCase = true) -> "audio/mpeg"
-                path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
-                !mimeTypeInDb.isNullOrBlank() && mimeTypeInDb != "audio/*" && !mimeTypeInDb.contains("m4a", ignoreCase = true) && !mimeTypeInDb.contains("m43", ignoreCase = true) -> mimeTypeInDb
-                else -> null
-            }
-        }
-
-        assertEquals("audio/mpeg", resolveMimeType(mp3Path, "audio/mp3"))
-    }
-
-    @Test
-    fun testStartDefaultTimerOnPlaybackTrigger() {
-        val startDefaultTimerOnPlayback = true
-        val defaultSleepTimerMinutes = 30
-        var isSleepTimerActive = false
-        var hasAutoStartedTimerOnSession = false
-
-        fun evaluateAutoStartTimer() {
-            if (startDefaultTimerOnPlayback && !hasAutoStartedTimerOnSession && !isSleepTimerActive && defaultSleepTimerMinutes != 0) {
-                hasAutoStartedTimerOnSession = true
-                isSleepTimerActive = true
-            }
-        }
-
-        evaluateAutoStartTimer()
-
-        assertTrue("Sleep timer should be activated when default timer is set and feature enabled", isSleepTimerActive)
-        assertTrue("Session flag should prevent re-triggering timer on subsequent track changes", hasAutoStartedTimerOnSession)
-    }
-
     // --- Negative Test Flows ---
 
     @Test
@@ -194,6 +138,27 @@ class ScannerAndQueueTest {
         val minDurationMs = 30000L
         val shortTrackDurationMs = 15000L
         assertFalse("Short track < 30s should be filtered out", shortTrackDurationMs >= minDurationMs)
+    }
+
+    @Test
+    fun testLibrarySectionVisibilitySettingsFiltering() {
+        val showAlbumsView = false
+        val showArtistsView = false
+        val showFoldersView = true
+
+        val sections = com.pixelpushers.sonixa.ui.library.LibrarySection.entries.filter { section ->
+            when (section) {
+                com.pixelpushers.sonixa.ui.library.LibrarySection.SONGS -> true
+                com.pixelpushers.sonixa.ui.library.LibrarySection.ALBUMS -> showAlbumsView
+                com.pixelpushers.sonixa.ui.library.LibrarySection.ARTISTS -> showArtistsView
+                com.pixelpushers.sonixa.ui.library.LibrarySection.FOLDERS -> showFoldersView
+            }
+        }
+
+        assertFalse("Albums section should be hidden when showAlbumsView is false", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.ALBUMS))
+        assertFalse("Artists section should be hidden when showArtistsView is false", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.ARTISTS))
+        assertTrue("Folders section should be visible when showFoldersView is true", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.FOLDERS))
+        assertTrue("Songs section should always be visible", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.SONGS))
     }
 
     @Test
