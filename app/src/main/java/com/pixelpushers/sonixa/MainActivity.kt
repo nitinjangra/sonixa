@@ -486,7 +486,8 @@ fun MainAppContent(
                             },
                             onViewTypeChange = { settingsViewModel.setPlaylistViewType(it) },
                             materialDesignEnabled = settings.materialDesignEnabled,
-                            handOrientation = settings.handOrientation
+                            handOrientation = settings.handOrientation,
+                            isNowPlayingPillPresent = playerState.currentSong != null
                         )
 
                         MainTab.SETTINGS -> SettingsScreen(
@@ -528,6 +529,7 @@ fun MainAppContent(
                             onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
                             onAddRecentAlbumThumbnail = { settingsViewModel.addRecentAlbumThumbnail(it) },
                             onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
+                            onAddRecentArtistThumbnail = { settingsViewModel.addRecentArtistThumbnail(it) },
                             onSetHighRefreshRate120HzEnabled = { settingsViewModel.setHighRefreshRate120HzEnabled(it) },
                             onSetPreventResumeIfAudioPlaying = { settingsViewModel.setPreventResumeIfAudioPlaying(it) },
                             onSetCreatePlaylistsFromM3u = { settingsViewModel.setCreatePlaylistsFromM3u(it) },
