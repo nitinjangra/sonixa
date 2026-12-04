@@ -58,12 +58,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -371,6 +373,13 @@ fun LibraryScreen(
                                 else -> RoundedCornerShape(6.dp)
                             }
 
+                            val sectionIcon = when (section) {
+                                LibrarySection.SONGS -> Icons.Default.LibraryMusic
+                                LibrarySection.ARTISTS -> Icons.Default.Person
+                                LibrarySection.ALBUMS -> Icons.Default.Album
+                                LibrarySection.FOLDERS -> Icons.Default.Folder
+                            }
+
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -389,12 +398,27 @@ fun LibraryScreen(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = section.name.lowercase().replaceFirstChar { it.uppercase() },
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = pillTextColor
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = sectionIcon,
+                                            contentDescription = null,
+                                            tint = pillTextColor,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                    }
+                                    Text(
+                                        text = section.name.lowercase().replaceFirstChar { it.uppercase() },
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = pillTextColor
+                                    )
+                                }
                             }
                         }
                     }
