@@ -482,6 +482,7 @@ fun MainAppContent(
                                     playSongWithBehavior(shuffled.first(), shuffled)
                                 }
                             },
+                            onReorderPlaylistSongs = { playlistId, list -> playlistsViewModel.reorderPlaylistSongs(playlistId, list) },
                             viewType = try {
                                 LibraryViewType.valueOf(settings.playlistViewType)
                             } catch (_: Exception) {
