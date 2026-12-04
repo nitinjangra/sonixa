@@ -73,6 +73,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setShowAlbumsView(enabled) }
     }
 
+    fun setShowHomePillLabels(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowHomePillLabels(enabled) }
+    }
+
     fun setShowArtistsView(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowArtistsView(enabled) }
     }

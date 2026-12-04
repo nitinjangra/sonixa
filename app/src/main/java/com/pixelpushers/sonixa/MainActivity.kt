@@ -427,6 +427,7 @@ fun MainAppContent(
                             showAlbumsView = settings.showAlbumsView,
                             showArtistsView = settings.showArtistsView,
                             showFoldersView = settings.showFoldersView,
+                            showHomePillLabels = settings.showHomePillLabels,
                             onOpenChangelog = { showChangelogSheet = true }
                         )
 
@@ -536,6 +537,7 @@ fun MainAppContent(
                             onSetShowAlbumsView = { settingsViewModel.setShowAlbumsView(it) },
                             onSetShowArtistsView = { settingsViewModel.setShowArtistsView(it) },
                             onSetShowFoldersView = { settingsViewModel.setShowFoldersView(it) },
+                            onSetShowHomePillLabels = { settingsViewModel.setShowHomePillLabels(it) },
                             onSetMiniPlayerSwipeGesturesEnabled = { settingsViewModel.setMiniPlayerSwipeGesturesEnabled(it) },
                             onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
                             onSetReplayGainMode = { settingsViewModel.setReplayGainMode(it) },

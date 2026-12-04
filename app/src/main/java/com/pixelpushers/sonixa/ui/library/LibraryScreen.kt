@@ -167,6 +167,7 @@ fun LibraryScreen(
     showAlbumsView: Boolean = true,
     showArtistsView: Boolean = true,
     showFoldersView: Boolean = true,
+    showHomePillLabels: Boolean = true,
     onOpenChangelog: (() -> Unit)? = null
 ) {
     val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
@@ -403,21 +404,21 @@ fun LibraryScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = sectionIcon,
-                                            contentDescription = null,
-                                            tint = pillTextColor,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                    }
-                                    Text(
-                                        text = section.name.lowercase().replaceFirstChar { it.uppercase() },
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = pillTextColor
+                                    Icon(
+                                        imageVector = sectionIcon,
+                                        contentDescription = null,
+                                        tint = pillTextColor,
+                                        modifier = Modifier.size(14.dp)
                                     )
+                                    if (showHomePillLabels) {
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = section.name.lowercase().replaceFirstChar { it.uppercase() },
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = pillTextColor
+                                        )
+                                    }
                                 }
                             }
                         }

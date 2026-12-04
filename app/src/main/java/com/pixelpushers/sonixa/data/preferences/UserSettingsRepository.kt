@@ -94,7 +94,8 @@ data class UserSettings(
     val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK,
     val lastSeenVersionCode: Int = 0,
     val recentAlbumThumbnails: List<String> = emptyList(),
-    val recentArtistThumbnails: List<String> = emptyList()
+    val recentArtistThumbnails: List<String> = emptyList(),
+    val showHomePillLabels: Boolean = true
 )
 
 @Singleton
@@ -159,6 +160,7 @@ class UserSettingsRepository @Inject constructor(
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val RECENT_ALBUM_THUMBNAILS = stringPreferencesKey("recent_album_thumbnails")
         val RECENT_ARTIST_THUMBNAILS = stringPreferencesKey("recent_artist_thumbnails")
+        val SHOW_HOME_PILL_LABELS = booleanPreferencesKey("show_home_pill_labels")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -235,9 +237,12 @@ class UserSettingsRepository @Inject constructor(
             },
             lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0,
             recentAlbumThumbnails = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
-            recentArtistThumbnails = prefs[Keys.RECENT_ARTIST_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList()
+            recentArtistThumbnails = prefs[Keys.RECENT_ARTIST_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
+            showHomePillLabels = prefs[Keys.SHOW_HOME_PILL_LABELS] ?: true
         )
     }
+
+    suspend fun setShowHomePillLabels(enabled: Boolean) = updatePreference(Keys.SHOW_HOME_PILL_LABELS, enabled)
 
     suspend fun setLastSeenVersionCode(code: Int) = updatePreference(Keys.LAST_SEEN_VERSION_CODE, code)
 
