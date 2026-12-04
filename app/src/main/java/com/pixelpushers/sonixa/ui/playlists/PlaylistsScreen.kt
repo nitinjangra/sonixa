@@ -123,6 +123,7 @@ fun PlaylistsScreen(
     materialDesignEnabled: Boolean = true,
     handOrientation: HandOrientation = HandOrientation.RIGHT,
     isNowPlayingPillPresent: Boolean = false,
+    onReorderPlaylistSongs: (Long, List<SongEntity>) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var showNewPlaylistDialog by remember { mutableStateOf(false) }
@@ -563,7 +564,8 @@ fun PlaylistsScreen(
                 onShuffleAll = onShuffleAll,
                 isNowPlayingPillPresent = isNowPlayingPillPresent,
                 handOrientation = handOrientation,
-                materialDesignEnabled = materialDesignEnabled
+                materialDesignEnabled = materialDesignEnabled,
+                onReorderPlaylistSongs = onReorderPlaylistSongs
             )
         }
 
@@ -583,7 +585,54 @@ fun PlaylistsScreen(
                 onShuffleAll = onShuffleAll,
                 isNowPlayingPillPresent = isNowPlayingPillPresent,
                 handOrientation = handOrientation,
-                materialDesignEnabled = materialDesignEnabled
+                materialDesignEnabled = materialDesignEnabled,
+                onReorderPlaylistSongs = onReorderPlaylistSongs
+            )
+        }
+    }
+}
+
+@Composable
+fun PlaylistArtworkCollage(
+    songs: List<SongEntity>,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    val artworkUris = remember(songs) {
+        songs.mapNotNull { it.artworkUri }.distinct().take(4)
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (artworkUris.size >= 4) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    AsyncImage(model = artworkUris[0], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AsyncImage(model = artworkUris[1], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    AsyncImage(model = artworkUris[2], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                    AsyncImage(model = artworkUris[3], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        } else if (artworkUris.isNotEmpty()) {
+            AsyncImage(
+                model = artworkUris.first(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(size * 0.5f)
             )
         }
     }
@@ -599,7 +648,6 @@ fun CustomPlaylistRow(
 ) {
     val songs by getSongsForPlaylist(playlist.id).collectAsState(initial = emptyList())
     val count by getSongCount(playlist.id).collectAsState(initial = 0)
-    val firstArtworkUri = songs.firstOrNull { !it.artworkUri.isNullOrEmpty() }?.artworkUri
 
     Row(
         modifier = Modifier
@@ -609,31 +657,7 @@ fun CustomPlaylistRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (!firstArtworkUri.isNullOrEmpty()) {
-            AsyncImage(
-                model = firstArtworkUri,
-                contentDescription = playlist.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                    contentDescription = playlist.name,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
+        PlaylistArtworkCollage(songs = songs, size = 56.dp)
 
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -666,7 +690,6 @@ fun CustomPlaylistCard(
 ) {
     val songs by getSongsForPlaylist(playlist.id).collectAsState(initial = emptyList())
     val count by getSongCount(playlist.id).collectAsState(initial = 0)
-    val firstArtworkUri = songs.firstOrNull { !it.artworkUri.isNullOrEmpty() }?.artworkUri
 
     Surface(
         onClick = onClick,
@@ -681,31 +704,7 @@ fun CustomPlaylistCard(
                 .padding(16.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            if (!firstArtworkUri.isNullOrEmpty()) {
-                AsyncImage(
-                    model = firstArtworkUri,
-                    contentDescription = playlist.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                        contentDescription = playlist.name,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
+            PlaylistArtworkCollage(songs = songs, size = 56.dp)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -742,6 +741,7 @@ fun PlaylistDetailOverlay(
     onSongClick: (SongEntity, List<SongEntity>) -> Unit,
     onPlayAll: (List<SongEntity>) -> Unit,
     onShuffleAll: (List<SongEntity>) -> Unit,
+    onReorderPlaylistSongs: (Long, List<SongEntity>) -> Unit = { _, _ -> },
     isNowPlayingPillPresent: Boolean = false,
     handOrientation: HandOrientation = HandOrientation.RIGHT,
     materialDesignEnabled: Boolean = true
