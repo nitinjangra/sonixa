@@ -11,6 +11,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -112,8 +117,38 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 try {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    val path = uri.path ?: ""
+                    val path = uri.toString()
                     settingsViewModel.addIncludedFolder(path)
+
+                    // Lightweight pre-scan file count estimate
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            var count = 0
+                            val docFile = androidx.documentfile.provider.DocumentFile.fromTreeUri(applicationContext, uri)
+                            if (docFile != null && docFile.isDirectory) {
+                                fun traverse(dir: androidx.documentfile.provider.DocumentFile) {
+                                    for (file in dir.listFiles()) {
+                                        if (file.isDirectory) {
+                                            traverse(file)
+                                        } else if (file.isFile) {
+                                            val name = file.name?.lowercase() ?: ""
+                                            if (name.endsWith(".flac") || name.endsWith(".mp3") || name.endsWith(".m4a") || name.endsWith(".wav") || name.endsWith(".aac") || name.endsWith(".ogg")) {
+                                                count++
+                                            }
+                                        }
+                                    }
+                                }
+                                traverse(docFile)
+                            }
+                            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                android.widget.Toast.makeText(
+                                    applicationContext,
+                                    "Found ~$count audio tracks in selected folder!",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } catch (_: Exception) {}
+                    }
                 } catch (_: Exception) {}
             }
         }
