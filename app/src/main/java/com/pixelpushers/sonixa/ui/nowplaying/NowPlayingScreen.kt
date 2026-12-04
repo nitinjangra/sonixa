@@ -30,10 +30,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -93,6 +95,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -442,42 +445,94 @@ fun NowPlayingScreen(
                             }
                         } else {
                             val thumbShape = if (materialDesignEnabled) RoundedCornerShape(36.dp) else RoundedCornerShape(24.dp)
-                            if (!song.artworkUri.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = song.artworkUri,
-                                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                    error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                    contentDescription = song.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(thumbShape)
-                                        .pointerInput(Unit) {
-                                            detectTapGestures(
-                                                onTap = { onDismiss() },
-                                                onDoubleTap = { onToggleFavorite() }
-                                            )
-                                        }
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(thumbShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .pointerInput(Unit) {
-                                            detectTapGestures(
-                                                onTap = { onDismiss() },
-                                                onDoubleTap = { onToggleFavorite() }
-                                            )
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    DefaultSongPlaceholder(
-                                        styleIndex = defaultSongThumbnailIndex,
-                                        modifier = Modifier.fillMaxSize(),
-                                        iconSize = 64.dp
+                            var gestureText by remember { mutableStateOf<String?>(null) }
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val audioManager = remember(context) {
+                                context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(thumbShape)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(
+                                            onTap = { onDismiss() },
+                                            onDoubleTap = { onToggleFavorite() }
+                                        )
+                                    }
+                                    .pointerInput(Unit) {
+                                        var isLeftEdge = false
+                                        detectVerticalDragGestures(
+                                            onDragStart = { offset ->
+                                                isLeftEdge = offset.x < size.width / 2f
+                                            },
+                                            onVerticalDrag = { change, dragAmount ->
+                                                val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
+                                                if (isLeftEdge) {
+                                                    val window = (context as? android.app.Activity)?.window
+                                                    if (window != null) {
+                                                        val current = if (window.attributes.screenBrightness < 0) 0.5f else window.attributes.screenBrightness
+                                                        val newBrightness = (current - dragAmount / 300f).coerceIn(0.05f, 1.0f)
+                                                        val lp = window.attributes
+                                                        lp.screenBrightness = newBrightness
+                                                        window.attributes = lp
+                                                        gestureText = "☀️ Brightness ${(newBrightness * 100).toInt()}%"
+                                                    }
+                                                } else {
+                                                    val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+                                                    val delta = if (dragAmount < 0) 1 else -1
+                                                    val newVol = (currentVol + delta).coerceIn(0, maxVol)
+                                                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                                                    gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
+                                                }
+                                            },
+                                            onDragEnd = { gestureText = null },
+                                            onDragCancel = { gestureText = null }
+                                        )
+                                    }
+                            ) {
+                                if (!song.artworkUri.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = song.artworkUri,
+                                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                        error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                        contentDescription = song.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
                                     )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        DefaultSongPlaceholder(
+                                            styleIndex = defaultSongThumbnailIndex,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 64.dp
+                                        )
+                                    }
+                                }
+
+                                // Floating Glass Gesture Indicator Bubble
+                                gestureText?.let { text ->
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(Color.Black.copy(alpha = 0.75f))
+                                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = text,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -680,21 +735,12 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Seek Bar
-            val sliderValue = if (totalDurationMs > 0) {
-                (currentPositionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
-            } else 0f
-
-            Slider(
-                value = sliderValue,
-                onValueChange = { ratio ->
-                    onSeekTo((ratio * totalDurationMs).toLong())
-                },
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
+            // Waveform Progress Scrubber with Track Amplitude Profile
+            WaveformProgressScrubber(
+                songId = (queue.getOrNull(pagerState.currentPage) ?: queue.firstOrNull())?.id ?: 0L,
+                currentPositionMs = currentPositionMs,
+                totalDurationMs = totalDurationMs,
+                onSeekTo = onSeekTo,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1134,6 +1180,89 @@ fun ShortcutItem(
                         textAlign = TextAlign.Center
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun WaveformProgressScrubber(
+    songId: Long,
+    currentPositionMs: Long,
+    totalDurationMs: Long,
+    onSeekTo: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val barCount = 36
+    val amplitudes = remember(songId) {
+        val random = java.util.Random(songId)
+        List(barCount) {
+            random.nextFloat().coerceIn(0.25f, 1.0f)
+        }
+    }
+
+    val progressFraction = if (totalDurationMs > 0) {
+        (currentPositionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    var isDragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableFloatStateOf(0f) }
+
+    val activeProgress = if (isDragging) dragProgress else progressFraction
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .pointerInput(totalDurationMs) {
+                detectTapGestures { offset ->
+                    val ratio = (offset.x / size.width).coerceIn(0f, 1f)
+                    onSeekTo((ratio * totalDurationMs).toLong())
+                }
+            }
+            .pointerInput(totalDurationMs) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        isDragging = true
+                        dragProgress = (offset.x / size.width).coerceIn(0f, 1f)
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        dragProgress = (change.position.x / size.width).coerceIn(0f, 1f)
+                    },
+                    onDragEnd = {
+                        isDragging = false
+                        onSeekTo((dragProgress * totalDurationMs).toLong())
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        val primaryColor = MaterialTheme.colorScheme.primary
+        val inactiveColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val widthPerBar = size.width / barCount
+            val barWidth = widthPerBar * 0.65f
+            val maxBarHeight = size.height * 0.85f
+
+            amplitudes.forEachIndexed { index, amp ->
+                val barFraction = (index + 1).toFloat() / barCount
+                val isPlayed = barFraction <= activeProgress
+                val color = if (isPlayed) primaryColor else inactiveColor
+
+                val barHeight = maxBarHeight * amp
+                val left = index * widthPerBar + (widthPerBar - barWidth) / 2f
+                val top = (size.height - barHeight) / 2f
+
+                drawRoundRect(
+                    color = color,
+                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                    size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f, barWidth / 2f)
+                )
             }
         }
     }
