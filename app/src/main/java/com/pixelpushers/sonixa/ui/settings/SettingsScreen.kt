@@ -718,26 +718,24 @@ fun SettingsScreen(
                                     subtitle = "Hi-Res Music Player\nv2.4.0",
                                     onClick = { },
                                     trailingContent = {
-                                        Box(modifier = Modifier.padding(end = 12.dp)) {
-                                            IconButton(
-                                                onClick = {
-                                                    try {
-                                                        val intent = android.content.Intent(
-                                                            android.content.Intent.ACTION_VIEW,
-                                                            android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
-                                                        )
-                                                        context.startActivity(intent)
-                                                    } catch (_: Exception) {}
-                                                },
-                                                modifier = Modifier.size(40.dp)
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(id = R.drawable.ic_github),
-                                                    contentDescription = "GitHub Repository",
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            }
+                                        IconButton(
+                                            onClick = {
+                                                try {
+                                                    val intent = android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
+                                                    )
+                                                    context.startActivity(intent)
+                                                } catch (_: Exception) {}
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_github),
+                                                contentDescription = "GitHub Repository",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
                                         }
                                     }
                                 )
@@ -1116,7 +1114,7 @@ fun SettingsRowClickable(
             ) { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
