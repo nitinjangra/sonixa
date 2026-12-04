@@ -142,6 +142,7 @@ fun SettingsScreen(
     onSetShowAlbumsView: (Boolean) -> Unit = {},
     onSetShowArtistsView: (Boolean) -> Unit = {},
     onSetShowFoldersView: (Boolean) -> Unit = {},
+    onSetShowHomePillLabels: (Boolean) -> Unit = {},
     onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
@@ -194,6 +195,7 @@ fun SettingsScreen(
                 onSetShowAlbumsView = onSetShowAlbumsView,
                 onSetShowArtistsView = onSetShowArtistsView,
                 onSetShowFoldersView = onSetShowFoldersView,
+                onSetShowHomePillLabels = onSetShowHomePillLabels,
                 onBack = { showLibraryViewSettingsPage = false }
             )
             return@Box
@@ -2302,6 +2304,7 @@ fun MusicLibraryViewSettingsPage(
     onSetShowAlbumsView: (Boolean) -> Unit,
     onSetShowArtistsView: (Boolean) -> Unit,
     onSetShowFoldersView: (Boolean) -> Unit,
+    onSetShowHomePillLabels: (Boolean) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -2365,6 +2368,13 @@ fun MusicLibraryViewSettingsPage(
                         checked = settings.showFoldersView,
                         vibrationEnabled = settings.vibrationEnabled,
                         onCheckedChange = onSetShowFoldersView
+                    )
+                    SettingsRowSwitch(
+                        title = "Show home pill text labels",
+                        subtitle = "Display text labels alongside icons on Music Library section pills",
+                        checked = settings.showHomePillLabels,
+                        vibrationEnabled = settings.vibrationEnabled,
+                        onCheckedChange = onSetShowHomePillLabels
                     )
                 }
             }
