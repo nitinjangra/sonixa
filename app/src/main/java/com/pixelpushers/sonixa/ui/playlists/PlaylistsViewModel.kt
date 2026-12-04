@@ -62,4 +62,12 @@ class PlaylistsViewModel @Inject constructor(
     fun getSongsForPlaylist(playlistId: Long) = playlistDao.getSongsForPlaylist(playlistId)
 
     fun getSongCountForPlaylist(playlistId: Long) = playlistDao.getSongCountForPlaylist(playlistId)
+
+    fun reorderPlaylistSongs(playlistId: Long, songs: List<SongEntity>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            songs.forEachIndexed { index, song ->
+                playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = song.id, position = index))
+            }
+        }
+    }
 }
