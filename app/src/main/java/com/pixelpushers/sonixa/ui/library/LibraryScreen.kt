@@ -368,8 +368,8 @@ fun LibraryScreen(
                                 label = "pill_text_color"
                             )
                             val shape = when (index) {
-                                0 -> RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-                                visibleSections.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+                                0 -> RoundedCornerShape(topStart = 19.dp, bottomStart = 19.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                                visibleSections.size - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 19.dp, bottomEnd = 19.dp)
                                 else -> RoundedCornerShape(6.dp)
                             }
 
