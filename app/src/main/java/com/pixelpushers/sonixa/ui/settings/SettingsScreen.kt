@@ -348,11 +348,14 @@ fun SettingsScreen(
 
             val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.4.0")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
-            val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showVersionHistory || showCoffee || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showVersionHistory || showPrivacy || showMadeWithLove
+
+            val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
+            val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
+            val showSupportSection = showStarRepo || showCoffee
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -755,6 +758,33 @@ fun SettingsScreen(
                                     title = "Made with ❤️ in Bharat for Audiophiles",
                                     subtitle = "Crafted for high-resolution offline music enjoyment",
                                     onClick = { }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Support Section
+                if (showSupportSection) {
+                    item {
+                        SettingsSectionHeader("❤️ SUPPORT")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showStarRepo) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                SettingsRowClickable(
+                                    title = "Star the repo ⭐",
+                                    subtitle = "Show your support by starring Sonixa on GitHub",
+                                    onClick = {
+                                        try {
+                                            val intent = android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
+                                    }
                                 )
                             }
                             if (showCoffee) {
