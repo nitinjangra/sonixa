@@ -530,6 +530,7 @@ fun MainAppContent(
                             onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
                             onAddRecentAlbumThumbnail = { settingsViewModel.addRecentAlbumThumbnail(it) },
                             onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
+                            onSetDefaultArtistThumbnailIndex = { settingsViewModel.setDefaultArtistThumbnailIndex(it) },
                             onAddRecentArtistThumbnail = { settingsViewModel.addRecentArtistThumbnail(it) },
                             onSetHighRefreshRate120HzEnabled = { settingsViewModel.setHighRefreshRate120HzEnabled(it) },
                             onSetPreventResumeIfAudioPlaying = { settingsViewModel.setPreventResumeIfAudioPlaying(it) },
