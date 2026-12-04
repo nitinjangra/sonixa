@@ -35,6 +35,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
@@ -110,6 +122,7 @@ fun PlaylistsScreen(
     onViewTypeChange: (LibraryViewType) -> Unit = {},
     materialDesignEnabled: Boolean = true,
     handOrientation: HandOrientation = HandOrientation.RIGHT,
+    isNowPlayingPillPresent: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var showNewPlaylistDialog by remember { mutableStateOf(false) }
@@ -547,7 +560,10 @@ fun PlaylistsScreen(
                 onAddSongToPlaylist = { _, _ -> },
                 onSongClick = { song, list -> onSongClick(song, list) },
                 onPlayAll = onPlayAll,
-                onShuffleAll = onShuffleAll
+                onShuffleAll = onShuffleAll,
+                isNowPlayingPillPresent = isNowPlayingPillPresent,
+                handOrientation = handOrientation,
+                materialDesignEnabled = materialDesignEnabled
             )
         }
 
@@ -564,7 +580,10 @@ fun PlaylistsScreen(
                 onAddSongToPlaylist = onAddSongToPlaylist,
                 onSongClick = { song, list -> onSongClick(song, list) },
                 onPlayAll = onPlayAll,
-                onShuffleAll = onShuffleAll
+                onShuffleAll = onShuffleAll,
+                isNowPlayingPillPresent = isNowPlayingPillPresent,
+                handOrientation = handOrientation,
+                materialDesignEnabled = materialDesignEnabled
             )
         }
     }
@@ -722,10 +741,14 @@ fun PlaylistDetailOverlay(
     onAddSongToPlaylist: (Long, Long) -> Unit,
     onSongClick: (SongEntity, List<SongEntity>) -> Unit,
     onPlayAll: (List<SongEntity>) -> Unit,
-    onShuffleAll: (List<SongEntity>) -> Unit
+    onShuffleAll: (List<SongEntity>) -> Unit,
+    isNowPlayingPillPresent: Boolean = false,
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
+    materialDesignEnabled: Boolean = true
 ) {
     var showAddSongsSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
 
     Box(
         modifier = Modifier
@@ -927,32 +950,27 @@ fun PlaylistDetailOverlay(
                     }
                 }
             } else {
-                // Non-empty playlist: Play & Shuffle buttons + Song list
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Non-empty playlist: Play button + Song list
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (handOrientation == HandOrientation.LEFT) Arrangement.Start else Arrangement.End
+                ) {
                     Button(
                         onClick = { onPlayAll(songs) },
+                        shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.width(160.dp).height(48.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black)
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.Black, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Play", color = Color.Black)
-                    }
-
-                    Button(
-                        onClick = { onShuffleAll(songs) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Shuffle", color = MaterialTheme.colorScheme.onSurface)
+                        Text("Play", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 LazyColumn(
+                    state = listState,
                     contentPadding = PaddingValues(bottom = 160.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -964,6 +982,107 @@ fun PlaylistDetailOverlay(
                         )
                     }
                 }
+            }
+        }
+
+        val fabAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.BottomStart else Alignment.BottomEnd
+        val fabBottomPadding = if (isNowPlayingPillPresent) 176.dp else 104.dp
+
+        val isFabExpanded by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 100
+            }
+        }
+
+        val isScrolled by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 30
+            }
+        }
+
+        AnimatedVisibility(
+            visible = songs.isNotEmpty(),
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(fabAlignment)
+                .padding(
+                    start = if (handOrientation == HandOrientation.LEFT) 20.dp else 0.dp,
+                    end = if (handOrientation == HandOrientation.RIGHT) 20.dp else 0.dp,
+                    bottom = fabBottomPadding
+                )
+        ) {
+            val onClickShuffle = {
+                val shuffled = songs.shuffled()
+                if (shuffled.isNotEmpty()) {
+                    onShuffleAll(shuffled)
+                }
+            }
+
+            FloatingActionButton(
+                onClick = onClickShuffle,
+                shape = RoundedCornerShape(24.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.Black,
+                elevation = FloatingActionButtonDefaults.elevation(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .height(48.dp)
+                        .padding(horizontal = if (isFabExpanded) 16.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = "Shuffle All",
+                        tint = Color.Black,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    AnimatedVisibility(visible = isFabExpanded) {
+                        Row {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Shuffle All",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val scrollTopBottomPadding = fabBottomPadding + 68.dp
+        val scrollTopPadding = if (handOrientation == HandOrientation.LEFT) Modifier.padding(start = 20.dp, bottom = scrollTopBottomPadding) else Modifier.padding(end = 20.dp, bottom = scrollTopBottomPadding)
+
+        AnimatedVisibility(
+            visible = isScrolled && songs.isNotEmpty(),
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(fabAlignment)
+                .then(scrollTopPadding)
+        ) {
+            val coroutineScope = rememberCoroutineScope()
+            FloatingActionButton(
+                onClick = {
+                    coroutineScope.launch {
+                        listState.animateScrollToItem(0)
+                    }
+                },
+                shape = RoundedCornerShape(24.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.Black,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowUpward,
+                    contentDescription = "Scroll to top",
+                    tint = Color.Black,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
