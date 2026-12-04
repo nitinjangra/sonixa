@@ -728,13 +728,13 @@ fun SettingsScreen(
                                                     context.startActivity(intent)
                                                 } catch (_: Exception) {}
                                             },
-                                            modifier = Modifier.size(28.dp)
+                                            modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.ic_github),
                                                 contentDescription = "GitHub Repository",
                                                 tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(22.dp)
+                                                modifier = Modifier.size(24.dp)
                                             )
                                         }
                                     }
@@ -1046,7 +1046,8 @@ fun SettingsSectionHeader(title: String) {
         "LIBRARY" -> Icons.Default.LibraryMusic
         "STORAGE & CACHE" -> Icons.Default.Storage
         "BACKUP & RESTORE" -> Icons.Default.Backup
-        else -> Icons.Default.Info
+        "ABOUT" -> Icons.Default.Info
+        else -> null
     }
 
     Row(
@@ -1054,12 +1055,14 @@ fun SettingsSectionHeader(title: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(14.dp)
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
         Text(
             text = title,
             fontSize = 12.sp,
