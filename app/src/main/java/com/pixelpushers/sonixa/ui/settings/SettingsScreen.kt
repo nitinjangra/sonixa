@@ -727,7 +727,10 @@ fun SettingsScreen(
                                                     )
                                                     context.startActivity(intent)
                                                 } catch (_: Exception) {}
-                                            }
+                                            },
+                                            modifier = Modifier
+                                                .padding(end = 8.dp)
+                                                .size(40.dp)
                                         ) {
                                             Icon(
                                                 painter = painterResource(id = R.drawable.ic_github),
