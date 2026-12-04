@@ -19,6 +19,9 @@ interface LyricsDao {
     @Query("SELECT * FROM lyrics WHERE songId = :songId")
     suspend fun getLyricsForSongOnce(songId: Long): LyricsEntity?
 
+    @Query("SELECT * FROM lyrics WHERE (syncedLyrics LIKE '%' || :query || '%' OR plainLyrics LIKE '%' || :query || '%')")
+    suspend fun searchLyrics(query: String): List<LyricsEntity>
+
     @Query("DELETE FROM lyrics WHERE songId = :songId")
     suspend fun deleteLyrics(songId: Long)
 }
