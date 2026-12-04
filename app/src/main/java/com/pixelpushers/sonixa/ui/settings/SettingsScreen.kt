@@ -346,7 +346,7 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport
 
-            val showSonixaAbout = matches("Sonixa", "Version 2.4.0 (High-Res Audio Player)")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.4.0")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
@@ -712,7 +712,7 @@ fun SettingsScreen(
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Version 2.4.0 (High-Res Audio Player)",
+                                    subtitle = "Hi-Res Music Player\nv2.4.0",
                                     onClick = { },
                                     trailingContent = {
                                         IconButton(
