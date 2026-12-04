@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.util
 
 import android.content.Context
+import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import java.io.File
 import java.util.Locale
 
@@ -129,6 +130,46 @@ object CacheManager {
             } else {
                 file.delete()
             }
+        }
+    }
+
+    fun getFlacAudioSize(songs: List<SongEntity>): Long {
+        var size = 0L
+        songs.filter { it.isFlac }.forEach { song ->
+            try {
+                val f = File(song.path)
+                if (f.exists()) size += f.length()
+            } catch (_: Exception) {}
+        }
+        return size
+    }
+
+    fun getCompressedAudioSize(songs: List<SongEntity>): Long {
+        var size = 0L
+        songs.filter { !it.isFlac }.forEach { song ->
+            try {
+                val f = File(song.path)
+                if (f.exists()) size += f.length()
+            } catch (_: Exception) {}
+        }
+        return size
+    }
+
+    fun getDatabaseSize(context: Context): Long {
+        return try {
+            val dbFile = context.getDatabasePath("sonixa_db")
+            if (dbFile.exists()) dbFile.length() else 0L
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    fun getArtworkCacheSize(context: Context): Long {
+        return try {
+            val thumbDir = File(context.filesDir, "custom_thumbnails")
+            if (thumbDir.exists()) getFolderSize(thumbDir) else getCacheSize(context)
+        } catch (_: Exception) {
+            0L
         }
     }
 }
