@@ -106,6 +106,7 @@ enum class SearchFilterCategory(val label: String) {
 fun SearchScreen(
     query: String,
     searchResults: List<SongEntity>,
+    lyricSnippetMap: Map<Long, String> = emptyMap(),
     recentSearches: List<String> = emptyList(),
     currentPlayingSongId: Long?,
     playlists: List<PlaylistEntity>,
@@ -296,7 +297,9 @@ fun SearchScreen(
                                 }
                             },
                             onDelete = { selectedSongForDelete = song },
-                            defaultSongThumbnailIndex = defaultSongThumbnailIndex
+                            defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                            lyricSnippet = lyricSnippetMap[song.id],
+                            query = query
                         )
                     }
                 }
@@ -570,7 +573,9 @@ fun SearchResultRowItem(
     onAddToPlaylist: () -> Unit,
     onAddToQueue: () -> Unit,
     onDelete: () -> Unit,
-    defaultSongThumbnailIndex: Int = 0
+    defaultSongThumbnailIndex: Int = 0,
+    lyricSnippet: String? = null,
+    query: String = ""
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -619,6 +624,24 @@ fun SearchResultRowItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
+            if (!lyricSnippet.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "📜 ",
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = lyricSnippet,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
 
         // Standardized Right Aligned Audio Quality Pills + Duration

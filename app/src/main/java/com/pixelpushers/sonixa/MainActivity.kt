@@ -245,6 +245,7 @@ fun MainAppContent(
 
     val searchQuery by searchViewModel.query.collectAsState()
     val searchResults by searchViewModel.searchResults.collectAsState()
+    val lyricSnippetMap by searchViewModel.lyricSnippetMap.collectAsState()
 
     var selectedTab by remember { mutableStateOf(MainTab.LIBRARY) }
     var activeOverlay by remember { mutableStateOf(ScreenOverlay.NONE) }
@@ -434,6 +435,7 @@ fun MainAppContent(
                         MainTab.SEARCH -> SearchScreen(
                             query = searchQuery,
                             searchResults = searchResults,
+                            lyricSnippetMap = lyricSnippetMap,
                             currentPlayingSongId = playerState.currentSong?.id,
                             playlists = playlists,
                             onQueryChange = { searchViewModel.updateQuery(it) },

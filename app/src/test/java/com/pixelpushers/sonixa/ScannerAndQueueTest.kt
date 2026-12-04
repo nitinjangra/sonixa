@@ -229,6 +229,18 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testInLineLyricsContentSearchMatching() {
+        val query = "golden sky"
+        val syncedLyrics = "[00:15.20] Looking up at the golden sky\n[00:20.10] Singing softly in the evening"
+
+        val matchingLine = syncedLyrics.split("\n")
+            .map { it.replace(Regex("\\[\\d+:\\d+\\.\\d+\\]"), "").trim() }
+            .firstOrNull { it.contains(query, ignoreCase = true) }
+
+        assertEquals("Looking up at the golden sky", matchingLine)
+    }
+
+    @Test
     fun testNegativeHiddenFolderExclusionRule() {
         val hiddenFolderPath = "/storage/emulated/0/.hidden/audio"
         val isHidden = hiddenFolderPath.split("/").any { it.startsWith(".") && it.isNotEmpty() }
