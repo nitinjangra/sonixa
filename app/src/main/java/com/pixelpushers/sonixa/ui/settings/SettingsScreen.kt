@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -666,14 +667,53 @@ fun SettingsScreen(
                                 var cacheSizeBytes by remember { mutableStateOf(com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)) }
                                 val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
 
-                                SettingsRowClickable(
-                                    title = "Clear App Cache",
-                                    subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
-                                    onClick = {
-                                        com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
-                                        cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                val flacSize = remember(songs) { com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs) }
+                                val compSize = remember(songs) { com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs) }
+                                val dbSize = remember(context) { com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context) }
+                                val artSize = remember(context) { com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context) }
+
+                                val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
+                                val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                val compFraction = (compSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                val artFraction = (artSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                val dbFraction = (dbSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+
+                                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                    Text("Storage Distribution", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(14.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                    ) {
+                                        if (flacFraction > 0f) Box(modifier = Modifier.weight(flacFraction).fillMaxHeight().background(Color(0xFF5BE0B3)))
+                                        if (compFraction > 0f) Box(modifier = Modifier.weight(compFraction).fillMaxHeight().background(Color(0xFF3B82F6)))
+                                        if (artFraction > 0f) Box(modifier = Modifier.weight(artFraction).fillMaxHeight().background(Color(0xFFF59E0B)))
+                                        if (dbFraction > 0f) Box(modifier = Modifier.weight(dbFraction).fillMaxHeight().background(Color(0xFFEF4444)))
                                     }
-                                )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        StorageLegendRow(color = Color(0xFF5BE0B3), label = "FLAC Lossless Audio", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(flacSize))
+                                        StorageLegendRow(color = Color(0xFF3B82F6), label = "Compressed Audio (MP3/AAC)", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(compSize))
+                                        StorageLegendRow(color = Color(0xFFF59E0B), label = "Artwork & Thumbnail Cache", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(artSize))
+                                        StorageLegendRow(color = Color(0xFFEF4444), label = "Database & Logs", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(dbSize))
+                                    }
+
+                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                    SettingsRowClickable(
+                                        title = "Clear App Cache",
+                                        subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
+                                        onClick = {
+                                            com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
+                                            cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1034,6 +1074,26 @@ fun GlassmorphicLevelSelectionSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(sizeStr, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 
