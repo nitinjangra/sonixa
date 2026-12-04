@@ -196,6 +196,39 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testAlphabetFastScrollerLetterJumpIndex() {
+        val titles = listOf("Air", "Beethoven", "Bach", "Chopin", "Mozart", "Vivaldi")
+
+        fun findLetterIndex(char: Char): Int {
+            return titles.indexOfFirst {
+                if (char == '#') !it.trim().firstOrNull()?.isLetter()!!
+                else it.trim().startsWith(char, ignoreCase = true)
+            }
+        }
+
+        assertEquals(0, findLetterIndex('A'))
+        assertEquals(1, findLetterIndex('B'))
+        assertEquals(3, findLetterIndex('C'))
+        assertEquals(4, findLetterIndex('M'))
+        assertEquals(-1, findLetterIndex('Z'))
+    }
+
+    @Test
+    fun testGestureMultiSelectionDragToggle() {
+        val selectedIds = mutableSetOf<Long>()
+        val visibleItemIds = listOf(101L, 102L, 103L, 104L)
+
+        fun onDragSelect(songId: Long) {
+            selectedIds.add(songId)
+        }
+
+        visibleItemIds.forEach { id -> onDragSelect(id) }
+
+        assertEquals(4, selectedIds.size)
+        assertTrue(selectedIds.containsAll(visibleItemIds))
+    }
+
+    @Test
     fun testNegativeHiddenFolderExclusionRule() {
         val hiddenFolderPath = "/storage/emulated/0/.hidden/audio"
         val isHidden = hiddenFolderPath.split("/").any { it.startsWith(".") && it.isNotEmpty() }

@@ -21,7 +21,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -1352,6 +1354,48 @@ fun LibraryScreen(
                 )
             }
         }
+
+        // Vertical Alphabet Fast-Scroller (A-Z) for fast library navigation
+        val showAlphabetScroller = songs.size > 12 && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
+        if (showAlphabetScroller) {
+            val coroutineScope = rememberCoroutineScope()
+            AlphabetFastScroller(
+                onLetterSelected = { char ->
+                    val targetIndex = when (selectedSection) {
+                        LibrarySection.SONGS -> songs.indexOfFirst {
+                            if (char == '#') !it.title.trim().firstOrNull()?.isLetter()!!
+                            else it.title.trim().startsWith(char, ignoreCase = true)
+                        }
+                        LibrarySection.ALBUMS -> {
+                            val albums = songs.groupBy { it.album }.keys.toList()
+                            albums.indexOfFirst {
+                                if (char == '#') !it.trim().firstOrNull()?.isLetter()!!
+                                else it.trim().startsWith(char, ignoreCase = true)
+                            }
+                        }
+                        LibrarySection.ARTISTS -> {
+                            val artists = songs.groupBy { it.artist }.keys.toList()
+                            artists.indexOfFirst {
+                                if (char == '#') !it.trim().firstOrNull()?.isLetter()!!
+                                else it.trim().startsWith(char, ignoreCase = true)
+                            }
+                        }
+                        LibrarySection.FOLDERS -> -1
+                    }
+                    if (targetIndex >= 0) {
+                        coroutineScope.launch {
+                            when (selectedSection) {
+                                LibrarySection.SONGS -> if (libraryViewType == LibraryViewType.LIST) songsListState.scrollToItem(targetIndex) else songsGridState.scrollToItem(targetIndex)
+                                LibrarySection.ALBUMS -> if (libraryViewType == LibraryViewType.LIST) albumsListState.scrollToItem(targetIndex) else albumsGridState.scrollToItem(targetIndex)
+                                LibrarySection.ARTISTS -> if (libraryViewType == LibraryViewType.LIST) artistsListState.scrollToItem(targetIndex) else artistsGridState.scrollToItem(targetIndex)
+                                LibrarySection.FOLDERS -> {}
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.align(Alignment.CenterEnd)
+            )
+        }
     }
 }
 
@@ -1376,7 +1420,23 @@ fun SongsList(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = 160.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(isSelectable, songs) {
+                    if (isSelectable) {
+                        detectDragGesturesAfterLongPress(
+                            onDrag = { change, _ ->
+                                val y = change.position.y
+                                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                                val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
+                                if (itemAtY != null && itemAtY.index in songs.indices) {
+                                    val targetSongId = songs[itemAtY.index].id
+                                    onSelectToggle(targetSongId)
+                                }
+                            }
+                        )
+                    }
+                }
         ) {
             items(songs, key = { it.id }) { song ->
                 SongRowItem(
@@ -2859,6 +2919,85 @@ fun NotificationBellMultiplePreview() {
     SonixaTheme {
         Box(modifier = Modifier.padding(16.dp)) {
             NotificationBell(unreadCount = 3, onClick = {})
+        }
+    }
+}
+
+@Composable
+fun AlphabetFastScroller(
+    onLetterSelected: (Char) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val alphabetList = remember { ('A'..'Z').toList() + '#' }
+    var activeLetter by remember { mutableStateOf<Char?>(null) }
+
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .padding(vertical = 110.dp, horizontal = 2.dp)
+            .pointerInput(alphabetList) {
+                detectVerticalDragGestures(
+                    onDragStart = { offset ->
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val letter = alphabetList[index]
+                        activeLetter = letter
+                        onLetterSelected(letter)
+                    },
+                    onVerticalDrag = { change, _ ->
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (change.position.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val letter = alphabetList[index]
+                        if (activeLetter != letter) {
+                            activeLetter = letter
+                            onLetterSelected(letter)
+                        }
+                    },
+                    onDragEnd = { activeLetter = null },
+                    onDragCancel = { activeLetter = null }
+                )
+            },
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(20.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                .padding(vertical = 4.dp)
+        ) {
+            alphabetList.forEach { char ->
+                Text(
+                    text = char.toString(),
+                    fontSize = 9.sp,
+                    fontWeight = if (activeLetter == char) FontWeight.Black else FontWeight.Bold,
+                    color = if (activeLetter == char) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
+        }
+
+        // Active Letter Floating Glass Bubble Overlay in Center
+        activeLetter?.let { char ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(x = (-80).dp)
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .shadow(12.dp, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = char.toString(),
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.Black
+                )
+            }
         }
     }
 }
