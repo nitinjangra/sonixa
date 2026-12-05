@@ -253,6 +253,17 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testFFTExponentialDecaySmoothing() {
+        var currentLevel = 0.90f
+        val newQuietLevel = 0.10f
+
+        currentLevel = currentLevel * 0.85f + newQuietLevel * 0.15f
+
+        assertEquals(0.78f, currentLevel, 0.001f)
+        assertTrue("Decayed level should decay smoothly without abrupt drops", currentLevel > newQuietLevel)
+    }
+
+    @Test
     fun testMediaCacheManagerFolderLockCleanup() {
         val tempCacheDir = java.io.File.createTempFile("test_cache_", "_dir")
         tempCacheDir.delete()

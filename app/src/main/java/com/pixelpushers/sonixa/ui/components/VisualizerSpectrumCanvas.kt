@@ -52,11 +52,11 @@ fun VisualizerSpectrumCanvas(
                 wave.coerceIn(0.15f, 0.95f)
             }
 
-            // Exponential Decay Smoothing for fluid liquid spectrum motion
+            // Exponential Decay Smoothing (alpha = 0.85) for fluid liquid spectrum motion
             val smoothed = if (rawPercent > smoothedBands[i]) {
                 rawPercent
             } else {
-                (smoothedBands[i] * 0.82f + rawPercent * 0.18f).coerceIn(0.15f, 1f)
+                (smoothedBands[i] * 0.85f + rawPercent * 0.15f).coerceIn(0.15f, 1f)
             }
             smoothedBands[i] = smoothed
 
