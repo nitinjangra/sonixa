@@ -104,7 +104,7 @@ class NotificationRepository @Inject constructor(
     fun clearNotifications() {
         val currentTitles = _notifications.value.map { it.title }
         _notifications.value = emptyList()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
             settingsRepository.dismissAllNotifications(currentTitles)
         }
     }
