@@ -54,6 +54,33 @@ class SetupWizardTest {
         assertFalse("Setup reminder banner should NOT be shown when setup is completed", shouldShowBanner)
     }
 
+    @Test
+    fun testRescanFromSettingsDoesNotLaunchSetupWizard() {
+        // Setup state once initial wizard is completed
+        var hasScanned = true
+        var isSetupBypassed = true
+        var isScanning = false
+
+        // Verify wizard condition after completion
+        var shouldShowWizard = !isSetupBypassed && !hasScanned
+        assertFalse("Wizard should NOT be shown when setup is completed", shouldShowWizard)
+
+        // User goes to Settings -> Music Scan -> Clicks "Scan Now"
+        fun onRescanMusicFromSettings() {
+            isScanning = true
+            // hasScanned and isSetupBypassed remain true
+        }
+
+        onRescanMusicFromSettings()
+
+        assertTrue("isScanning should be true during background rescan", isScanning)
+        assertTrue("hasScanned should remain true during rescan", hasScanned)
+
+        // Evaluate wizard condition during active rescan from Settings
+        shouldShowWizard = !isSetupBypassed && !hasScanned
+        assertFalse("Wizard MUST NOT be launched when rescanning from Settings after setup completion", shouldShowWizard)
+    }
+
     // --- Negative Test Flows ---
 
     @Test

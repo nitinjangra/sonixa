@@ -7,6 +7,10 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
+import com.pixelpushers.sonixa.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import androidx.compose.material3.Button
 import java.util.Locale
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -89,6 +93,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -160,6 +165,8 @@ fun NowPlayingScreen(
     var showFileInfoDialog by remember { mutableStateOf(false) }
     var lyricsInputText by remember { mutableStateOf("") }
     var showLyricsInThumbnailArea by remember { mutableStateOf(false) }
+    var clickCount by remember { mutableIntStateOf(0) }
+    var showCatSurpriseDialog by remember { mutableStateOf(false) }
 
     val pagerState = rememberPagerState(initialPage = currentIndex) { queue.size }
 
@@ -611,6 +618,21 @@ fun NowPlayingScreen(
 
                     Box(
                         modifier = Modifier
+                            .clickable {
+                                clickCount++
+                                if (vibrationEnabled) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                when (clickCount) {
+                                    3 -> android.widget.Toast.makeText(context, "2 more clicks for a surprise! ✨", android.widget.Toast.LENGTH_SHORT).show()
+                                    4 -> android.widget.Toast.makeText(context, "1 more click for the surprise! 🎵", android.widget.Toast.LENGTH_SHORT).show()
+                                    5 -> {
+                                        showCatSurpriseDialog = true
+                                        clickCount = 0
+                                    }
+                                }
+                            }
+                            .padding(vertical = 4.dp, horizontal = 4.dp)
                     ) {
                         Text(
                             text = qualityText,
@@ -906,6 +928,109 @@ fun NowPlayingScreen(
                     onDismiss = { showFileInfoDialog = false },
                     materialDesignEnabled = materialDesignEnabled
                 )
+            }
+        }
+
+        if (showCatSurpriseDialog) {
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { showCatSurpriseDialog = false }
+            ) {
+                GlassPill(
+                    glassmorphicLevel = glassmorphicLevel,
+                    materialDesignEnabled = materialDesignEnabled,
+                    cornerRadius = 28.dp,
+                    modifier = Modifier
+                        .fillMaxWidth(0.92f)
+                        .padding(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "🎵 Audiophile Mascot! 🐾",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.cat_music_surprise),
+                            contentDescription = "Surprise Cat",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .size(240.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Purr-fect bit-perfect playback!",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+
+                        val currentSong = queue.getOrNull(currentIndex) ?: queue.firstOrNull()
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val btDeviceName = remember { getActiveBluetoothDeviceName(context) }
+                        val outputDevice = if (!btDeviceName.isNullOrBlank()) "Bluetooth ($btDeviceName)" else "Built-in DAC / Audio Track"
+
+                        if (currentSong != null) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            androidx.compose.material3.Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Text(
+                                        text = "⚡ SIGNAL PATH & QUALITY METRICS",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.2.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Source Input:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("${currentSong.mimeType.substringAfter("/").uppercase()} · ${currentSong.bitDepth}-bit / ${currentSong.sampleRate / 1000} kHz", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Target Output:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(outputDevice, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Decoding Mode:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("Direct High-Res Bit-Perfect", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Button(
+                            onClick = { showCatSurpriseDialog = false },
+                            shape = RoundedCornerShape(24.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = "Meow! 🐾", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        }
+                    }
+                }
             }
         }
     }

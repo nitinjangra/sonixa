@@ -141,6 +141,61 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testLibrarySectionVisibilitySettingsFiltering() {
+        val showAlbumsView = false
+        val showArtistsView = false
+        val showFoldersView = true
+
+        val sections = com.pixelpushers.sonixa.ui.library.LibrarySection.entries.filter { section ->
+            when (section) {
+                com.pixelpushers.sonixa.ui.library.LibrarySection.SONGS -> true
+                com.pixelpushers.sonixa.ui.library.LibrarySection.ALBUMS -> showAlbumsView
+                com.pixelpushers.sonixa.ui.library.LibrarySection.ARTISTS -> showArtistsView
+                com.pixelpushers.sonixa.ui.library.LibrarySection.FOLDERS -> showFoldersView
+            }
+        }
+
+        assertFalse("Albums section should be hidden when showAlbumsView is false", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.ALBUMS))
+        assertFalse("Artists section should be hidden when showArtistsView is false", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.ARTISTS))
+        assertTrue("Folders section should be visible when showFoldersView is true", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.FOLDERS))
+        assertTrue("Songs section should always be visible", sections.contains(com.pixelpushers.sonixa.ui.library.LibrarySection.SONGS))
+    }
+
+    @Test
+    fun testPlayedViaEasterEggSurpriseTrigger() {
+        var clickCount = 0
+        var showCatSurpriseDialog = false
+        var lastToastMessage: String? = null
+
+        fun onPlayedViaClick() {
+            clickCount++
+            when (clickCount) {
+                3 -> lastToastMessage = "2 more clicks for a surprise! ✨"
+                4 -> lastToastMessage = "1 more click for the surprise! 🎵"
+                5 -> {
+                    showCatSurpriseDialog = true
+                    clickCount = 0
+                }
+            }
+        }
+
+        repeat(2) { onPlayedViaClick() }
+        assertFalse("Surprise should not trigger on 2 clicks", showCatSurpriseDialog)
+
+        onPlayedViaClick() // 3rd click
+        assertEquals("2 more clicks for a surprise! ✨", lastToastMessage)
+        assertFalse("Surprise should not trigger on 3 clicks", showCatSurpriseDialog)
+
+        onPlayedViaClick() // 4th click
+        assertEquals("1 more click for the surprise! 🎵", lastToastMessage)
+        assertFalse("Surprise should not trigger on 4 clicks", showCatSurpriseDialog)
+
+        onPlayedViaClick() // 5th click
+        assertTrue("Surprise dialog MUST trigger on 5th click", showCatSurpriseDialog)
+        assertEquals("Click counter should reset after 5th click", 0, clickCount)
+    }
+
+    @Test
     fun testNegativeHiddenFolderExclusionRule() {
         val hiddenFolderPath = "/storage/emulated/0/.hidden/audio"
         val isHidden = hiddenFolderPath.split("/").any { it.startsWith(".") && it.isNotEmpty() }

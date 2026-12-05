@@ -297,13 +297,41 @@ fun MainAppContent(
     var showCongratulationBanner by remember { mutableStateOf(false) }
     var isSetupBypassed by remember { mutableStateOf(false) }
     var initialShowMusicScanPage by remember { mutableStateOf(false) }
+    var showChangelogSheet by remember { mutableStateOf(false) }
+
+    val currentVersionCode = remember(activityContext) {
+        try {
+            val pInfo = activityContext.packageManager.getPackageInfo(activityContext.packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+        } catch (_: Exception) {
+            6
+        }
+    }
+
+    LaunchedEffect(currentVersionCode, settings.lastSeenVersionCode, showSplashScreen) {
+        if (!showSplashScreen && settings.lastSeenVersionCode > 0 && currentVersionCode > settings.lastSeenVersionCode) {
+            showChangelogSheet = true
+            libraryViewModel.replaceReleaseNotesNotification(
+                "Sonixa v2.4.0 Updated Successfully 🎉",
+                "Sonixa v2.4.0 is ready. Tap to view What's New & Changelogs!"
+            )
+            settingsViewModel.setLastSeenVersionCode(currentVersionCode)
+        } else if (settings.lastSeenVersionCode == 0) {
+            settingsViewModel.setLastSeenVersionCode(currentVersionCode)
+        }
+    }
 
     if (showSplashScreen) {
         SplashScreen(
             appTheme = settings.theme,
             onSplashFinished = { showSplashScreen = false }
         )
-    } else if (!isSetupBypassed && (!settings.hasScanned || scanProgress.isScanning)) {
+    } else if (!isSetupBypassed && !settings.hasScanned) {
         SetupWizardScreen(
             hasPermission = hasPermission,
             onRequestPermission = onRequestPermission,
@@ -395,7 +423,11 @@ fun MainAppContent(
                                 isSetupBypassed = false
                                 settingsViewModel.resumeSetup()
                             },
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            showAlbumsView = settings.showAlbumsView,
+                            showArtistsView = settings.showArtistsView,
+                            showFoldersView = settings.showFoldersView,
+                            onOpenChangelog = { showChangelogSheet = true }
                         )
 
                         MainTab.SEARCH -> SearchScreen(
@@ -470,6 +502,7 @@ fun MainAppContent(
                             onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
                             onSetSongClickBehavior = { settingsViewModel.setSongClickBehavior(it) },
                             onSetDefaultThumbnailIndex = { settingsViewModel.setDefaultThumbnailIndex(it) },
+                            onSetDefaultSongThumbnailIndex = { settingsViewModel.setDefaultSongThumbnailIndex(it) },
                             onSetResumePlaybackOnStart = { settingsViewModel.setResumePlaybackOnStart(it) },
                             onSetPauseOnAudioDisconnect = { settingsViewModel.setPauseOnAudioDisconnect(it) },
                             onSetPauseOnZeroVolume = { settingsViewModel.setPauseOnZeroVolume(it) },
@@ -490,8 +523,10 @@ fun MainAppContent(
                             onRestoreBackup = onRestoreBackup,
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
+                            onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },
                             onSetCustomSongThumbnailUri = { settingsViewModel.setCustomSongThumbnailUri(it) },
                             onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
+                            onAddRecentAlbumThumbnail = { settingsViewModel.addRecentAlbumThumbnail(it) },
                             onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
                             onSetHighRefreshRate120HzEnabled = { settingsViewModel.setHighRefreshRate120HzEnabled(it) },
                             onSetPreventResumeIfAudioPlaying = { settingsViewModel.setPreventResumeIfAudioPlaying(it) },
@@ -584,6 +619,14 @@ fun MainAppContent(
                     materialDesignEnabled = settings.materialDesignEnabled,
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (showChangelogSheet) {
+                    com.pixelpushers.sonixa.ui.components.ChangelogSheet(
+                        onDismiss = { showChangelogSheet = false },
+                        glassmorphicLevel = settings.glassmorphicLevel,
+                        materialDesignEnabled = settings.materialDesignEnabled
+                    )
+                }
 
                 // Fullscreen Overlays with Smooth Bounce Transition on Minimize
                 AnimatedVisibility(

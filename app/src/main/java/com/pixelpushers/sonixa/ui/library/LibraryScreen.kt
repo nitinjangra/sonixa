@@ -164,7 +164,8 @@ fun LibraryScreen(
     onResumeSetup: () -> Unit = {},
     showAlbumsView: Boolean = true,
     showArtistsView: Boolean = true,
-    showFoldersView: Boolean = true
+    showFoldersView: Boolean = true,
+    onOpenChangelog: (() -> Unit)? = null
 ) {
     val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
         LibrarySection.entries.filter { section ->
@@ -1182,6 +1183,10 @@ fun LibraryScreen(
             NotificationsSheet(
                 notifications = notifications,
                 onClear = onClearNotifications,
+                onOpenChangelog = {
+                    showNotificationsSheet = false
+                    onOpenChangelog?.invoke()
+                },
                 onDismiss = { showNotificationsSheet = false },
                 materialDesignEnabled = materialDesignEnabled
             )
@@ -1207,7 +1212,7 @@ fun LibraryScreen(
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(fabAlignment)
                 .padding(end = 20.dp, bottom = fabBottomPadding)
         ) {
             val onClickShuffle = {
@@ -1226,8 +1231,11 @@ fun LibraryScreen(
                     elevation = FloatingActionButtonDefaults.elevation(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .height(48.dp)
+                            .padding(horizontal = if (isFabExpanded) 16.dp else 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shuffle,
@@ -1251,11 +1259,12 @@ fun LibraryScreen(
             } else {
                 Box(
                     modifier = Modifier
+                        .height(48.dp)
                         .shadow(8.dp, RoundedCornerShape(24.dp))
                         .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable { onClickShuffle() }
-                        .padding(horizontal = if (isFabExpanded) 16.dp else 12.dp, vertical = 12.dp),
+                        .padding(horizontal = if (isFabExpanded) 16.dp else 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1305,7 +1314,7 @@ fun LibraryScreen(
                         }
                     }
                 },
-                shape = CircleShape,
+                shape = RoundedCornerShape(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.Black,
                 modifier = Modifier.size(48.dp)
@@ -1313,7 +1322,8 @@ fun LibraryScreen(
                 Icon(
                     imageVector = Icons.Default.ArrowUpward,
                     contentDescription = "Scroll to top",
-                    modifier = Modifier.size(24.dp)
+                    tint = Color.Black,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -2447,6 +2457,7 @@ fun getCategoryBadgeColors(category: NotificationCategory): CategoryBadgeColors 
 fun NotificationsSheet(
     notifications: List<AppNotification>,
     onClear: () -> Unit,
+    onOpenChangelog: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     materialDesignEnabled: Boolean = true
 ) {
@@ -2607,11 +2618,18 @@ fun NotificationsSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredNotifications, key = { it.id }) { notif ->
+                        val isReleaseNote = notif.category == NotificationCategory.RELEASE_NOTES
+                        val clickModifier = if (isReleaseNote && onOpenChangelog != null) {
+                            Modifier.clickable { onOpenChangelog() }
+                        } else {
+                            Modifier
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                .then(clickModifier)
                                 .padding(16.dp)
                         ) {
                             Row(
