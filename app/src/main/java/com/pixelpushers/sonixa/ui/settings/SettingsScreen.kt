@@ -1969,11 +1969,11 @@ fun MusicLibraryDiagnosticsDialog(
 }
 
 fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net.Uri, fileNamePrefix: String): String? {
-    return try {
+    val result = com.pixelpushers.sonixa.util.ResourceResult.runCatchingSafely("Failed to copy image") {
         val thumbDir = java.io.File(context.filesDir, "custom_thumbnails").apply { if (!exists()) mkdirs() }
         val destFile = java.io.File(thumbDir, "${fileNamePrefix}_${System.currentTimeMillis()}.jpg")
-        val tempFile = java.io.File.createTempFile("upload_", ".tmp", thumbDir)
 
+        val tempFile = java.io.File.createTempFile("upload_", ".tmp", thumbDir)
         val success = context.contentResolver.openInputStream(uri)?.use { inputStream ->
             tempFile.outputStream().use { outputStream ->
                 inputStream.copyTo(outputStream)
@@ -1981,20 +1981,28 @@ fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net
             }
         } ?: false
 
-        if (success) {
-            if (tempFile.renameTo(destFile)) {
-                destFile.absolutePath
-            } else {
-                tempFile.delete()
-                null
-            }
-        } else {
-            tempFile.delete()
-            null
+        if (success && tempFile.exists() && tempFile.length() > 0 && tempFile.renameTo(destFile)) {
+            return@runCatchingSafely destFile.absolutePath
         }
-    } catch (_: Exception) {
-        null
+        tempFile.delete()
+
+        context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+            if (bitmap != null) {
+                destFile.outputStream().use { out ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out)
+                }
+                bitmap.recycle()
+                if (destFile.exists() && destFile.length() > 0) {
+                    return@runCatchingSafely destFile.absolutePath
+                }
+            }
+        }
+
+        throw java.io.IOException("Unable to process or copy thumbnail image file")
     }
+
+    return result.getOrNull()
 }
 
 @Composable
