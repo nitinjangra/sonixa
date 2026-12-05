@@ -157,7 +157,7 @@ object CacheManager {
 
     fun getDatabaseSize(context: Context): Long {
         return try {
-            val dbFile = context.getDatabasePath("sonixa_db")
+            val dbFile = context.getDatabasePath("sonic_canvas.db")
             if (dbFile.exists()) dbFile.length() else 0L
         } catch (_: Exception) {
             0L

@@ -5,6 +5,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
 import com.pixelpushers.sonixa.R
@@ -17,6 +18,8 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -33,6 +36,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -99,6 +103,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -579,6 +584,37 @@ fun NowPlayingScreen(
 
                             Spacer(modifier = Modifier.width(4.dp))
 
+                            val heartScale by animateFloatAsState(
+                                targetValue = if (song.isFavorite) 1.3f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                ),
+                                label = "heartScale"
+                            )
+
+                            val circleAnim = remember { Animatable(0f) }
+                            val circleAlpha = remember { Animatable(0f) }
+
+                            LaunchedEffect(song.isFavorite) {
+                                if (song.isFavorite) {
+                                    circleAnim.snapTo(0f)
+                                    circleAlpha.snapTo(1f)
+                                    launch {
+                                        circleAnim.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(450, easing = FastOutSlowInEasing)
+                                        )
+                                    }
+                                    launch {
+                                        circleAlpha.animateTo(
+                                            targetValue = 0f,
+                                            animationSpec = tween(450, easing = FastOutSlowInEasing)
+                                        )
+                                    }
+                                }
+                            }
+
                             if (materialDesignEnabled) {
                                 androidx.compose.material3.FilledTonalIconButton(
                                     onClick = {
@@ -591,21 +627,59 @@ fun NowPlayingScreen(
                                     ),
                                     modifier = Modifier.size(44.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = "Favorite",
-                                        tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (circleAlpha.value > 0f) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp * (1f + circleAnim.value * 2f))
+                                                    .graphicsLayer { alpha = circleAlpha.value }
+                                                    .border(
+                                                        width = 2.dp,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        shape = CircleShape
+                                                    )
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            contentDescription = "Favorite",
+                                            tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .size(22.dp)
+                                                .graphicsLayer(
+                                                    scaleX = heartScale,
+                                                    scaleY = heartScale
+                                                )
+                                        )
+                                    }
                                 }
                             } else {
                                 IconButton(onClick = onToggleFavorite) {
-                                    Icon(
-                                        imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = "Favorite",
-                                        tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(28.dp)
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (circleAlpha.value > 0f) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp * (1f + circleAnim.value * 2f))
+                                                    .graphicsLayer { alpha = circleAlpha.value }
+                                                    .border(
+                                                        width = 2.dp,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        shape = CircleShape
+                                                    )
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            contentDescription = "Favorite",
+                                            tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .graphicsLayer(
+                                                    scaleX = heartScale,
+                                                    scaleY = heartScale
+                                                )
+                                        )
+                                    }
                                 }
                             }
 

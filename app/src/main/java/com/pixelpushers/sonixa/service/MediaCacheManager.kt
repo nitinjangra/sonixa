@@ -24,17 +24,16 @@ object MediaCacheManager {
                 val evictor = LeastRecentlyUsedCacheEvictor(100L * 1024 * 1024) // 100MB cache limit
                 val databaseProvider = StandaloneDatabaseProvider(context)
 
-                // Prevent CacheLockedException across rapid service restarts
-                if (SimpleCache.isCacheFolderLocked(cacheDir)) {
-                    try {
-                        val lockFile = File(cacheDir, ".lock")
-                        if (lockFile.exists()) {
-                            lockFile.delete()
-                        }
-                    } catch (_: Exception) {}
+                // Safely instantiate SimpleCache, handling lock/database exceptions without force-deleting .lock
+                val cache = try {
+                    SimpleCache(cacheDir, evictor, databaseProvider)
+                } catch (_: Exception) {
+                    // Fallback to a secondary unique cache directory if primary is locked or inaccessible
+                    val fallbackDir = File(context.cacheDir, "media_cache_fallback_${System.currentTimeMillis()}").apply { if (!exists()) mkdirs() }
+                    SimpleCache(fallbackDir, evictor, databaseProvider)
                 }
 
-                SimpleCache(cacheDir, evictor, databaseProvider).also {
+                cache.also {
                     simpleCacheInstance = it
                 }
             }

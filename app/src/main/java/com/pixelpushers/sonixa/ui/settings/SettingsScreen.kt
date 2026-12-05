@@ -347,22 +347,23 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.4.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.5.0")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
             val showAboutSection = showSonixaAbout || showVersionHistory || showPrivacy || showMadeWithLove
 
+            val showFeedback = matches("Send Feedback", "Share your thoughts, suggestions, or report bugs")
             val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
             val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
-            val showSupportSection = showStarRepo || showCoffee
+            val showSupportSection = showStarRepo || showCoffee || showFeedback
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                if (query.isNotEmpty() && !(showAppearanceSection || showPlaybackSection || showAudioSection || showLibrarySection || showStorageSection || showBackupSection || showAboutSection)) {
+                if (query.isNotEmpty() && !(showAppearanceSection || showPlaybackSection || showAudioSection || showLibrarySection || showStorageSection || showBackupSection || showAboutSection || showSupportSection)) {
                     item {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -752,32 +753,10 @@ fun SettingsScreen(
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                             if (showSonixaAbout) {
-                                val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.4.0",
-                                    onClick = { },
-                                    trailingContent = {
-                                        IconButton(
-                                            onClick = {
-                                                try {
-                                                    val intent = android.content.Intent(
-                                                        android.content.Intent.ACTION_VIEW,
-                                                        android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
-                                                    )
-                                                    context.startActivity(intent)
-                                                } catch (_: Exception) {}
-                                            },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.ic_github),
-                                                contentDescription = "GitHub Repository",
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        }
-                                    }
+                                    subtitle = "Hi-Res Music Player\nv2.5.0",
+                                    onClick = { }
                                 )
                             }
                             if (showVersionHistory) {
@@ -812,6 +791,38 @@ fun SettingsScreen(
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showFeedback) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                SettingsRowClickable(
+                                    title = "Send Feedback 💬",
+                                    subtitle = "Share your thoughts, suggestions, or report bugs",
+                                    onClick = {
+                                        try {
+                                            val intent = android.content.Intent(
+                                                android.content.Intent.ACTION_SENDTO,
+                                                android.net.Uri.parse("mailto:pixelpushers76@gmail.com")
+                                            ).apply {
+                                                putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
+                                                putExtra(
+                                                    android.content.Intent.EXTRA_TEXT,
+                                                    "--- Device Info ---\nApp Version: v2.5.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                )
+                                            }
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                            try {
+                                                val fallbackIntent = android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse("https://github.com/nitinjangra/sonixa/issues")
+                                                )
+                                                context.startActivity(fallbackIntent)
+                                            } catch (_: Exception) {
+                                                android.widget.Toast.makeText(context, "Could not open email app", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    }
+                                )
+                            }
                             if (showStarRepo) {
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
@@ -1982,17 +1993,24 @@ fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net
         } ?: false
 
         if (success && tempFile.exists() && tempFile.length() > 0 && tempFile.renameTo(destFile)) {
-            return@runCatchingSafely destFile.absolutePath
+            val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(destFile.absolutePath, options)
+            if (options.outWidth > 0 && options.outHeight > 0) {
+                return@runCatchingSafely destFile.absolutePath
+            }
+            destFile.delete()
         }
-        tempFile.delete()
 
         context.contentResolver.openInputStream(uri)?.use { inputStream ->
             val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
             if (bitmap != null) {
-                destFile.outputStream().use { out ->
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out)
+                try {
+                    destFile.outputStream().use { out ->
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out)
+                    }
+                } finally {
+                    bitmap.recycle()
                 }
-                bitmap.recycle()
                 if (destFile.exists() && destFile.length() > 0) {
                     return@runCatchingSafely destFile.absolutePath
                 }

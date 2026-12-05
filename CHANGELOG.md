@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.5.0] - 2026-12-06
+
+### Added
+- **Feedback & Support Integration**:
+  - Built-in support section with quick GitHub repo starring, Buy Me a Coffee support, and Send Feedback action pre-filling device info and app diagnostics.
+- **Advanced Mini Player Controls & Gestures**:
+  - Horizontal swipe gestures for track skipping, skip-previous track button, and animated favorite heart scaling with ripple effect.
+- **Robust Resource Management & Concurrency**:
+  - Guaranteed bitmap recycling via `try-finally` in thumbnail storage copy utilities, and structured concurrency refactoring for Now Playing animations.
+
+---
+
 ## [2.4.0] - 2026-04-02
 
 ### Added
