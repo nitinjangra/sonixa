@@ -923,7 +923,7 @@ fun LibraryScreen(
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 140.dp)
                         ) {
-                            items(albumSongs) { song ->
+                            items(albumSongs, key = { it.id }) { song ->
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
@@ -1036,7 +1036,7 @@ fun LibraryScreen(
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 140.dp)
                         ) {
-                            items(artistSongs) { song ->
+                            items(artistSongs, key = { it.id }) { song ->
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
@@ -1157,7 +1157,7 @@ fun LibraryScreen(
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 140.dp)
                         ) {
-                            items(folderSongs) { song ->
+                            items(folderSongs, key = { it.id }) { song ->
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
@@ -1913,7 +1913,7 @@ fun AlbumsList(
         contentPadding = PaddingValues(bottom = 160.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(albums) { album ->
+        items(albums, key = { it.albumName }) { album ->
             val isPinned = pinnedAlbums.contains(album.albumName)
             Row(
                 modifier = Modifier
@@ -2014,7 +2014,7 @@ fun AlbumsGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(albums) { album ->
+        items(albums, key = { it.albumName }) { album ->
             val isPinned = pinnedAlbums.contains(album.albumName)
             Column(
                 modifier = Modifier
@@ -2114,7 +2114,7 @@ fun ArtistsList(
             .fillMaxSize()
             .padding(horizontal = 20.dp)
     ) {
-        items(artists) { artist ->
+        items(artists, key = { it.artistName }) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
             ElevatedCard(
                 onClick = { onArtistClick(artist.artistName) },
@@ -2221,7 +2221,7 @@ fun ArtistsGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(artists) { artist ->
+        items(artists, key = { it.artistName }) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
             val firstSong = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }
 
@@ -2323,7 +2323,7 @@ fun FoldersList(
         contentPadding = PaddingValues(bottom = 140.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(folders) { folder ->
+        items(folders, key = { it.folderPath }) { folder ->
             val isPinned = pinnedFolders.contains(folder.rawPath)
             Row(
                 modifier = Modifier
@@ -2433,7 +2433,7 @@ fun FoldersGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(folders) { folder ->
+        items(folders, key = { it.folderPath }) { folder ->
             val isPinned = pinnedFolders.contains(folder.rawPath)
             Box(
                 modifier = Modifier
