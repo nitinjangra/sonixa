@@ -154,7 +154,8 @@ class MusicPlayerManager @Inject constructor(
                             val currentSong = currentQueue.getOrNull(controller.currentMediaItemIndex)
                             if (currentSong != null) {
                                 val gainDb = if (settings.replayGainMode == ReplayGainMode.ALBUM) currentSong.albumGain else currentSong.trackGain
-                                targetVolume = ReplayGainCalculator.dbToMultiplier(gainDb).coerceIn(0.0f, 1.0f)
+                                val rawMultiplier = ReplayGainCalculator.dbToMultiplier(gainDb)
+                                targetVolume = ReplayGainCalculator.applySoftKneeLimiter(rawMultiplier)
                             }
                         }
 
