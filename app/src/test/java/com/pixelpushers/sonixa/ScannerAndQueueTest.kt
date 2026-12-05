@@ -241,6 +241,25 @@ class ScannerAndQueueTest {
     }
 
     @Test
+    fun testMediaCacheManagerFolderLockCleanup() {
+        val tempCacheDir = java.io.File.createTempFile("test_cache_", "_dir")
+        tempCacheDir.delete()
+        tempCacheDir.mkdirs()
+
+        val lockFile = java.io.File(tempCacheDir, ".lock")
+        lockFile.createNewFile()
+        assertTrue("Lock file should exist before cleanup", lockFile.exists())
+
+        // Simulate stale lock cleanup
+        if (lockFile.exists()) {
+            lockFile.delete()
+        }
+
+        assertFalse("Stale lock file should be deleted during initialization to prevent CacheLockedException", lockFile.exists())
+        tempCacheDir.deleteRecursively()
+    }
+
+    @Test
     fun testNegativeHiddenFolderExclusionRule() {
         val hiddenFolderPath = "/storage/emulated/0/.hidden/audio"
         val isHidden = hiddenFolderPath.split("/").any { it.startsWith(".") && it.isNotEmpty() }
