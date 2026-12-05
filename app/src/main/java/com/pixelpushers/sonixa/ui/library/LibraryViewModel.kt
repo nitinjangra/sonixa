@@ -7,7 +7,9 @@ import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.repository.AppNotification
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.data.scanner.MediaStoreScanner
+import com.pixelpushers.sonixa.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +47,8 @@ data class FolderItem(
 class LibraryViewModel @Inject constructor(
     private val songDao: SongDao,
     private val scanner: MediaStoreScanner,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     val songs: StateFlow<List<SongEntity>> = songDao.getAllSongs()
@@ -55,7 +58,7 @@ class LibraryViewModel @Inject constructor(
     val notifications: StateFlow<List<AppNotification>> = notificationRepository.notifications
 
     fun scanMusicOnFirstRunIfEmpty() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val dbSongs = songDao.getAllSongs().first()
             if (dbSongs.isEmpty()) {
                 scanner.scanMusic()
@@ -64,7 +67,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun scanMusic() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             scanner.scanMusic()
         }
     }
@@ -74,19 +77,23 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun toggleFavorite(song: SongEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             songDao.setFavorite(song.id, !song.isFavorite)
         }
     }
 
     fun clearNotifications() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             notificationRepository.clearNotifications()
         }
     }
 
+    fun replaceReleaseNotesNotification(title: String, message: String) {
+        notificationRepository.replaceReleaseNotesNotification(title, message)
+    }
+
     fun deleteSongs(songIds: List<Long>) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             songDao.deleteSongsByIds(songIds)
         }
     }

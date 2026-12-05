@@ -1,11 +1,21 @@
 package com.pixelpushers.sonixa.data.local.entity
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 import androidx.compose.runtime.Immutable
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
 
 @Immutable
-@Entity(tableName = "songs")
+@Entity(
+    tableName = "songs",
+    indices = [
+        Index(value = ["title"]),
+        Index(value = ["artist"]),
+        Index(value = ["album"]),
+        Index(value = ["folderPath"]),
+        Index(value = ["isFavorite"])
+    ]
+)
 data class SongEntity(
     @PrimaryKey val id: Long,
     val mediaStoreId: Long,

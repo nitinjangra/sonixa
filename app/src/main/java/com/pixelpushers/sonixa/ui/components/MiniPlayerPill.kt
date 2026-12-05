@@ -143,7 +143,7 @@ fun MiniPlayerPill(
         GlassPill(
             glassmorphicLevel = glassmorphicLevel,
             modifier = pillModifier,
-            cornerRadius = if (materialDesignEnabled) 28.dp else 16.dp
+            cornerRadius = 36.dp
         ) {
             Row(
                 modifier = Modifier

@@ -92,10 +92,19 @@ class NotificationRepository @Inject constructor(
         }
     }
 
+    fun replaceReleaseNotesNotification(title: String, message: String) {
+        val notif = AppNotification(title = title, message = message, category = NotificationCategory.RELEASE_NOTES)
+        _notifications.update { current ->
+            listOf(notif) + current.filterNot { 
+                it.category == NotificationCategory.RELEASE_NOTES || it.title.startsWith("Welcome to Sonixa") 
+            }
+        }
+    }
+
     fun clearNotifications() {
         val currentTitles = _notifications.value.map { it.title }
         _notifications.value = emptyList()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
             settingsRepository.dismissAllNotifications(currentTitles)
         }
     }

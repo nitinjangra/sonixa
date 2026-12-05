@@ -11,6 +11,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -112,8 +117,38 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 try {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    val path = uri.path ?: ""
+                    val path = uri.toString()
                     settingsViewModel.addIncludedFolder(path)
+
+                    // Lightweight pre-scan file count estimate
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            var count = 0
+                            val docFile = androidx.documentfile.provider.DocumentFile.fromTreeUri(applicationContext, uri)
+                            if (docFile != null && docFile.isDirectory) {
+                                fun traverse(dir: androidx.documentfile.provider.DocumentFile) {
+                                    for (file in dir.listFiles()) {
+                                        if (file.isDirectory) {
+                                            traverse(file)
+                                        } else if (file.isFile) {
+                                            val name = file.name?.lowercase() ?: ""
+                                            if (name.endsWith(".flac") || name.endsWith(".mp3") || name.endsWith(".m4a") || name.endsWith(".wav") || name.endsWith(".aac") || name.endsWith(".ogg")) {
+                                                count++
+                                            }
+                                        }
+                                    }
+                                }
+                                traverse(docFile)
+                            }
+                            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                android.widget.Toast.makeText(
+                                    applicationContext,
+                                    "Found ~$count audio tracks in selected folder!",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } catch (_: Exception) {}
+                    }
                 } catch (_: Exception) {}
             }
         }
@@ -245,6 +280,7 @@ fun MainAppContent(
 
     val searchQuery by searchViewModel.query.collectAsState()
     val searchResults by searchViewModel.searchResults.collectAsState()
+    val lyricSnippetMap by searchViewModel.lyricSnippetMap.collectAsState()
 
     var selectedTab by remember { mutableStateOf(MainTab.LIBRARY) }
     var activeOverlay by remember { mutableStateOf(ScreenOverlay.NONE) }
@@ -297,13 +333,41 @@ fun MainAppContent(
     var showCongratulationBanner by remember { mutableStateOf(false) }
     var isSetupBypassed by remember { mutableStateOf(false) }
     var initialShowMusicScanPage by remember { mutableStateOf(false) }
+    var showChangelogSheet by remember { mutableStateOf(false) }
+
+    val currentVersionCode = remember(activityContext) {
+        try {
+            val pInfo = activityContext.packageManager.getPackageInfo(activityContext.packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+        } catch (_: Exception) {
+            6
+        }
+    }
+
+    LaunchedEffect(currentVersionCode, settings.lastSeenVersionCode, showSplashScreen) {
+        if (!showSplashScreen && settings.lastSeenVersionCode > 0 && currentVersionCode > settings.lastSeenVersionCode) {
+            showChangelogSheet = true
+            libraryViewModel.replaceReleaseNotesNotification(
+                "Sonixa v2.4.0 Updated Successfully 🎉",
+                "Sonixa v2.4.0 is ready. Tap to view What's New & Changelogs!"
+            )
+            settingsViewModel.setLastSeenVersionCode(currentVersionCode)
+        } else if (settings.lastSeenVersionCode == 0) {
+            settingsViewModel.setLastSeenVersionCode(currentVersionCode)
+        }
+    }
 
     if (showSplashScreen) {
         SplashScreen(
             appTheme = settings.theme,
             onSplashFinished = { showSplashScreen = false }
         )
-    } else if (!isSetupBypassed && (!settings.hasScanned || scanProgress.isScanning)) {
+    } else if (!isSetupBypassed && !settings.hasScanned) {
         SetupWizardScreen(
             hasPermission = hasPermission,
             onRequestPermission = onRequestPermission,
@@ -395,12 +459,18 @@ fun MainAppContent(
                                 isSetupBypassed = false
                                 settingsViewModel.resumeSetup()
                             },
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            showAlbumsView = settings.showAlbumsView,
+                            showArtistsView = settings.showArtistsView,
+                            showFoldersView = settings.showFoldersView,
+                            showHomePillLabels = settings.showHomePillLabels,
+                            onOpenChangelog = { showChangelogSheet = true }
                         )
 
                         MainTab.SEARCH -> SearchScreen(
                             query = searchQuery,
                             searchResults = searchResults,
+                            lyricSnippetMap = lyricSnippetMap,
                             currentPlayingSongId = playerState.currentSong?.id,
                             playlists = playlists,
                             onQueryChange = { searchViewModel.updateQuery(it) },
@@ -447,6 +517,7 @@ fun MainAppContent(
                                     playSongWithBehavior(shuffled.first(), shuffled)
                                 }
                             },
+                            onReorderPlaylistSongs = { playlistId, list -> playlistsViewModel.reorderPlaylistSongs(playlistId, list) },
                             viewType = try {
                                 LibraryViewType.valueOf(settings.playlistViewType)
                             } catch (_: Exception) {
@@ -454,7 +525,8 @@ fun MainAppContent(
                             },
                             onViewTypeChange = { settingsViewModel.setPlaylistViewType(it) },
                             materialDesignEnabled = settings.materialDesignEnabled,
-                            handOrientation = settings.handOrientation
+                            handOrientation = settings.handOrientation,
+                            isNowPlayingPillPresent = playerState.currentSong != null
                         )
 
                         MainTab.SETTINGS -> SettingsScreen(
@@ -470,6 +542,7 @@ fun MainAppContent(
                             onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
                             onSetSongClickBehavior = { settingsViewModel.setSongClickBehavior(it) },
                             onSetDefaultThumbnailIndex = { settingsViewModel.setDefaultThumbnailIndex(it) },
+                            onSetDefaultSongThumbnailIndex = { settingsViewModel.setDefaultSongThumbnailIndex(it) },
                             onSetResumePlaybackOnStart = { settingsViewModel.setResumePlaybackOnStart(it) },
                             onSetPauseOnAudioDisconnect = { settingsViewModel.setPauseOnAudioDisconnect(it) },
                             onSetPauseOnZeroVolume = { settingsViewModel.setPauseOnZeroVolume(it) },
@@ -490,15 +563,20 @@ fun MainAppContent(
                             onRestoreBackup = onRestoreBackup,
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
+                            onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },
                             onSetCustomSongThumbnailUri = { settingsViewModel.setCustomSongThumbnailUri(it) },
                             onSetCustomAlbumThumbnailUri = { settingsViewModel.setCustomAlbumThumbnailUri(it) },
+                            onAddRecentAlbumThumbnail = { settingsViewModel.addRecentAlbumThumbnail(it) },
                             onSetCustomArtistThumbnailUri = { settingsViewModel.setCustomArtistThumbnailUri(it) },
+                            onSetDefaultArtistThumbnailIndex = { settingsViewModel.setDefaultArtistThumbnailIndex(it) },
+                            onAddRecentArtistThumbnail = { settingsViewModel.addRecentArtistThumbnail(it) },
                             onSetHighRefreshRate120HzEnabled = { settingsViewModel.setHighRefreshRate120HzEnabled(it) },
                             onSetPreventResumeIfAudioPlaying = { settingsViewModel.setPreventResumeIfAudioPlaying(it) },
                             onSetCreatePlaylistsFromM3u = { settingsViewModel.setCreatePlaylistsFromM3u(it) },
                             onSetShowAlbumsView = { settingsViewModel.setShowAlbumsView(it) },
                             onSetShowArtistsView = { settingsViewModel.setShowArtistsView(it) },
                             onSetShowFoldersView = { settingsViewModel.setShowFoldersView(it) },
+                            onSetShowHomePillLabels = { settingsViewModel.setShowHomePillLabels(it) },
                             onSetMiniPlayerSwipeGesturesEnabled = { settingsViewModel.setMiniPlayerSwipeGesturesEnabled(it) },
                             onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
                             onSetReplayGainMode = { settingsViewModel.setReplayGainMode(it) },
@@ -584,6 +662,14 @@ fun MainAppContent(
                     materialDesignEnabled = settings.materialDesignEnabled,
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (showChangelogSheet) {
+                    com.pixelpushers.sonixa.ui.components.ChangelogSheet(
+                        onDismiss = { showChangelogSheet = false },
+                        glassmorphicLevel = settings.glassmorphicLevel,
+                        materialDesignEnabled = settings.materialDesignEnabled
+                    )
+                }
 
                 // Fullscreen Overlays with Smooth Bounce Transition on Minimize
                 AnimatedVisibility(

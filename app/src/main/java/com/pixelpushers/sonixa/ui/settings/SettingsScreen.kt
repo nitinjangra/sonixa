@@ -3,6 +3,10 @@ package com.pixelpushers.sonixa.ui.settings
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
+import com.pixelpushers.sonixa.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import android.os.Environment
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,8 +43,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultSongThumbnailStyle
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultArtistThumbnailStyle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,6 +54,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Palette
@@ -135,9 +143,14 @@ fun SettingsScreen(
     onSetShowAlbumsView: (Boolean) -> Unit = {},
     onSetShowArtistsView: (Boolean) -> Unit = {},
     onSetShowFoldersView: (Boolean) -> Unit = {},
+    onSetShowHomePillLabels: (Boolean) -> Unit = {},
     onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
+    onAddRecentAlbumThumbnail: (String) -> Unit = {},
+    onAddRecentArtistThumbnail: (String) -> Unit = {},
+    onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
+    onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     onDeleteSongs: (List<Long>) -> Unit = {},
     isMiniPlayerVisible: Boolean = false,
@@ -154,6 +167,7 @@ fun SettingsScreen(
     var showDefaultSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
+    var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -167,6 +181,11 @@ fun SettingsScreen(
                 onSetCustomSongThumbnailUri = onSetCustomSongThumbnailUri,
                 onSetCustomAlbumThumbnailUri = onSetCustomAlbumThumbnailUri,
                 onSetCustomArtistThumbnailUri = onSetCustomArtistThumbnailUri,
+                onSetDefaultThumbnailIndex = onSetDefaultThumbnailIndex,
+                onSetDefaultArtistThumbnailIndex = onSetDefaultArtistThumbnailIndex,
+                onSetDefaultSongThumbnailIndex = onSetDefaultSongThumbnailIndex,
+                onAddRecentAlbumThumbnail = onAddRecentAlbumThumbnail,
+                onAddRecentArtistThumbnail = onAddRecentArtistThumbnail,
                 onBack = { showThumbnailSettingsPage = false }
             )
             return@Box
@@ -177,6 +196,7 @@ fun SettingsScreen(
                 onSetShowAlbumsView = onSetShowAlbumsView,
                 onSetShowArtistsView = onSetShowArtistsView,
                 onSetShowFoldersView = onSetShowFoldersView,
+                onSetShowHomePillLabels = onSetShowHomePillLabels,
                 onBack = { showLibraryViewSettingsPage = false }
             )
             return@Box
@@ -307,7 +327,7 @@ fun SettingsScreen(
             val showHighRes = matches("High-res output", "Enable 24-bit / 96 kHz direct output when available")
             val showFormatBadges = matches("Show format badges", "Display FLAC badge on lossless tracks")
             val showVolNorm = matches("Volume normalization", "Normalize playback volume across tracks to prevent sudden volume spikes")
-            val showReplayGain = settings.volumeNormalizationEnabled && matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
+            val showReplayGain = matches("ReplayGain Mode", "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)")
 
             val showAudioSection = showHighRes || showFormatBadges || showVolNorm || showReplayGain
 
@@ -327,13 +347,16 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport
 
-            val showSonixaAbout = matches("Sonixa", "Version 2.4.0 (High-Res Audio Player)")
-            val showAudioEngine = matches("Audio Engine", "Media3 ExoPlayer with direct high-res bit-depth decoding")
-            val showPrivacy = matches("Privacy & Storage", "100% offline — Your music never leaves your device")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.4.0")
+            val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
+            val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
-            val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
 
-            val showAboutSection = showSonixaAbout || showAudioEngine || showPrivacy || showMadeWithLove || showCoffee
+            val showAboutSection = showSonixaAbout || showVersionHistory || showPrivacy || showMadeWithLove
+
+            val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
+            val showCoffee = matches("Buy Me a Coffee ☕", "Support development and fuel future updates")
+            val showSupportSection = showStarRepo || showCoffee
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -573,13 +596,17 @@ fun SettingsScreen(
                                     onCheckedChange = onSetVolumeNormalizationEnabled
                                 )
                             }
-                            if (settings.volumeNormalizationEnabled && showReplayGain) {
+                            if (showReplayGain) {
+                                val isNormEnabled = settings.volumeNormalizationEnabled
                                 SettingsRowClickable(
                                     title = "ReplayGain Mode",
-                                    subtitle = "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)",
+                                    subtitle = if (isNormEnabled) "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)" else "Enable volume normalization to activate ReplayGain mode",
+                                    enabled = isNormEnabled,
                                     onClick = {
-                                        val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
-                                        onSetReplayGainMode(nextMode)
+                                        if (isNormEnabled) {
+                                            val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
+                                            onSetReplayGainMode(nextMode)
+                                        }
                                     }
                                 )
                             }
@@ -640,14 +667,53 @@ fun SettingsScreen(
                                 var cacheSizeBytes by remember { mutableStateOf(com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)) }
                                 val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
 
-                                SettingsRowClickable(
-                                    title = "Clear App Cache",
-                                    subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
-                                    onClick = {
-                                        com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
-                                        cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                val flacSize = remember(songs) { com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs) }
+                                val compSize = remember(songs) { com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs) }
+                                val dbSize = remember(context) { com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context) }
+                                val artSize = remember(context) { com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context) }
+
+                                val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
+                                val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                val compFraction = (compSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                val artFraction = (artSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                val dbFraction = (dbSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+
+                                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                    Text("Storage Distribution", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(14.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                    ) {
+                                        if (flacFraction > 0f) Box(modifier = Modifier.weight(flacFraction).fillMaxHeight().background(Color(0xFF5BE0B3)))
+                                        if (compFraction > 0f) Box(modifier = Modifier.weight(compFraction).fillMaxHeight().background(Color(0xFF3B82F6)))
+                                        if (artFraction > 0f) Box(modifier = Modifier.weight(artFraction).fillMaxHeight().background(Color(0xFFF59E0B)))
+                                        if (dbFraction > 0f) Box(modifier = Modifier.weight(dbFraction).fillMaxHeight().background(Color(0xFFEF4444)))
                                     }
-                                )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        StorageLegendRow(color = Color(0xFF5BE0B3), label = "FLAC Lossless Audio", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(flacSize))
+                                        StorageLegendRow(color = Color(0xFF3B82F6), label = "Compressed Audio (MP3/AAC)", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(compSize))
+                                        StorageLegendRow(color = Color(0xFFF59E0B), label = "Artwork & Thumbnail Cache", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(artSize))
+                                        StorageLegendRow(color = Color(0xFFEF4444), label = "Database & Logs", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(dbSize))
+                                    }
+
+                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                    SettingsRowClickable(
+                                        title = "Clear App Cache",
+                                        subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
+                                        onClick = {
+                                            com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
+                                            cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -686,23 +752,45 @@ fun SettingsScreen(
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                             if (showSonixaAbout) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Version 2.4.0 (High-Res Audio Player)",
-                                    onClick = { }
+                                    subtitle = "Hi-Res Music Player\nv2.4.0",
+                                    onClick = { },
+                                    trailingContent = {
+                                        IconButton(
+                                            onClick = {
+                                                try {
+                                                    val intent = android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
+                                                    )
+                                                    context.startActivity(intent)
+                                                } catch (_: Exception) {}
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_github),
+                                                contentDescription = "GitHub Repository",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        }
+                                    }
                                 )
                             }
-                            if (showAudioEngine) {
+                            if (showVersionHistory) {
                                 SettingsRowClickable(
-                                    title = "Audio Engine",
-                                    subtitle = "Media3 ExoPlayer with direct high-res bit-depth decoding",
-                                    onClick = { }
+                                    title = "Version History & Release Notes 📜",
+                                    subtitle = "View changelogs and release notes for all versions",
+                                    onClick = { showVersionHistorySheet = true }
                                 )
                             }
                             if (showPrivacy) {
                                 SettingsRowClickable(
-                                    title = "Privacy & Storage",
-                                    subtitle = "100% offline — Your music never leaves your device",
+                                    title = "Privacy in mind, no ads, no bloatware",
+                                    subtitle = "100% offline & private — Just pure audio experience",
                                     onClick = { }
                                 )
                             }
@@ -711,6 +799,33 @@ fun SettingsScreen(
                                     title = "Made with ❤️ in Bharat for Audiophiles",
                                     subtitle = "Crafted for high-resolution offline music enjoyment",
                                     onClick = { }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Support Section
+                if (showSupportSection) {
+                    item {
+                        SettingsSectionHeader("❤️ SUPPORT")
+                    }
+                    item {
+                        SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
+                            if (showStarRepo) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                SettingsRowClickable(
+                                    title = "Star the repo ⭐",
+                                    subtitle = "Show your support by starring Sonixa on GitHub",
+                                    onClick = {
+                                        try {
+                                            val intent = android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse("https://github.com/nitinjangra/sonixa#sonixa-")
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
+                                    }
                                 )
                             }
                             if (showCoffee) {
@@ -799,6 +914,14 @@ fun SettingsScreen(
                     showDefaultSleepTimerSheet = false
                 },
                 onDismiss = { showDefaultSleepTimerSheet = false }
+            )
+        }
+
+        if (showVersionHistorySheet) {
+            com.pixelpushers.sonixa.ui.components.ChangelogSheet(
+                onDismiss = { showVersionHistorySheet = false },
+                glassmorphicLevel = settings.glassmorphicLevel,
+                materialDesignEnabled = settings.materialDesignEnabled
             )
         }
     }
@@ -955,6 +1078,26 @@ fun GlassmorphicLevelSelectionSheet(
 }
 
 @Composable
+fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(sizeStr, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+    }
+}
+
+@Composable
 fun SettingsSectionHeader(title: String) {
     val icon = when (title.uppercase()) {
         "APPEARANCE" -> Icons.Default.Palette
@@ -963,7 +1106,8 @@ fun SettingsSectionHeader(title: String) {
         "LIBRARY" -> Icons.Default.LibraryMusic
         "STORAGE & CACHE" -> Icons.Default.Storage
         "BACKUP & RESTORE" -> Icons.Default.Backup
-        else -> Icons.Default.Info
+        "ABOUT" -> Icons.Default.Info
+        else -> null
     }
 
     Row(
@@ -971,12 +1115,14 @@ fun SettingsSectionHeader(title: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(14.dp)
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
         Text(
             text = title,
             fontSize = 12.sp,
@@ -1007,39 +1153,48 @@ fun SettingsRowClickable(
     title: String,
     subtitle: String,
     materialDesignEnabled: Boolean = true,
+    enabled: Boolean = true,
+    trailingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val pressModifier = if (materialDesignEnabled) {
+    val pressModifier = if (materialDesignEnabled && enabled) {
         Modifier.materialPressScale(interactionSource)
     } else {
         Modifier
     }
+
+    val alpha = if (enabled) 1.0f else 0.4f
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(pressModifier)
             .clickable(
+                enabled = enabled,
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple()
+                indication = if (enabled) androidx.compose.material3.ripple() else null
             ) { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
             )
             Text(
                 text = subtitle,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
             )
+        }
+        if (trailingContent != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            trailingContent()
         }
     }
 }
@@ -1814,11 +1969,11 @@ fun MusicLibraryDiagnosticsDialog(
 }
 
 fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net.Uri, fileNamePrefix: String): String? {
-    return try {
+    val result = com.pixelpushers.sonixa.util.ResourceResult.runCatchingSafely("Failed to copy image") {
         val thumbDir = java.io.File(context.filesDir, "custom_thumbnails").apply { if (!exists()) mkdirs() }
         val destFile = java.io.File(thumbDir, "${fileNamePrefix}_${System.currentTimeMillis()}.jpg")
-        val tempFile = java.io.File.createTempFile("upload_", ".tmp", thumbDir)
 
+        val tempFile = java.io.File.createTempFile("upload_", ".tmp", thumbDir)
         val success = context.contentResolver.openInputStream(uri)?.use { inputStream ->
             tempFile.outputStream().use { outputStream ->
                 inputStream.copyTo(outputStream)
@@ -1826,20 +1981,28 @@ fun copyThumbnailToAppStorage(context: android.content.Context, uri: android.net
             }
         } ?: false
 
-        if (success) {
-            if (tempFile.renameTo(destFile)) {
-                destFile.absolutePath
-            } else {
-                tempFile.delete()
-                null
-            }
-        } else {
-            tempFile.delete()
-            null
+        if (success && tempFile.exists() && tempFile.length() > 0 && tempFile.renameTo(destFile)) {
+            return@runCatchingSafely destFile.absolutePath
         }
-    } catch (_: Exception) {
-        null
+        tempFile.delete()
+
+        context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+            if (bitmap != null) {
+                destFile.outputStream().use { out ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out)
+                }
+                bitmap.recycle()
+                if (destFile.exists() && destFile.length() > 0) {
+                    return@runCatchingSafely destFile.absolutePath
+                }
+            }
+        }
+
+        throw java.io.IOException("Unable to process or copy thumbnail image file")
     }
+
+    return result.getOrNull()
 }
 
 @Composable
@@ -1848,6 +2011,11 @@ fun ThumbnailSettingsPage(
     onSetCustomSongThumbnailUri: (String?) -> Unit,
     onSetCustomAlbumThumbnailUri: (String?) -> Unit,
     onSetCustomArtistThumbnailUri: (String?) -> Unit,
+    onSetDefaultThumbnailIndex: (Int) -> Unit = {},
+    onSetDefaultArtistThumbnailIndex: (Int) -> Unit = {},
+    onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
+    onAddRecentAlbumThumbnail: (String) -> Unit = {},
+    onAddRecentArtistThumbnail: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -1863,13 +2031,19 @@ fun ThumbnailSettingsPage(
     val albumImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             val path = copyThumbnailToAppStorage(context, it, "album_thumbnail")
-            if (path != null) onSetCustomAlbumThumbnailUri(path)
+            if (path != null) {
+                onSetCustomAlbumThumbnailUri(path)
+                onAddRecentAlbumThumbnail(path)
+            }
         }
     }
     val artistImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             val path = copyThumbnailToAppStorage(context, it, "artist_thumbnail")
-            if (path != null) onSetCustomArtistThumbnailUri(path)
+            if (path != null) {
+                onSetCustomArtistThumbnailUri(path)
+                onAddRecentArtistThumbnail(path)
+            }
         }
     }
 
@@ -1950,6 +2124,43 @@ fun ThumbnailSettingsPage(
                                     }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Sample Song Thumbnail Styles (Includes Instruments)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                            ) {
+                                items(DefaultSongThumbnailStyle.entries.size) { index ->
+                                    val isSelected = settings.defaultSongThumbnailIndex == index && settings.customSongThumbnailUri == null
+                                    Box(
+                                        modifier = Modifier
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .clickable {
+                                                onSetDefaultSongThumbnailIndex(index)
+                                                onSetCustomSongThumbnailUri(null)
+                                            }
+                                    ) {
+                                        DefaultSongPlaceholder(
+                                            styleIndex = index,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 20.dp
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         // Album Thumbnail
@@ -1983,6 +2194,76 @@ fun ThumbnailSettingsPage(
                                     if (settings.customAlbumThumbnailUri != null) {
                                         TextButton(onClick = { onSetCustomAlbumThumbnailUri(null) }) {
                                             Text("Reset to Default", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Sample Thumbnail Styles (Includes Classic CD)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                            ) {
+                                items(DefaultThumbnailStyle.entries.size) { index ->
+                                    val isSelected = settings.defaultAlbumThumbnailIndex == index && settings.customAlbumThumbnailUri == null
+                                    Box(
+                                        modifier = Modifier
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .clickable {
+                                                onSetDefaultThumbnailIndex(index)
+                                                onSetCustomAlbumThumbnailUri(null)
+                                            }
+                                    ) {
+                                        DefaultAlbumArtPlaceholder(
+                                            styleIndex = index,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 20.dp
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (settings.recentAlbumThumbnails.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("Previous Album Uploads", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                androidx.compose.foundation.lazy.LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(settings.recentAlbumThumbnails.size) { idx ->
+                                        val uriStr = settings.recentAlbumThumbnails[idx]
+                                        val isSelected = settings.customAlbumThumbnailUri == uriStr
+                                        Box(
+                                            modifier = Modifier
+                                                .size(50.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .border(
+                                                    width = if (isSelected) 2.dp else 1.dp,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                                .clickable { onSetCustomAlbumThumbnailUri(uriStr) }
+                                        ) {
+                                            AsyncImage(
+                                                model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(uriStr),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
                                         }
                                     }
                                 }
@@ -2024,6 +2305,76 @@ fun ThumbnailSettingsPage(
                                     }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Sample Artist Thumbnail Styles (Includes Concert Stage)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(90.dp)
+                            ) {
+                                items(DefaultArtistThumbnailStyle.entries.size) { index ->
+                                    val isSelected = settings.defaultArtistThumbnailIndex == index && settings.customArtistThumbnailUri == null
+                                    Box(
+                                        modifier = Modifier
+                                            .aspectRatio(1f)
+                                            .clip(CircleShape)
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                shape = CircleShape
+                                            )
+                                            .clickable {
+                                                onSetDefaultArtistThumbnailIndex(index)
+                                                onSetCustomArtistThumbnailUri(null)
+                                            }
+                                    ) {
+                                        DefaultArtistPlaceholder(
+                                            styleIndex = index,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 18.dp
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (settings.recentArtistThumbnails.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("Previous Artist Uploads", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                androidx.compose.foundation.lazy.LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(settings.recentArtistThumbnails.size) { idx ->
+                                        val uriStr = settings.recentArtistThumbnails[idx]
+                                        val isSelected = settings.customArtistThumbnailUri == uriStr
+                                        Box(
+                                            modifier = Modifier
+                                                .size(50.dp)
+                                                .clip(CircleShape)
+                                                .border(
+                                                    width = if (isSelected) 2.dp else 1.dp,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                                    shape = CircleShape
+                                                )
+                                                .clickable { onSetCustomArtistThumbnailUri(uriStr) }
+                                        ) {
+                                            AsyncImage(
+                                                model = com.pixelpushers.sonixa.util.CoilOptimizer.rememberOptimizedModel(uriStr),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -2055,6 +2406,7 @@ fun MusicLibraryViewSettingsPage(
     onSetShowAlbumsView: (Boolean) -> Unit,
     onSetShowArtistsView: (Boolean) -> Unit,
     onSetShowFoldersView: (Boolean) -> Unit,
+    onSetShowHomePillLabels: (Boolean) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -2118,6 +2470,13 @@ fun MusicLibraryViewSettingsPage(
                         checked = settings.showFoldersView,
                         vibrationEnabled = settings.vibrationEnabled,
                         onCheckedChange = onSetShowFoldersView
+                    )
+                    SettingsRowSwitch(
+                        title = "Show home pill text labels",
+                        subtitle = "Display text labels alongside icons on Music Library section pills",
+                        checked = settings.showHomePillLabels,
+                        vibrationEnabled = settings.vibrationEnabled,
+                        onCheckedChange = onSetShowHomePillLabels
                     )
                 }
             }
