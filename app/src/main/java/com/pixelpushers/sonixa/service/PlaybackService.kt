@@ -155,6 +155,13 @@ class PlaybackService : MediaSessionService() {
                     controller: MediaSession.ControllerInfo,
                     playerCommand: Int
                 ): Int {
+                    if (playerCommand == Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ||
+                        playerCommand == Player.COMMAND_SEEK_TO_NEXT ||
+                        playerCommand == Player.COMMAND_SEEK_TO_PREVIOUS ||
+                        playerCommand == Player.COMMAND_SEEK_TO_MEDIA_ITEM) {
+                        return SessionResult.RESULT_SUCCESS
+                    }
+
                     if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
                         val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                         val activePlayer = exoPlayer
