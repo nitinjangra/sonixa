@@ -10,12 +10,20 @@ import com.pixelpushers.sonixa.service.MusicPlayerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+sealed interface NowPlayingUiEvent {
+    data class ShowToast(val message: String) : NowPlayingUiEvent
+    object ShowSurpriseDialog : NowPlayingUiEvent
+}
 
 enum class RepeatMode {
     OFF, ALL, ONE
@@ -45,6 +53,15 @@ class NowPlayingViewModel @Inject constructor(
 
     private val _playerState = MutableStateFlow(PlayerState())
     val playerState: StateFlow<PlayerState> = _playerState.asStateFlow()
+
+    private val _uiEvent = MutableSharedFlow<NowPlayingUiEvent>(replay = 0)
+    val uiEvent: SharedFlow<NowPlayingUiEvent> = _uiEvent.asSharedFlow()
+
+    fun emitUiEvent(event: NowPlayingUiEvent) {
+        viewModelScope.launch {
+            _uiEvent.emit(event)
+        }
+    }
 
     private var sleepTimerJob: Job? = null
     private var hasRestoredLastPlayed = false
