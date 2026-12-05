@@ -353,8 +353,8 @@ fun MainAppContent(
         if (!showSplashScreen && settings.lastSeenVersionCode > 0 && currentVersionCode > settings.lastSeenVersionCode) {
             showChangelogSheet = true
             libraryViewModel.replaceReleaseNotesNotification(
-                "Sonixa v2.4.0 Updated Successfully 🎉",
-                "Sonixa v2.4.0 is ready. Tap to view What's New & Changelogs!"
+                "Sonixa v2.5.0 Updated Successfully 🎉",
+                "Sonixa v2.5.0 is ready. Tap to view What's New & Changelogs!"
             )
             settingsViewModel.setLastSeenVersionCode(currentVersionCode)
         } else if (settings.lastSeenVersionCode == 0) {

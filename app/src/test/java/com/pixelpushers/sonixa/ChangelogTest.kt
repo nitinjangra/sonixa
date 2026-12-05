@@ -13,16 +13,16 @@ class ChangelogTest {
     fun testChangelogProviderReturnsLatestReleaseNotes() {
         val latest = ChangelogProvider.getLatest()
         assertNotNull("Latest release notes should not be null", latest)
-        assertEquals("2.4.0", latest.versionName)
-        assertEquals(6, latest.versionCode)
-        assertTrue("Highlights should contain ReplayGain", latest.highlightBadges.contains("ReplayGain"))
+        assertEquals("2.5.0", latest.versionName)
+        assertEquals(7, latest.versionCode)
+        assertTrue("Highlights should contain Feedback & Support", latest.highlightBadges.contains("Feedback & Support"))
     }
 
     @Test
     fun testChangelogProviderGetByVersionCode() {
-        val notes230 = ChangelogProvider.getByVersionCode(5)
-        assertNotNull("Release notes for version code 5 (v2.3.0) should exist", notes230)
-        assertEquals("2.3.0", notes230?.versionName)
+        val notes240 = ChangelogProvider.getByVersionCode(6)
+        assertNotNull("Release notes for version code 6 (v2.4.0) should exist", notes240)
+        assertEquals("2.4.0", notes240?.versionName)
 
         val nonExistent = ChangelogProvider.getByVersionCode(999)
         assertEquals(null, nonExistent)
@@ -30,8 +30,8 @@ class ChangelogTest {
 
     @Test
     fun testOfflineUpdateDetectionLogic() {
-        val installedVersionCode = 6
-        var lastSeenVersionCode = 5
+        val installedVersionCode = 7
+        var lastSeenVersionCode = 6
 
         // Check if update sheet should trigger
         val isFirstLaunchAfterUpdate = lastSeenVersionCode > 0 && installedVersionCode > lastSeenVersionCode
@@ -46,7 +46,7 @@ class ChangelogTest {
 
     @Test
     fun testFirstInstallDoesNotTriggerUpdateSheet() {
-        val installedVersionCode = 6
+        val installedVersionCode = 7
         var lastSeenVersionCode = 0 // Initial state for brand new install
 
         val isFirstLaunchAfterUpdate = lastSeenVersionCode > 0 && installedVersionCode > lastSeenVersionCode
@@ -54,6 +54,6 @@ class ChangelogTest {
 
         // Initialize lastSeenVersionCode on fresh install
         lastSeenVersionCode = installedVersionCode
-        assertEquals(6, lastSeenVersionCode)
+        assertEquals(7, lastSeenVersionCode)
     }
 }

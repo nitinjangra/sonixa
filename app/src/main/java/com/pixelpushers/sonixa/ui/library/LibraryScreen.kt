@@ -1363,21 +1363,33 @@ fun LibraryScreen(
                 onLetterSelected = { char ->
                     val targetIndex = when (selectedSection) {
                         LibrarySection.SONGS -> songs.indexOfFirst {
-                            if (char == '#') !it.title.trim().firstOrNull()?.isLetter()!!
-                            else it.title.trim().startsWith(char, ignoreCase = true)
+                            if (char == '#') {
+                                val firstChar = it.title.trim().firstOrNull()
+                                firstChar == null || !firstChar.isLetter()
+                            } else {
+                                it.title.trim().startsWith(char, ignoreCase = true)
+                            }
                         }
                         LibrarySection.ALBUMS -> {
                             val albums = songs.groupBy { it.album }.keys.toList()
                             albums.indexOfFirst {
-                                if (char == '#') !it.trim().firstOrNull()?.isLetter()!!
-                                else it.trim().startsWith(char, ignoreCase = true)
+                                if (char == '#') {
+                                    val firstChar = it.trim().firstOrNull()
+                                    firstChar == null || !firstChar.isLetter()
+                                } else {
+                                    it.trim().startsWith(char, ignoreCase = true)
+                                }
                             }
                         }
                         LibrarySection.ARTISTS -> {
                             val artists = songs.groupBy { it.artist }.keys.toList()
                             artists.indexOfFirst {
-                                if (char == '#') !it.trim().firstOrNull()?.isLetter()!!
-                                else it.trim().startsWith(char, ignoreCase = true)
+                                if (char == '#') {
+                                    val firstChar = it.trim().firstOrNull()
+                                    firstChar == null || !firstChar.isLetter()
+                                } else {
+                                    it.trim().startsWith(char, ignoreCase = true)
+                                }
                             }
                         }
                         LibrarySection.FOLDERS -> -1
