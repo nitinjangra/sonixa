@@ -17,6 +17,35 @@ object ChangelogProvider {
 
     val history: List<VersionReleaseNotes> = listOf(
         VersionReleaseNotes(
+            versionCode = 7,
+            versionName = "2.5.0",
+            releaseDate = "2026-12-06",
+            highlightBadges = listOf("Feedback & Support", "Mini Player Gestures", "Bitmap Safety"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "💬 Feedback & Support",
+                    items = listOf(
+                        "Built-in support section with quick GitHub repo starring, Buy Me a Coffee link, and Send Feedback action.",
+                        "Pre-filled device info, app version, and Android version diagnostics for bug reports."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎛️ Gestures & Controls",
+                    items = listOf(
+                        "Mini player horizontal swipe gestures for track skipping.",
+                        "Skip-previous control button and animated favorite heart scaling with ripple effect."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🛡️ Stability & Reliability",
+                    items = listOf(
+                        "Guaranteed bitmap recycling via try-finally blocks in thumbnail storage copy utilities.",
+                        "Structured concurrency refactoring for Now Playing animations."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
             versionCode = 6,
             versionName = "2.4.0",
             releaseDate = "2026-04-02",

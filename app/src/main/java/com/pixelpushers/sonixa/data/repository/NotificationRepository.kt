@@ -59,8 +59,8 @@ class NotificationRepository @Inject constructor(
 
     private val initialNotifications = listOf(
         AppNotification(
-            title = "Welcome to Sonixa v2.4.0",
-            message = "Sonixa v2.4.0 installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
+            title = "Welcome to Sonixa v2.5.0",
+            message = "Sonixa v2.5.0 installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
             category = NotificationCategory.RELEASE_NOTES
         ),
         AppNotification(
