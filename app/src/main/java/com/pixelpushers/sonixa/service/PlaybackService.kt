@@ -89,11 +89,13 @@ class PlaybackService : MediaSessionService() {
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                30000,  // Min buffer ms (30s)
+                30000,  // Min buffer ms (30s ahead for gapless pre-buffering)
                 60000,  // Max buffer ms (60s)
                 1500,   // Buffer for playback ms (1.5s)
                 3000    // Buffer for playback after rebuffer ms (3s)
             )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .setBackBuffer(30000, true)
             .build()
 
         val cacheDataSourceFactory = MediaCacheManager.getCacheDataSourceFactory(this)
