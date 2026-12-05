@@ -96,7 +96,11 @@ class PlaybackService : MediaSessionService() {
             )
             .build()
 
-        val player = ExoPlayer.Builder(this, DefaultMediaSourceFactory(this, extractorsFactory))
+        val cacheDataSourceFactory = MediaCacheManager.getCacheDataSourceFactory(this)
+        val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
+            .setDataSourceFactory(cacheDataSourceFactory)
+
+        val player = ExoPlayer.Builder(this, mediaSourceFactory)
             .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, true) // Handles audio focus automatically
             .setHandleAudioBecomingNoisy(true)
@@ -194,6 +198,7 @@ class PlaybackService : MediaSessionService() {
         }
         audioFxController.release()
         visualizerController.release()
+        MediaCacheManager.releaseCache()
         super.onDestroy()
     }
 }
