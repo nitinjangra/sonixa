@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
+import com.pixelpushers.sonixa.util.ChangelogProvider
 import com.pixelpushers.sonixa.data.preferences.UserSettings
 import com.pixelpushers.sonixa.ui.components.CongratulationBanner
 import com.pixelpushers.sonixa.ui.components.GlassNavigationBar
@@ -352,9 +353,10 @@ fun MainAppContent(
     LaunchedEffect(currentVersionCode, settings.lastSeenVersionCode, showSplashScreen) {
         if (!showSplashScreen && settings.lastSeenVersionCode > 0 && currentVersionCode > settings.lastSeenVersionCode) {
             showChangelogSheet = true
+            val versionName = ChangelogProvider.getLatest().versionName
             libraryViewModel.replaceReleaseNotesNotification(
-                "Sonixa v2.5.0 Updated Successfully 🎉",
-                "Sonixa v2.5.0 is ready. Tap to view What's New & Changelogs!"
+                "Sonixa v$versionName Updated Successfully 🎉",
+                "Sonixa v$versionName is ready. Tap to view What's New & Changelogs!"
             )
             settingsViewModel.setLastSeenVersionCode(currentVersionCode)
         } else if (settings.lastSeenVersionCode == 0) {

@@ -39,6 +39,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -46,6 +47,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -467,29 +478,24 @@ fun NowPlayingScreen(
                                         )
                                     }
                                     .pointerInput(Unit) {
-                                        var isLeftEdge = false
+                                        var accumulatedDrag = 0f
+                                        val stepPx = 25f
                                         detectVerticalDragGestures(
-                                            onDragStart = { offset ->
-                                                isLeftEdge = offset.x < size.width / 2f
+                                            onDragStart = {
+                                                accumulatedDrag = 0f
                                             },
                                             onVerticalDrag = { change, dragAmount ->
-                                                val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
-                                                if (isLeftEdge) {
-                                                    val window = (context as? android.app.Activity)?.window
-                                                    if (window != null) {
-                                                        val current = if (window.attributes.screenBrightness < 0) 0.5f else window.attributes.screenBrightness
-                                                        val newBrightness = (current - dragAmount / 300f).coerceIn(0.05f, 1.0f)
-                                                        val lp = window.attributes
-                                                        lp.screenBrightness = newBrightness
-                                                        window.attributes = lp
-                                                        gestureText = "☀️ Brightness ${(newBrightness * 100).toInt()}%"
+                                                accumulatedDrag += dragAmount
+                                                if (kotlin.math.abs(accumulatedDrag) >= stepPx) {
+                                                    val steps = (accumulatedDrag / stepPx).toInt()
+                                                    if (steps != 0) {
+                                                        accumulatedDrag -= steps * stepPx
+                                                        val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
+                                                        val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+                                                        val newVol = (currentVol - steps).coerceIn(0, maxVol)
+                                                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                                                        gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
                                                     }
-                                                } else {
-                                                    val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
-                                                    val delta = if (dragAmount < 0) 1 else -1
-                                                    val newVol = (currentVol + delta).coerceIn(0, maxVol)
-                                                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
-                                                    gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
                                                 }
                                             },
                                             onDragEnd = { gestureText = null },
@@ -1129,12 +1135,18 @@ fun NowPlayingScreen(
                                         Text(outputDevice, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
+                                    val isBitPerfect = currentSong.isFlac || currentSong.bitDepth >= 24
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text("Decoding Mode:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("Direct High-Res Bit-Perfect", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            text = if (isBitPerfect) "Direct High-Res Bit-Perfect" else "Standard Decoding",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isBitPerfect) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        )
                                     }
                                 }
                             }
@@ -1279,8 +1291,8 @@ fun WaveformProgressScrubber(
         (currentPositionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
-    var isDragging by remember { mutableStateOf(false) }
-    var dragProgress by remember { mutableFloatStateOf(0f) }
+    var isDragging by remember(songId) { mutableStateOf(false) }
+    var dragProgress by remember(songId) { mutableFloatStateOf(0f) }
 
     val activeProgress = if (isDragging) dragProgress else progressFraction
 
@@ -1288,13 +1300,47 @@ fun WaveformProgressScrubber(
         modifier = modifier
             .fillMaxWidth()
             .height(36.dp)
-            .pointerInput(totalDurationMs) {
+            .focusable()
+            .semantics {
+                contentDescription = "Track progress scrubber"
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = activeProgress,
+                    range = 0f..1f
+                )
+                setProgress { targetValue ->
+                    val fraction = targetValue.coerceIn(0f, 1f)
+                    onSeekTo((fraction * totalDurationMs).toLong())
+                    true
+                }
+            }
+            .onKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyDown) {
+                    val step = 0.05f
+                    val current = progressFraction
+                    when (keyEvent.key) {
+                        Key.DirectionLeft -> {
+                            val newProgress = (current - step).coerceIn(0f, 1f)
+                            onSeekTo((newProgress * totalDurationMs).toLong())
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            val newProgress = (current + step).coerceIn(0f, 1f)
+                            onSeekTo((newProgress * totalDurationMs).toLong())
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
+            .pointerInput(songId, totalDurationMs) {
                 detectTapGestures { offset ->
                     val ratio = (offset.x / size.width).coerceIn(0f, 1f)
                     onSeekTo((ratio * totalDurationMs).toLong())
                 }
             }
-            .pointerInput(totalDurationMs) {
+            .pointerInput(songId, totalDurationMs) {
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         isDragging = true

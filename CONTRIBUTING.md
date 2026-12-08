@@ -7,7 +7,7 @@ Thank you for your interest in contributing to **Sonixa**! We welcome contributi
 ## 📜 Table of Contents
 
 1. [Code of Conduct](#-code-of-conduct)
-2. [How Can I Contribute?](#-how-can-i-contribute)
+2. [How Can I Contribute?](#🛠️-how-can-i-contribute)
 3. [Development Setup](#-development-setup)
 4. [Coding Standards & Style Guide](#-coding-standards--style-guide)
 5. [Submitting a Pull Request](#-submitting-a-pull-request)
@@ -85,8 +85,8 @@ This project and everyone participating in it is governed by the [Sonixa Code of
 
 ## 🐛 Reporting Bugs
 
-When submitting a bug report via [GitHub Issues](https://github.com/pixelpushers7/Sonixa/issues), please include:
+When submitting a bug report via [GitHub Issues](https://github.com/nitinjangra/sonixa/issues), please include:
 - Android OS version and device model.
 - Clear steps to reproduce the issue.
 - Expected vs. actual behavior.
-- Relevant logcat snippets or local crash log contents (`Sonixa_Debug_Log.txt`).
+- Relevant logcat snippets or crash details.

@@ -246,10 +246,14 @@ class ScannerAndQueueTest {
         val limitedQuiet = com.pixelpushers.sonixa.util.ReplayGainCalculator.applySoftKneeLimiter(quietMultiplier)
         assertEquals(0.5f, limitedQuiet, 0.001f)
 
+        val unityMultiplier = 1.0f
+        val limitedUnity = com.pixelpushers.sonixa.util.ReplayGainCalculator.applySoftKneeLimiter(unityMultiplier)
+        assertEquals(1.0f, limitedUnity, 0.001f)
+
         val boostedMultiplier = 1.49f // +3.5 dB boost
         val limitedBoost = com.pixelpushers.sonixa.util.ReplayGainCalculator.applySoftKneeLimiter(boostedMultiplier)
-        assertTrue("Boosted gain above 0.85f threshold should be smoothly compressed <= 1.0f", limitedBoost <= 1.0f)
-        assertTrue("Soft-knee output should be greater than threshold 0.85f", limitedBoost > 0.85f)
+        assertTrue("Boosted gain above threshold should be smoothly compressed <= 1.0f", limitedBoost <= 1.0f)
+        assertTrue("Soft-knee output should be greater than 0.85f", limitedBoost > 0.85f)
     }
 
     @Test
