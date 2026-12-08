@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 try {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    val path = uri.toString()
+                    val path = uri.path ?: uri.toString()
                     settingsViewModel.addIncludedFolder(path)
 
                     // Lightweight pre-scan file count estimate
@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity() {
             if (uri != null) {
                 try {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    val path = uri.path ?: ""
+                    val path = uri.path ?: uri.toString()
                     settingsViewModel.addSkippedFolder(path)
                 } catch (_: Exception) {}
             }
