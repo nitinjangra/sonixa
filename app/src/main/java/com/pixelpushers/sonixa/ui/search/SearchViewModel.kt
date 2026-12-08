@@ -54,7 +54,7 @@ class SearchViewModel @Inject constructor(
                 matchingLyrics.forEach { entity ->
                     val rawText = entity.syncedLyrics ?: entity.plainLyrics ?: ""
                     val matchingLine = rawText.split("\n")
-                        .map { it.replace(Regex("\\[\\d+:\\d+\\.\\d+\\]"), "").trim() }
+                        .map { it.replace(Regex("\\[\\d+:\\d+(?:\\.\\d+)?\\]"), "").trim() }
                         .firstOrNull { it.contains(trimmed, ignoreCase = true) }
 
                     if (!matchingLine.isNullOrBlank()) {

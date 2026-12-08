@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.ui.playlists
 
 import com.pixelpushers.sonixa.data.preferences.HandOrientation
+import java.util.ArrayList
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
@@ -41,6 +43,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -974,12 +977,62 @@ fun PlaylistDetailOverlay(
                     contentPadding = PaddingValues(bottom = 160.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(songs, key = { it.id }) { song ->
-                        SongRowItem(
-                            song = song,
-                            isPlaying = song.id == currentPlayingSongId,
-                            onClick = { onSongClick(song, songs) }
-                        )
+                    itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                SongRowItem(
+                                    song = song,
+                                    isPlaying = song.id == currentPlayingSongId,
+                                    onClick = { onSongClick(song, songs) }
+                                )
+                            }
+                            if (playlistEntity != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    if (index > 0) {
+                                        IconButton(
+                                            onClick = {
+                                                val mutable = ArrayList(songs)
+                                                val moved = mutable.removeAt(index)
+                                                mutable.add(index - 1, moved)
+                                                onReorderPlaylistSongs(playlistEntity.id, mutable)
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ArrowUpward,
+                                                contentDescription = "Move Up",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                    if (index < songs.size - 1) {
+                                        IconButton(
+                                            onClick = {
+                                                val mutable = ArrayList(songs)
+                                                val moved = mutable.removeAt(index)
+                                                mutable.add(index + 1, moved)
+                                                onReorderPlaylistSongs(playlistEntity.id, mutable)
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ArrowDownward,
+                                                contentDescription = "Move Down",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

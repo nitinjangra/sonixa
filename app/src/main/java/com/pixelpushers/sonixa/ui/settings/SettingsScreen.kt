@@ -81,11 +81,16 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -665,13 +670,33 @@ fun SettingsScreen(
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
                             if (showCache) {
                                 val context = androidx.compose.ui.platform.LocalContext.current
-                                var cacheSizeBytes by remember { mutableStateOf(com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)) }
+                                val coroutineScope = rememberCoroutineScope()
+                                var cacheSizeBytes by remember { mutableStateOf(0L) }
+                                var cacheClearCount by remember { mutableStateOf(0) }
+                                var storageSnapshot by remember { mutableStateOf(StorageSnapshot()) }
+
+                                LaunchedEffect(context, songs, cacheClearCount) {
+                                    val snapshot = withContext(Dispatchers.IO) {
+                                        StorageSnapshot(
+                                            flacSize = com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs),
+                                            compSize = com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs),
+                                            dbSize = com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context),
+                                            artSize = com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context)
+                                        )
+                                    }
+                                    val size = withContext(Dispatchers.IO) {
+                                        com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                    }
+                                    storageSnapshot = snapshot
+                                    cacheSizeBytes = size
+                                }
+
                                 val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
 
-                                val flacSize = remember(songs) { com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs) }
-                                val compSize = remember(songs) { com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs) }
-                                val dbSize = remember(context) { com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context) }
-                                val artSize = remember(context) { com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context) }
+                                val flacSize = storageSnapshot.flacSize
+                                val compSize = storageSnapshot.compSize
+                                val dbSize = storageSnapshot.dbSize
+                                val artSize = storageSnapshot.artSize
 
                                 val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
                                 val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
@@ -699,7 +724,7 @@ fun SettingsScreen(
 
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         StorageLegendRow(color = Color(0xFF5BE0B3), label = "FLAC Lossless Audio", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(flacSize))
-                                        StorageLegendRow(color = Color(0xFF3B82F6), label = "Compressed Audio (MP3/AAC)", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(compSize))
+                                        StorageLegendRow(color = Color(0xFF3B82F6), label = "Other Audio (MP3/AAC/WAV)", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(compSize))
                                         StorageLegendRow(color = Color(0xFFF59E0B), label = "Artwork & Thumbnail Cache", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(artSize))
                                         StorageLegendRow(color = Color(0xFFEF4444), label = "Database & Logs", sizeStr = com.pixelpushers.sonixa.util.CacheManager.formatSize(dbSize))
                                     }
@@ -710,8 +735,12 @@ fun SettingsScreen(
                                         title = "Clear App Cache",
                                         subtitle = "Current cache size: $formattedCacheSize (Images, thumbnails, and temporary files)",
                                         onClick = {
-                                            com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
-                                            cacheSizeBytes = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                            coroutineScope.launch(Dispatchers.IO) {
+                                                com.pixelpushers.sonixa.util.CacheManager.clearCache(context)
+                                                withContext(Dispatchers.Main) {
+                                                    cacheClearCount++
+                                                }
+                                            }
                                         }
                                     )
                                 }
@@ -2634,3 +2663,10 @@ fun DuplicateFilesDialog(
         }
     )
 }
+
+private data class StorageSnapshot(
+    val flacSize: Long = 0L,
+    val compSize: Long = 0L,
+    val dbSize: Long = 0L,
+    val artSize: Long = 0L
+)

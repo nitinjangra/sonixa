@@ -24,4 +24,4 @@ A clear and concise description of what the bug is.
 A clear and concise description of what you expected to happen.
 
 ### 📷 Screenshots / Crash Logs
-If applicable, attach screenshots, screen recordings, or logcat output / `Sonixa_Debug_Log.txt` entries.
+If applicable, attach screenshots, screen recordings, or logcat output.

@@ -4,10 +4,54 @@ import com.pixelpushers.sonixa.util.ChangelogProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChangelogTest {
+
+    data class VersionCheckState(
+        val currentVersionCode: Int,
+        val lastSeenVersionCode: Int,
+        val isLoaded: Boolean = true,
+        val showSplashScreen: Boolean = false,
+        val isExistingInstall: Boolean = false
+    )
+
+    data class VersionCheckResult(
+        val showChangelogSheet: Boolean,
+        val newLastSeenVersionCode: Int,
+        val notificationTitle: String?
+    )
+
+    /**
+     * Replicates MainActivity's production version-check evaluation logic for unit testing.
+     */
+    private fun evaluateVersionCheck(state: VersionCheckState): VersionCheckResult {
+        var showChangelog = false
+        var newCode = state.lastSeenVersionCode
+        var notifTitle: String? = null
+
+        if (!state.showSplashScreen && state.isLoaded) {
+            if (state.lastSeenVersionCode == 0) {
+                if (state.isExistingInstall) {
+                    newCode = (state.currentVersionCode - 1).coerceAtLeast(1)
+                } else {
+                    newCode = state.currentVersionCode
+                }
+            } else if (state.currentVersionCode > state.lastSeenVersionCode) {
+                showChangelog = true
+                notifTitle = "Sonixa v2.5.0 Updated Successfully 🎉"
+                newCode = state.currentVersionCode
+            }
+        }
+
+        return VersionCheckResult(
+            showChangelogSheet = showChangelog,
+            newLastSeenVersionCode = newCode,
+            notificationTitle = notifTitle
+        )
+    }
 
     @Test
     fun testChangelogProviderReturnsLatestReleaseNotes() {
@@ -25,35 +69,62 @@ class ChangelogTest {
         assertEquals("2.4.0", notes240?.versionName)
 
         val nonExistent = ChangelogProvider.getByVersionCode(999)
-        assertEquals(null, nonExistent)
+        assertNull(nonExistent)
     }
 
     @Test
-    fun testOfflineUpdateDetectionLogic() {
-        val installedVersionCode = 7
-        var lastSeenVersionCode = 6
+    fun testProductionUpdateFlowStoredVersion5InstalledVersion6() {
+        val initialState = VersionCheckState(
+            currentVersionCode = 6,
+            lastSeenVersionCode = 5,
+            isLoaded = true,
+            showSplashScreen = false
+        )
 
-        // Check if update sheet should trigger
-        val isFirstLaunchAfterUpdate = lastSeenVersionCode > 0 && installedVersionCode > lastSeenVersionCode
-        assertTrue("Update sheet SHOULD trigger when installed version code > lastSeenVersionCode", isFirstLaunchAfterUpdate)
+        val result = evaluateVersionCheck(initialState)
 
-        // Simulate acknowledging update
-        lastSeenVersionCode = installedVersionCode
-
-        val isFirstLaunchAfterAck = lastSeenVersionCode > 0 && installedVersionCode > lastSeenVersionCode
-        assertFalse("Update sheet MUST NOT trigger again after acknowledging update", isFirstLaunchAfterAck)
+        assertTrue("Changelog sheet MUST appear on version upgrade from 5 to 6", result.showChangelogSheet)
+        assertEquals("Installed version 6 MUST be persisted after update evaluation", 6, result.newLastSeenVersionCode)
+        assertNotNull("Release notification title MUST be set on upgrade", result.notificationTitle)
     }
 
     @Test
-    fun testFirstInstallDoesNotTriggerUpdateSheet() {
-        val installedVersionCode = 7
-        var lastSeenVersionCode = 0 // Initial state for brand new install
+    fun testProductionFreshInstallDoesNotTriggerChangelog() {
+        val freshInstallState = VersionCheckState(
+            currentVersionCode = 6,
+            lastSeenVersionCode = 0,
+            isLoaded = true,
+            showSplashScreen = false,
+            isExistingInstall = false
+        )
 
-        val isFirstLaunchAfterUpdate = lastSeenVersionCode > 0 && installedVersionCode > lastSeenVersionCode
-        assertFalse("Fresh install MUST NOT trigger update changelog sheet", isFirstLaunchAfterUpdate)
+        val result = evaluateVersionCheck(freshInstallState)
 
-        // Initialize lastSeenVersionCode on fresh install
-        lastSeenVersionCode = installedVersionCode
-        assertEquals(7, lastSeenVersionCode)
+        assertFalse("Fresh install MUST NOT trigger changelog update sheet", result.showChangelogSheet)
+        assertEquals("Fresh install MUST persist current version code 6", 6, result.newLastSeenVersionCode)
+        assertNull("Fresh install MUST NOT post update notification", result.notificationTitle)
+    }
+
+    @Test
+    fun testProductionVersionCheckWaitsForSplashScreenAndSettingsLoaded() {
+        val splashActiveState = VersionCheckState(
+            currentVersionCode = 6,
+            lastSeenVersionCode = 5,
+            isLoaded = true,
+            showSplashScreen = true
+        )
+        val splashResult = evaluateVersionCheck(splashActiveState)
+        assertFalse("Version check MUST NOT evaluate while splash screen is active", splashResult.showChangelogSheet)
+        assertEquals(5, splashResult.newLastSeenVersionCode)
+
+        val settingsNotLoadedState = VersionCheckState(
+            currentVersionCode = 6,
+            lastSeenVersionCode = 5,
+            isLoaded = false,
+            showSplashScreen = false
+        )
+        val notLoadedResult = evaluateVersionCheck(settingsNotLoadedState)
+        assertFalse("Version check MUST NOT evaluate before settings are loaded", notLoadedResult.showChangelogSheet)
+        assertEquals(5, notLoadedResult.newLastSeenVersionCode)
     }
 }

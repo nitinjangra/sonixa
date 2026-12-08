@@ -29,6 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,7 @@ fun ChangelogSheet(
     materialDesignEnabled: Boolean = true
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedNotes by remember { mutableStateOf(releaseNotes) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -63,6 +68,36 @@ fun ChangelogSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 12.dp)
         ) {
+            // Version Selector Chips
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                for (notes in ChangelogProvider.history) {
+                    val isSelected = selectedNotes.versionCode == notes.versionCode
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { selectedNotes = notes },
+                        label = {
+                            Text(
+                                text = "v${notes.versionName}",
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                }
+            }
+
             // Header: Logo & Title
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -89,13 +124,13 @@ fun ChangelogSheet(
 
                 Column {
                     Text(
-                        text = "What's New in v${releaseNotes.versionName}",
+                        text = "What's New in v${selectedNotes.versionName}",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Released ${releaseNotes.releaseDate} • 100% Offline Update",
+                        text = "Released ${selectedNotes.releaseDate} • 100% Offline Update",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -110,7 +145,7 @@ fun ChangelogSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                releaseNotes.highlightBadges.forEach { badge ->
+                selectedNotes.highlightBadges.forEach { badge ->
                     FilterChip(
                         selected = true,
                         onClick = { },
@@ -132,7 +167,7 @@ fun ChangelogSheet(
                     .height(300.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                items(releaseNotes.categories) { category ->
+                items(selectedNotes.categories) { category ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -182,7 +217,7 @@ fun ChangelogSheet(
                     .height(50.dp)
             ) {
                 Text(
-                    text = "Explore v${releaseNotes.versionName}",
+                    text = "Explore v${selectedNotes.versionName}",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black

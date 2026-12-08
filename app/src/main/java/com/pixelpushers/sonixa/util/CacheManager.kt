@@ -48,13 +48,14 @@ object CacheManager {
 
     fun clearCache(context: Context): Boolean {
         return try {
+            com.pixelpushers.sonixa.service.MediaCacheManager.clearMediaCache(context)
             val internalCache = context.cacheDir
             if (internalCache != null && internalCache.exists()) {
-                deleteDirContents(internalCache)
+                deleteDirContentsExcluding(internalCache, setOf("media_cache"))
             }
             val externalCache = context.externalCacheDir
             if (externalCache != null && externalCache.exists()) {
-                deleteDirContents(externalCache)
+                deleteDirContentsExcluding(externalCache, setOf("media_cache"))
             }
             true
         } catch (_: Exception) {
@@ -63,12 +64,7 @@ object CacheManager {
     }
 
     private fun deleteDirContents(dir: File) {
-        dir.listFiles()?.forEach { file ->
-            if (file.isDirectory) {
-                deleteDirContents(file)
-            }
-            file.delete()
-        }
+        deleteDirContentsExcluding(dir, setOf("media_cache"))
     }
 
     fun autoPruneIfNeeded(context: Context, maxSizeBytes: Long = 250L * 1024 * 1024) {
@@ -121,10 +117,11 @@ object CacheManager {
     }
 
     private fun deleteDirContentsExcluding(dir: File, excludeDirNames: Set<String>) {
+        val fullExcludes = excludeDirNames + "media_cache"
         dir.listFiles()?.forEach { file ->
             if (file.isDirectory) {
-                if (!excludeDirNames.contains(file.name)) {
-                    deleteDirContents(file)
+                if (!fullExcludes.contains(file.name) && !file.name.startsWith("media_cache")) {
+                    deleteDirContentsExcluding(file, fullExcludes)
                     file.delete()
                 }
             } else {
@@ -165,11 +162,24 @@ object CacheManager {
     }
 
     fun getArtworkCacheSize(context: Context): Long {
-        return try {
-            val thumbDir = File(context.filesDir, "custom_thumbnails")
-            if (thumbDir.exists()) getFolderSize(thumbDir) else getCacheSize(context)
-        } catch (_: Exception) {
-            0L
-        }
+        var size = 0L
+        try {
+            val dirs = listOf(
+                File(context.filesDir, "custom_thumbnails"),
+                File(context.cacheDir, "custom_thumbnails"),
+                File(context.filesDir, "album_art_cache"),
+                File(context.cacheDir, "album_art_cache"),
+                File(context.cacheDir, "image_cache"),
+                context.externalCacheDir?.let { File(it, "image_cache") },
+                context.externalCacheDir?.let { File(it, "album_art_cache") },
+                context.externalCacheDir?.let { File(it, "custom_thumbnails") }
+            )
+            dirs.filterNotNull().distinct().forEach { dir ->
+                if (dir.exists()) {
+                    size += getFolderSize(dir)
+                }
+            }
+        } catch (_: Exception) {}
+        return size
     }
 }

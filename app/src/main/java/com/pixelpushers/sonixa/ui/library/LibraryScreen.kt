@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.ui.library
 
 import androidx.activity.compose.BackHandler
+import java.util.HashSet
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -216,6 +217,38 @@ fun LibraryScreen(
     val foldersListState = rememberLazyListState()
     val foldersGridState = rememberLazyGridState()
 
+    val albums = remember(songs, pinnedAlbums) {
+        songs.groupBy { it.album }
+            .map { (albumName, list) ->
+                AlbumItem(
+                    albumName = albumName,
+                    artistName = list.firstOrNull()?.artist ?: "Unknown Artist",
+                    albumId = list.firstOrNull()?.albumId ?: 0L,
+                    artworkUri = list.firstOrNull()?.artworkUri,
+                    songCount = list.size
+                )
+            }
+            .sortedWith(
+                compareByDescending<AlbumItem> { pinnedAlbums.contains(it.albumName) }
+                    .thenBy { it.albumName }
+            )
+    }
+
+    val artists = remember(songs, pinnedArtists) {
+        songs.groupBy { it.artist }
+            .map { (artistName, list) ->
+                ArtistItem(
+                    artistName = artistName,
+                    songCount = list.size,
+                    albumCount = list.map { it.album }.distinct().size
+                )
+            }
+            .sortedWith(
+                compareByDescending<ArtistItem> { pinnedArtists.contains(it.artistName) }
+                    .thenBy { it.artistName }
+            )
+    }
+
     val isScrolled by remember(selectedSection, libraryViewType) {
         derivedStateOf {
             when (selectedSection) {
@@ -383,12 +416,24 @@ fun LibraryScreen(
                                 LibrarySection.FOLDERS -> Icons.Default.Folder
                             }
 
+                            val sectionName = when (section) {
+                                LibrarySection.SONGS -> "Songs"
+                                LibrarySection.ARTISTS -> "Artists"
+                                LibrarySection.ALBUMS -> "Albums"
+                                LibrarySection.FOLDERS -> "Folders"
+                            }
+
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .clip(shape)
                                     .background(pillBgColor)
+                                    .semantics {
+                                        if (!showHomePillLabels) {
+                                            contentDescription = sectionName
+                                        }
+                                    }
                                     .clickable {
                                         selectedSection = section
                                         selectedAlbumName = null
@@ -408,14 +453,14 @@ fun LibraryScreen(
                                 ) {
                                     Icon(
                                         imageVector = sectionIcon,
-                                        contentDescription = null,
+                                        contentDescription = if (!showHomePillLabels) sectionName else null,
                                         tint = pillTextColor,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     if (showHomePillLabels) {
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = section.name.lowercase().replaceFirstChar { it.uppercase() },
+                                            text = sectionName,
                                             fontSize = 13.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             color = pillTextColor
@@ -434,6 +479,18 @@ fun LibraryScreen(
                     ) {
                         visibleSections.forEach { section ->
                             val isSelected = selectedSection == section
+                            val sectionName = when (section) {
+                                LibrarySection.SONGS -> "Songs"
+                                LibrarySection.ARTISTS -> "Artists"
+                                LibrarySection.ALBUMS -> "Albums"
+                                LibrarySection.FOLDERS -> "Folders"
+                            }
+                            val sectionIcon = when (section) {
+                                LibrarySection.SONGS -> Icons.Default.LibraryMusic
+                                LibrarySection.ARTISTS -> Icons.Default.Person
+                                LibrarySection.ALBUMS -> Icons.Default.Album
+                                LibrarySection.FOLDERS -> Icons.Default.Folder
+                            }
                             FilterChip(
                                 selected = isSelected,
                                 onClick = {
@@ -446,7 +503,22 @@ fun LibraryScreen(
                                         selectedSongIds = emptySet()
                                     }
                                 },
-                                label = { Text(section.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                                label = {
+                                    if (showHomePillLabels) {
+                                        Text(sectionName)
+                                    } else {
+                                        Icon(
+                                            imageVector = sectionIcon,
+                                            contentDescription = sectionName,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.semantics {
+                                    if (!showHomePillLabels) {
+                                        contentDescription = sectionName
+                                    }
+                                },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                                     selectedLabelColor = Color.Black,
@@ -672,7 +744,8 @@ fun LibraryScreen(
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
                             onAlbumClick = { albumName -> selectedAlbumName = albumName },
-                            gridState = albumsGridState
+                            gridState = albumsGridState,
+                            albums = albums
                         )
                     } else {
                         AlbumsList(
@@ -680,7 +753,8 @@ fun LibraryScreen(
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
                             onAlbumClick = { albumName -> selectedAlbumName = albumName },
-                            listState = albumsListState
+                            listState = albumsListState,
+                            albums = albums
                         )
                     }
                 }
@@ -693,7 +767,8 @@ fun LibraryScreen(
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
                             materialDesignEnabled = materialDesignEnabled,
-                            listState = artistsListState
+                            listState = artistsListState,
+                            artists = artists
                         )
                     } else {
                         ArtistsGrid(
@@ -702,7 +777,8 @@ fun LibraryScreen(
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
                             materialDesignEnabled = materialDesignEnabled,
-                            gridState = artistsGridState
+                            gridState = artistsGridState,
+                            artists = artists
                         )
                     }
                 }
@@ -1371,24 +1447,24 @@ fun LibraryScreen(
                             }
                         }
                         LibrarySection.ALBUMS -> {
-                            val albums = songs.groupBy { it.album }.keys.toList()
                             albums.indexOfFirst {
+                                val name = it.albumName
                                 if (char == '#') {
-                                    val firstChar = it.trim().firstOrNull()
+                                    val firstChar = name.trim().firstOrNull()
                                     firstChar == null || !firstChar.isLetter()
                                 } else {
-                                    it.trim().startsWith(char, ignoreCase = true)
+                                    name.trim().startsWith(char, ignoreCase = true)
                                 }
                             }
                         }
                         LibrarySection.ARTISTS -> {
-                            val artists = songs.groupBy { it.artist }.keys.toList()
                             artists.indexOfFirst {
+                                val name = it.artistName
                                 if (char == '#') {
-                                    val firstChar = it.trim().firstOrNull()
+                                    val firstChar = name.trim().firstOrNull()
                                     firstChar == null || !firstChar.isLetter()
                                 } else {
-                                    it.trim().startsWith(char, ignoreCase = true)
+                                    name.trim().startsWith(char, ignoreCase = true)
                                 }
                             }
                         }
@@ -1436,15 +1512,36 @@ fun SongsList(
                 .fillMaxSize()
                 .pointerInput(isSelectable, songs) {
                     if (isSelectable) {
+                        val visitedSongIds = HashSet<Long>()
                         detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                visitedSongIds.clear()
+                                val y = offset.y
+                                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                                val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
+                                if (itemAtY != null && itemAtY.index in songs.indices) {
+                                    val targetSongId = songs[itemAtY.index].id
+                                    visitedSongIds.add(targetSongId)
+                                    onSelectToggle(targetSongId)
+                                }
+                            },
                             onDrag = { change, _ ->
                                 val y = change.position.y
                                 val visibleItems = listState.layoutInfo.visibleItemsInfo
                                 val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
                                 if (itemAtY != null && itemAtY.index in songs.indices) {
                                     val targetSongId = songs[itemAtY.index].id
-                                    onSelectToggle(targetSongId)
+                                    if (!visitedSongIds.contains(targetSongId)) {
+                                        visitedSongIds.add(targetSongId)
+                                        onSelectToggle(targetSongId)
+                                    }
                                 }
+                            },
+                            onDragEnd = {
+                                visitedSongIds.clear()
+                            },
+                            onDragCancel = {
+                                visitedSongIds.clear()
                             }
                         )
                     }
@@ -1901,9 +1998,10 @@ fun AlbumsList(
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    albums: List<AlbumItem>? = null
 ) {
-    val albums = remember(songs, pinnedAlbums) {
+    val displayedAlbums = albums ?: remember(songs, pinnedAlbums) {
         songs.groupBy { it.album }
             .map { (albumName, list) ->
                 AlbumItem(
@@ -1925,7 +2023,7 @@ fun AlbumsList(
         contentPadding = PaddingValues(bottom = 160.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(albums, key = { it.albumName }) { album ->
+        items(displayedAlbums, key = { it.albumName }) { album ->
             val isPinned = pinnedAlbums.contains(album.albumName)
             Row(
                 modifier = Modifier
@@ -1999,9 +2097,10 @@ fun AlbumsGrid(
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit,
-    gridState: LazyGridState = rememberLazyGridState()
+    gridState: LazyGridState = rememberLazyGridState(),
+    albums: List<AlbumItem>? = null
 ) {
-    val albums = remember(songs, pinnedAlbums) {
+    val displayedAlbums = albums ?: remember(songs, pinnedAlbums) {
         songs.groupBy { it.album }
             .map { (albumName, list) ->
                 AlbumItem(
@@ -2026,7 +2125,7 @@ fun AlbumsGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(albums, key = { it.albumName }) { album ->
+        items(displayedAlbums, key = { it.albumName }) { album ->
             val isPinned = pinnedAlbums.contains(album.albumName)
             Column(
                 modifier = Modifier
@@ -2095,9 +2194,10 @@ fun ArtistsList(
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
     materialDesignEnabled: Boolean = true,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    artists: List<ArtistItem>? = null
 ) {
-    val artists = remember(songs, pinnedArtists) {
+    val displayedArtists = artists ?: remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
             .map { (artistName, list) ->
                 ArtistItem(
@@ -2126,7 +2226,7 @@ fun ArtistsList(
             .fillMaxSize()
             .padding(horizontal = 20.dp)
     ) {
-        items(artists, key = { it.artistName }) { artist ->
+        items(displayedArtists, key = { it.artistName }) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
             ElevatedCard(
                 onClick = { onArtistClick(artist.artistName) },
@@ -2208,9 +2308,10 @@ fun ArtistsGrid(
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
     materialDesignEnabled: Boolean = true,
-    gridState: LazyGridState = rememberLazyGridState()
+    gridState: LazyGridState = rememberLazyGridState(),
+    artists: List<ArtistItem>? = null
 ) {
-    val artists = remember(songs, pinnedArtists) {
+    val displayedArtists = artists ?: remember(songs, pinnedArtists) {
         songs.groupBy { it.artist }
             .map { (artistName, list) ->
                 ArtistItem(
@@ -2233,7 +2334,7 @@ fun ArtistsGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(artists, key = { it.artistName }) { artist ->
+        items(displayedArtists, key = { it.artistName }) { artist ->
             val isPinned = pinnedArtists.contains(artist.artistName)
             val firstSong = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }
 

@@ -166,7 +166,7 @@ fun SetupWizardScreen(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) {
-            val path = uri.path ?: ""
+            val path = uri.path ?: uri.toString()
             onAddIncludedFolder(path)
         }
     }
@@ -175,7 +175,7 @@ fun SetupWizardScreen(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) {
-            val path = uri.path ?: ""
+            val path = uri.path ?: uri.toString()
             onAddSkippedFolder(path)
         }
     }

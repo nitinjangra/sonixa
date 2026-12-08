@@ -95,7 +95,8 @@ data class UserSettings(
     val lastSeenVersionCode: Int = 0,
     val recentAlbumThumbnails: List<String> = emptyList(),
     val recentArtistThumbnails: List<String> = emptyList(),
-    val showHomePillLabels: Boolean = true
+    val showHomePillLabels: Boolean = true,
+    val isLoaded: Boolean = false
 )
 
 @Singleton
@@ -238,7 +239,8 @@ class UserSettingsRepository @Inject constructor(
             lastSeenVersionCode = prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0,
             recentAlbumThumbnails = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
             recentArtistThumbnails = prefs[Keys.RECENT_ARTIST_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
-            showHomePillLabels = prefs[Keys.SHOW_HOME_PILL_LABELS] ?: true
+            showHomePillLabels = prefs[Keys.SHOW_HOME_PILL_LABELS] ?: true,
+            isLoaded = true
         )
     }
 
