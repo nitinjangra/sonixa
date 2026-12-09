@@ -47,8 +47,10 @@ hilt = "2.60.1"
 hiltNavigationCompose = "1.2.0"
 media3 = "1.5.1"
 palette = "1.0.0"
+robolectric = "4.11.1"
 
 [libraries]
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-room-paging = { group = "androidx.room", name = "room-paging", version.ref = "roomPaging" }
 androidx-paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
 androidx-paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
