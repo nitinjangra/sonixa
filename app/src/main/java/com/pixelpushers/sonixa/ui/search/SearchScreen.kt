@@ -123,6 +123,7 @@ fun SearchScreen(
     materialDesignEnabled: Boolean = true,
     handOrientation: HandOrientation = HandOrientation.RIGHT,
     defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -298,6 +299,7 @@ fun SearchScreen(
                             },
                             onDelete = { selectedSongForDelete = song },
                             defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                            customSongThumbnailUri = customSongThumbnailUri,
                             lyricSnippet = lyricSnippetMap[song.id],
                             query = query
                         )
@@ -574,6 +576,7 @@ fun SearchResultRowItem(
     onAddToQueue: () -> Unit,
     onDelete: () -> Unit,
     defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     lyricSnippet: String? = null,
     query: String = ""
 ) {
@@ -599,9 +602,11 @@ fun SearchResultRowItem(
         } else {
             DefaultSongPlaceholder(
                 styleIndex = defaultSongThumbnailIndex,
+                customUri = customSongThumbnailUri,
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp)),
+                iconSize = 20.dp
             )
         }
 

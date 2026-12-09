@@ -126,6 +126,10 @@ fun PlaylistsScreen(
     materialDesignEnabled: Boolean = true,
     handOrientation: HandOrientation = HandOrientation.RIGHT,
     isNowPlayingPillPresent: Boolean = false,
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null,
     onReorderPlaylistSongs: (Long, List<SongEntity>) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
