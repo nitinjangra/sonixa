@@ -62,6 +62,7 @@ fun GlassNavigationBar(
     vibrationEnabled: Boolean = true,
     materialDesignEnabled: Boolean = true,
     glassmorphicLevel: Int = 3,
+    showHomePillLabels: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -128,13 +129,15 @@ fun GlassNavigationBar(
                         tint = contentColor,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = tab.title,
-                        color = contentColor,
-                        fontSize = 11.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                    )
+                    if (showHomePillLabels) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = tab.title,
+                            color = contentColor,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
                 }
             }
         }
