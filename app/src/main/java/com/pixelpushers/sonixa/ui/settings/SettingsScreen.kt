@@ -381,7 +381,7 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.5.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
@@ -879,7 +879,7 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.5.0",
+                                    subtitle = "Hi-Res Music Player\nv2.6.0",
                                     onClick = { }
                                 )
                             }
@@ -929,7 +929,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.5.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.6.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)

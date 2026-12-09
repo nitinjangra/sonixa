@@ -17,6 +17,35 @@ object ChangelogProvider {
 
     val history: List<VersionReleaseNotes> = listOf(
         VersionReleaseNotes(
+            versionCode = 8,
+            versionName = "2.6.0",
+            releaseDate = "2026-12-07",
+            highlightBadges = listOf("Slider Styles", "Diagnostics", "Dynamic Island Art", "Queue Isolation"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "🎛️ Slider & Scrubber Customization",
+                    items = listOf(
+                        "Choose between 4 distinct progress scrubber styles: Waveform Bars, Modern Pulse Line, Neon Capsule Pill, and Classic Material Line.",
+                        "Configurable vertical volume gestures toggle on the Now Playing screen."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🛠️ Diagnostics & Playback Telemetry",
+                    items = listOf(
+                        "In-app Log Diagnostic Analyzer inspecting local debug logs for crashes, file health, and decoder issues.",
+                        "Robust playback telemetry and 16-bit PCM AudioSink fallback ensuring silent MP3/M4A playback resolution."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎨 UI Polish & Ergonomics",
+                    items = listOf(
+                        "Configurable Home Pill label hiding toggle with adaptive icon sizing and long-press tooltips.",
+                        "Queue isolation separating future 'Up Next' tracks from 'Previously Played' history with removal and clearing actions."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
             versionCode = 7,
             versionName = "2.5.0",
             releaseDate = "2026-12-06",
