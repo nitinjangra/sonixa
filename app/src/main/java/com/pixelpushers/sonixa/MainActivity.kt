@@ -683,7 +683,8 @@ fun MainAppContent(
                             onTabSelected = { selectedTab = it },
                             vibrationEnabled = settings.vibrationEnabled,
                             materialDesignEnabled = settings.materialDesignEnabled,
-                            glassmorphicLevel = settings.glassmorphicLevel
+                            glassmorphicLevel = settings.glassmorphicLevel,
+                            showHomePillLabels = settings.showHomePillLabels
                         )
                     }
                 }
