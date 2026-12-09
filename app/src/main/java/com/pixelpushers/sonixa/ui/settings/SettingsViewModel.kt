@@ -41,6 +41,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setHasScanned(hasScanned) }
     }
 
+    fun setLastSeenVersionCode(code: Int) {
+        viewModelScope.launch { settingsRepository.setLastSeenVersionCode(code) }
+    }
+
+    fun addRecentAlbumThumbnail(uri: String) {
+        viewModelScope.launch { settingsRepository.addRecentAlbumThumbnail(uri) }
+    }
+
+    fun addRecentArtistThumbnail(uri: String) {
+        viewModelScope.launch { settingsRepository.addRecentArtistThumbnail(uri) }
+    }
+
     fun setVibrationEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setVibrationEnabled(enabled) }
     }
@@ -59,6 +71,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowAlbumsView(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowAlbumsView(enabled) }
+    }
+
+    fun setShowHomePillLabels(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowHomePillLabels(enabled) }
     }
 
     fun setShowArtistsView(enabled: Boolean) {

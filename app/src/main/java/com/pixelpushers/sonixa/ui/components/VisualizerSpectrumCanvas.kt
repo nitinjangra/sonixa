@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -32,6 +33,8 @@ fun VisualizerSpectrumCanvas(
         label = "phase"
     )
 
+    val smoothedBands = remember { FloatArray(36) { 0.15f } }
+
     Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
@@ -39,7 +42,7 @@ fun VisualizerSpectrumCanvas(
         val barWidth = width / barCount * 0.7f
 
         for (i in 0 until barCount) {
-            val percent = if (waveform != null && waveform.isNotEmpty()) {
+            val rawPercent = if (waveform != null && waveform.isNotEmpty()) {
                 val step = waveform.size / barCount
                 val byteVal = waveform[(i * step).coerceIn(0, waveform.size - 1)].toInt() and 0xFF
                 (byteVal / 128f).coerceIn(0.1f, 1f)
@@ -49,7 +52,15 @@ fun VisualizerSpectrumCanvas(
                 wave.coerceIn(0.15f, 0.95f)
             }
 
-            val barHeight = (height * percent).coerceIn(4f, height)
+            // Exponential Decay Smoothing (alpha = 0.85) for fluid liquid spectrum motion
+            val smoothed = if (rawPercent > smoothedBands[i]) {
+                rawPercent
+            } else {
+                (smoothedBands[i] * 0.85f + rawPercent * 0.15f).coerceIn(0.15f, 1f)
+            }
+            smoothedBands[i] = smoothed
+
+            val barHeight = (height * smoothed).coerceIn(4f, height)
             val x = i * (width / barCount) + barWidth / 2f
             val yStart = height / 2f - barHeight / 2f
             val yEnd = height / 2f + barHeight / 2f

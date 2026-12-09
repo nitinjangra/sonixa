@@ -15,9 +15,13 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.extractor.mp4.Mp4Extractor
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -83,18 +87,38 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         val extractorsFactory = DefaultExtractorsFactory()
+            .setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING or Mp3Extractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
             .setMp4ExtractorFlags(Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                30000,  // Min buffer ms (30s)
+                30000,  // Min buffer ms (30s ahead for gapless pre-buffering)
                 60000,  // Max buffer ms (60s)
                 1500,   // Buffer for playback ms (1.5s)
                 3000    // Buffer for playback after rebuffer ms (3s)
             )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .setBackBuffer(30000, true)
             .build()
 
-        val player = ExoPlayer.Builder(this, DefaultMediaSourceFactory(this, extractorsFactory))
+        val cacheDataSourceFactory = MediaCacheManager.getCacheDataSourceFactory(this)
+        val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
+            .setDataSourceFactory(cacheDataSourceFactory)
+
+        val renderersFactory = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(true) // Enables 32-bit Float PCM (ENCODING_PCM_FLOAT) for high-res DAC output
+                    .setEnableAudioTrackPlaybackParams(true)
+                    .build()
+            }
+        }
+
+        val player = ExoPlayer.Builder(this, renderersFactory, mediaSourceFactory)
             .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, true) // Handles audio focus automatically
             .setHandleAudioBecomingNoisy(true)
@@ -131,6 +155,13 @@ class PlaybackService : MediaSessionService() {
                     controller: MediaSession.ControllerInfo,
                     playerCommand: Int
                 ): Int {
+                    if (playerCommand == Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ||
+                        playerCommand == Player.COMMAND_SEEK_TO_NEXT ||
+                        playerCommand == Player.COMMAND_SEEK_TO_PREVIOUS ||
+                        playerCommand == Player.COMMAND_SEEK_TO_MEDIA_ITEM) {
+                        return SessionResult.RESULT_SUCCESS
+                    }
+
                     if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
                         val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                         val activePlayer = exoPlayer
@@ -192,6 +223,7 @@ class PlaybackService : MediaSessionService() {
         }
         audioFxController.release()
         visualizerController.release()
+        MediaCacheManager.releaseCache()
         super.onDestroy()
     }
 }

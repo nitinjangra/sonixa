@@ -18,19 +18,60 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.pixelpushers.sonixa.data.repository.LyricsRepository
+import com.pixelpushers.sonixa.data.local.entity.LyricsEntity
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val songDao: SongDao,
-    private val settingsRepository: UserSettingsRepository
+    private val settingsRepository: UserSettingsRepository,
+    private val lyricsRepository: LyricsRepository
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private val _lyricSnippetMap = MutableStateFlow<Map<Long, String>>(emptyMap())
+    val lyricSnippetMap: StateFlow<Map<Long, String>> = _lyricSnippetMap.asStateFlow()
+
     val searchResults: StateFlow<List<SongEntity>> = _query.flatMapLatest { q ->
-        if (q.isBlank()) flowOf(emptyList())
-        else songDao.searchSongs(q.trim())
+        val trimmed = q.trim()
+        if (trimmed.isBlank()) {
+            _lyricSnippetMap.value = emptyMap()
+            flowOf(emptyList())
+        } else {
+            songDao.searchSongs(trimmed).map { directSongs ->
+                val matchingLyrics = try {
+                    lyricsRepository.searchLyrics(trimmed)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+
+                val snippets = mutableMapOf<Long, String>()
+                val extraSongs = mutableListOf<SongEntity>()
+
+                matchingLyrics.forEach { entity ->
+                    val rawText = entity.syncedLyrics ?: entity.plainLyrics ?: ""
+                    val matchingLine = rawText.split("\n")
+                        .map { it.replace(Regex("\\[\\d+:\\d+(?:\\.\\d+)?\\]"), "").trim() }
+                        .firstOrNull { it.contains(trimmed, ignoreCase = true) }
+
+                    if (!matchingLine.isNullOrBlank()) {
+                        snippets[entity.songId] = matchingLine
+                        if (directSongs.none { it.id == entity.songId }) {
+                            val extraSong = songDao.getSongById(entity.songId)
+                            if (extraSong != null) {
+                                extraSongs.add(extraSong)
+                            }
+                        }
+                    }
+                }
+
+                _lyricSnippetMap.value = snippets
+                (directSongs + extraSongs).distinctBy { it.id }
+            }
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val recentSearches: StateFlow<List<String>> = settingsRepository.userSettingsFlow

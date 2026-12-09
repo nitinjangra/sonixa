@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -143,7 +144,7 @@ fun MiniPlayerPill(
         GlassPill(
             glassmorphicLevel = glassmorphicLevel,
             modifier = pillModifier,
-            cornerRadius = if (materialDesignEnabled) 28.dp else 16.dp
+            cornerRadius = 36.dp
         ) {
             Row(
                 modifier = Modifier
@@ -258,6 +259,24 @@ fun MiniPlayerPill(
                                 .clip(RoundedCornerShape(topStart = 17.dp, bottomStart = 17.dp, topEnd = 4.dp, bottomEnd = 4.dp))
                                 .clickable {
                                     if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onPreviousTrack()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SkipPrevious,
+                                contentDescription = "Previous song",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable {
+                                    if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onToggleFavorite()
                                 },
                             contentAlignment = Alignment.Center
@@ -276,7 +295,6 @@ fun MiniPlayerPill(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(MaterialTheme.colorScheme.primary)
                                 .clickable {
-                                    shapeStateIndex++
                                     if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onTogglePlayPause()
                                 },
@@ -312,31 +330,45 @@ fun MiniPlayerPill(
                     IconButton(
                         onClick = {
                             if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onToggleFavorite()
+                            onPreviousTrack()
                         },
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
-                            imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = "Favorite",
-                            tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            imageVector = Icons.Default.SkipPrevious,
+                            contentDescription = "Previous song",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     IconButton(
                         onClick = {
-                            shapeStateIndex++
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggleFavorite()
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Favorite",
+                            tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
                             if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onTogglePlayPause()
                         },
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
@@ -345,13 +377,13 @@ fun MiniPlayerPill(
                             if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onNextTrack()
                         },
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = "Next song",
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

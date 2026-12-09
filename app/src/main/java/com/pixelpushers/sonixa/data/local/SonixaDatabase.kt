@@ -17,7 +17,7 @@ import com.pixelpushers.sonixa.data.local.entity.SongEntity
         PlaylistSongCrossRef::class,
         LyricsEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class SonixaDatabase : RoomDatabase() {

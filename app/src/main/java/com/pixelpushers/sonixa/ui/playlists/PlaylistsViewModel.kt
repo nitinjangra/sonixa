@@ -7,7 +7,9 @@ import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +20,8 @@ import javax.inject.Inject
 @HiltViewModel
 class PlaylistsViewModel @Inject constructor(
     private val playlistDao: PlaylistDao,
-    private val songDao: SongDao
+    private val songDao: SongDao,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     val playlists: StateFlow<List<PlaylistEntity>> = playlistDao.getAllPlaylists()
@@ -34,7 +37,7 @@ class PlaylistsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun createPlaylist(name: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             if (name.isNotBlank()) {
                 playlistDao.insertPlaylist(PlaylistEntity(name = name.trim()))
             }
@@ -42,19 +45,19 @@ class PlaylistsViewModel @Inject constructor(
     }
 
     fun addSongToPlaylist(playlistId: Long, songId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = songId))
         }
     }
 
     fun removeSongFromPlaylist(playlistId: Long, songId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             playlistDao.removeSongFromPlaylist(playlistId, songId)
         }
     }
 
     fun deletePlaylist(playlistId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             playlistDao.deletePlaylist(playlistId)
         }
     }
@@ -62,4 +65,12 @@ class PlaylistsViewModel @Inject constructor(
     fun getSongsForPlaylist(playlistId: Long) = playlistDao.getSongsForPlaylist(playlistId)
 
     fun getSongCountForPlaylist(playlistId: Long) = playlistDao.getSongCountForPlaylist(playlistId)
+
+    fun reorderPlaylistSongs(playlistId: Long, songs: List<SongEntity>) {
+        viewModelScope.launch(ioDispatcher) {
+            songs.forEachIndexed { index, song ->
+                playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = song.id, position = index))
+            }
+        }
+    }
 }

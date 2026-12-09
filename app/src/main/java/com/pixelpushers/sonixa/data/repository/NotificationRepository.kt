@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.data.repository
 
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import com.pixelpushers.sonixa.util.ChangelogProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,8 +60,8 @@ class NotificationRepository @Inject constructor(
 
     private val initialNotifications = listOf(
         AppNotification(
-            title = "Welcome to Sonixa v2.4.0",
-            message = "Sonixa v2.4.0 installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
+            title = "Welcome to Sonixa v${ChangelogProvider.getLatest().versionName}",
+            message = "Sonixa v${ChangelogProvider.getLatest().versionName} installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
             category = NotificationCategory.RELEASE_NOTES
         ),
         AppNotification(
@@ -92,10 +93,29 @@ class NotificationRepository @Inject constructor(
         }
     }
 
+    fun replaceReleaseNotesNotification(title: String, message: String) {
+        val notif = AppNotification(title = title, message = message, category = NotificationCategory.RELEASE_NOTES)
+        val removedTitles = _notifications.value.filter { notifItem ->
+            notifItem.category == NotificationCategory.RELEASE_NOTES || notifItem.title.startsWith("Welcome to Sonixa")
+        }.map { notifItem -> notifItem.title }
+
+        _notifications.update { current ->
+            listOf(notif) + current.filterNot { 
+                it.category == NotificationCategory.RELEASE_NOTES || it.title.startsWith("Welcome to Sonixa") 
+            }
+        }
+
+        if (removedTitles.isNotEmpty()) {
+            CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
+                settingsRepository.dismissAllNotifications(removedTitles)
+            }
+        }
+    }
+
     fun clearNotifications() {
         val currentTitles = _notifications.value.map { it.title }
         _notifications.value = emptyList()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
             settingsRepository.dismissAllNotifications(currentTitles)
         }
     }

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v2.4.0-brightgreen.svg?style=flat-square" alt="Version"/>
+  <img src="https://img.shields.io/badge/version-v2.5.0-brightgreen.svg?style=flat-square" alt="Version"/>
   <img src="https://img.shields.io/badge/platform-Android-blue.svg?style=flat-square" alt="Platform"/>
   <img src="https://img.shields.io/badge/minSdk-26%20%28Android%208.0%2B%29-orange.svg?style=flat-square" alt="Min SDK"/>
   <img src="https://img.shields.io/badge/Compose-Material%203-purple.svg?style=flat-square" alt="Jetpack Compose"/>
@@ -20,17 +20,18 @@
 
 ## 📑 Table of Contents
 
-- [✨ Key Features](#-key-features-v240)
+- [✨ Key Features](#-key-features-v250)
 - [🏛️ Architecture & Tech Stack](#️-architecture--tech-stack)
 - [📦 Project Structure](#-project-structure)
 - [🚀 Getting Started](#-getting-started)
 - [🧪 Testing](#-testing)
+- [🤝 Contributing](#-contributing)
 - [☕ Support Me](#-support-me)
 - [📄 License](#-license)
 
 ---
 
-## ✨ Key Features (v2.4.0)
+## ✨ Key Features (v2.5.0)
 
 ### 🎧 Audiophile Playback & ReplayGain
 - **High-Resolution Support**: Flawless playback of FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.
@@ -52,7 +53,11 @@
 - **Smart Library Scanner & M3U Import**: MediaStore audio scanner with hidden folder exclusion, duration filters, and automatic `.m3u` / `.m3u8` playlist file importing.
 - **Duplicate Files Scanner**: Built-in duplicate track finder and batch cleaner in Settings.
 - **Library Diagnostics**: Format health analysis and tagged issue music file report export (`Sonexa_tagged_music_file_date_with_time`).
+- **Feedback & Support**: Dedicated support section with quick GitHub repo starring, Buy Me a Coffee link, and Send Feedback action pre-filling device info and app diagnostics.
 - **Local Privacy First**: 100% offline playback. No cloud tracking or external telemetry.
+
+### 🎛️ Gestures & Mini Player Controls
+- **Swipe & Quick Controls**: Mini player supporting horizontal swipe gestures for track skipping, previous/next track buttons, and animated favorite heart scaling with ripple effect.
 
 ### 🎨 Apple-Style Liquid Glass UI & Material 3
 - **Liquid Glassmorphism**: Configurable levels (1 to 5) featuring specular light refractions, multi-stop translucent gradients, and sharp text rendering.
@@ -154,6 +159,17 @@ To execute unit tests (including test suites for parsers, scanners, cache manage
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+---
+
+## 🤝 Contributing
+
+We welcome community contributions! To get started:
+1. Fork the repository on GitHub.
+2. Clone your fork locally and create a feature branch (`git checkout -b feat/your-feature`).
+3. Follow our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
+4. Run unit tests (`./gradlew testDebugUnitTest`) to ensure everything passes.
+5. Push your branch and open a Pull Request targeting `main`.
 
 ---
 
