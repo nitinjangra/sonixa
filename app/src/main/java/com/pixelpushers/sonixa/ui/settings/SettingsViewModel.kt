@@ -7,6 +7,8 @@ import com.pixelpushers.sonixa.data.preferences.AppTheme
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import com.pixelpushers.sonixa.data.repository.NotificationCategory
+import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.data.scanner.MediaStoreScanner
 import com.pixelpushers.sonixa.service.MusicPlayerManager
 import com.pixelpushers.sonixa.util.BackupManager
@@ -23,7 +25,8 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: UserSettingsRepository,
     private val scanner: MediaStoreScanner,
     private val backupManager: BackupManager,
-    private val musicPlayerManager: MusicPlayerManager
+    private val musicPlayerManager: MusicPlayerManager,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     val settings: StateFlow<UserSettings> = settingsRepository.userSettingsFlow
@@ -75,6 +78,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowHomePillLabels(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShowHomePillLabels(enabled) }
+    }
+
+    fun setSliderStyle(style: com.pixelpushers.sonixa.data.preferences.SliderStyle) {
+        viewModelScope.launch { settingsRepository.setSliderStyle(style) }
     }
 
     fun setShowArtistsView(enabled: Boolean) {
@@ -294,6 +301,11 @@ class SettingsViewModel @Inject constructor(
 
     fun rescanLibrary() {
         viewModelScope.launch {
+            notificationRepository.addNotification(
+                title = "Library Scan Started 🔄",
+                message = "Scanning music library in the background...",
+                category = NotificationCategory.SYSTEM
+            )
             val s = settings.value
             val controller = musicPlayerManager.mediaController
             val wasPlaying = controller?.isPlaying == true
