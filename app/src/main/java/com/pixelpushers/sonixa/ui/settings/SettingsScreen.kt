@@ -155,6 +155,7 @@ fun SettingsScreen(
     onSetShowHomePillLabels: (Boolean) -> Unit = {},
     onSetSliderStyle: (com.pixelpushers.sonixa.data.preferences.SliderStyle) -> Unit = {},
     onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
+    onSetVolumeGesturesEnabled: (Boolean) -> Unit = {},
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
@@ -352,8 +353,9 @@ fun SettingsScreen(
             val showSleepTimer = matches("Default sleep timer duration", sleepTimerSub)
             val showStartTimer = matches("Start default timer on playback", "Automatically start default sleep timer when music starts playing")
             val showMiniSwipe = matches("Mini player swipe gestures", "Swipe left or right on the mini player to skip tracks")
+            val showVolumeGestures = matches("Vertical volume gestures", "Swipe vertically on Now Playing screen to adjust media volume")
 
-            val showPlaybackSection = showEqualizer || showSongClick || showResumePlayback || showPreventResume || showPauseDisconnect || showPauseZeroVol || showGapless || showHaptic || showSleepTimer || showStartTimer || showMiniSwipe
+            val showPlaybackSection = showEqualizer || showSongClick || showResumePlayback || showPreventResume || showPauseDisconnect || showPauseZeroVol || showGapless || showHaptic || showSleepTimer || showStartTimer || showMiniSwipe || showVolumeGestures
 
             val showHighRes = matches("High-res output", "Enable 24-bit / 96 kHz direct output when available")
             val showFormatBadges = matches("Show format badges", "Display FLAC badge on lossless tracks")
@@ -637,6 +639,15 @@ fun SettingsScreen(
                                     checked = settings.miniPlayerSwipeGesturesEnabled,
                                     vibrationEnabled = settings.vibrationEnabled,
                                     onCheckedChange = onSetMiniPlayerSwipeGesturesEnabled
+                                )
+                            }
+                            if (showVolumeGestures) {
+                                SettingsRowSwitch(
+                                    title = "Vertical volume gestures",
+                                    subtitle = "Swipe vertically on Now Playing screen to adjust media volume",
+                                    checked = settings.volumeGesturesEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetVolumeGesturesEnabled
                                 )
                             }
                         }

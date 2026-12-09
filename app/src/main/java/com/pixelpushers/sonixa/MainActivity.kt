@@ -609,6 +609,7 @@ fun MainAppContent(
                             onSetShowHomePillLabels = { settingsViewModel.setShowHomePillLabels(it) },
                             onSetSliderStyle = { settingsViewModel.setSliderStyle(it) },
                             onSetMiniPlayerSwipeGesturesEnabled = { settingsViewModel.setMiniPlayerSwipeGesturesEnabled(it) },
+                            onSetVolumeGesturesEnabled = { settingsViewModel.setVolumeGesturesEnabled(it) },
                             onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
                             onSetReplayGainMode = { settingsViewModel.setReplayGainMode(it) },
                             onDeleteSongs = { songsToDelete -> libraryViewModel.deleteSongs(songsToDelete) }
@@ -783,7 +784,8 @@ fun MainAppContent(
                             materialDesignEnabled = settings.materialDesignEnabled,
                             defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
                             customSongThumbnailUri = settings.customSongThumbnailUri,
-                            sliderStyle = settings.sliderStyle
+                            sliderStyle = settings.sliderStyle,
+                            volumeGesturesEnabled = settings.volumeGesturesEnabled
                         )
 
                         ScreenOverlay.LYRICS -> LyricsScreen(

@@ -96,6 +96,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setMiniPlayerSwipeGesturesEnabled(enabled) }
     }
 
+    fun setVolumeGesturesEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setVolumeGesturesEnabled(enabled) }
+    }
+
     fun setVolumeNormalizationEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setVolumeNormalizationEnabled(enabled) }
     }

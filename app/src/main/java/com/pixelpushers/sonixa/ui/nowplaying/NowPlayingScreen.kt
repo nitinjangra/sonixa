@@ -160,6 +160,7 @@ fun NowPlayingScreen(
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     sliderStyle: com.pixelpushers.sonixa.data.preferences.SliderStyle = com.pixelpushers.sonixa.data.preferences.SliderStyle.WAVEFORM_AMPLITUDE,
+    volumeGesturesEnabled: Boolean = true,
     lyricsState: LyricsUiState,
     onSaveLyrics: (Long, String) -> Unit,
     onSeekToLyric: (Long) -> Unit,
@@ -479,31 +480,37 @@ fun NowPlayingScreen(
                                             onDoubleTap = { onToggleFavorite() }
                                         )
                                     }
-                                    .pointerInput(Unit) {
-                                        var accumulatedDrag = 0f
-                                        val stepPx = 25f
-                                        detectVerticalDragGestures(
-                                            onDragStart = {
-                                                accumulatedDrag = 0f
-                                            },
-                                            onVerticalDrag = { change, dragAmount ->
-                                                accumulatedDrag += dragAmount
-                                                if (kotlin.math.abs(accumulatedDrag) >= stepPx) {
-                                                    val steps = (accumulatedDrag / stepPx).toInt()
-                                                    if (steps != 0) {
-                                                        accumulatedDrag -= steps * stepPx
-                                                        val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
-                                                        val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
-                                                        val newVol = (currentVol - steps).coerceIn(0, maxVol)
-                                                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
-                                                        gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
-                                                    }
-                                                }
-                                            },
-                                            onDragEnd = { gestureText = null },
-                                            onDragCancel = { gestureText = null }
-                                        )
-                                    }
+                                    .then(
+                                        if (volumeGesturesEnabled) {
+                                            Modifier.pointerInput(Unit) {
+                                                var accumulatedDrag = 0f
+                                                val stepPx = 25f
+                                                detectVerticalDragGestures(
+                                                    onDragStart = {
+                                                        accumulatedDrag = 0f
+                                                    },
+                                                    onVerticalDrag = { change, dragAmount ->
+                                                        accumulatedDrag += dragAmount
+                                                        if (kotlin.math.abs(accumulatedDrag) >= stepPx) {
+                                                            val steps = (accumulatedDrag / stepPx).toInt()
+                                                            if (steps != 0) {
+                                                                accumulatedDrag -= steps * stepPx
+                                                                val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
+                                                                val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+                                                                val newVol = (currentVol - steps).coerceIn(0, maxVol)
+                                                                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                                                                gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
+                                                            }
+                                                        }
+                                                    },
+                                                    onDragEnd = { gestureText = null },
+                                                    onDragCancel = { gestureText = null }
+                                                )
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                             ) {
                                 if (!song.artworkUri.isNullOrBlank()) {
                                     AsyncImage(
