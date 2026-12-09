@@ -4,6 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -148,6 +151,15 @@ fun MiniPlayerPill(
             modifier = pillModifier,
             cornerRadius = 36.dp
         ) {
+            val heartScale by animateFloatAsState(
+                targetValue = if (song?.isFavorite == true) 1.25f else 1.0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                ),
+                label = "mini_player_heart_scale"
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,13 +168,14 @@ fun MiniPlayerPill(
             ) {
                 // Album Artwork Thumbnail
                 AnimatedContent(
-                    targetState = song,
+                    targetState = song?.id to song?.artworkUri,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
                             .togetherWith(fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.15f, animationSpec = tween(300)))
                     },
                     label = "mini_player_art_transition"
-                ) { targetSong ->
+                ) { _ ->
+                    val targetSong = song
                     val imageModifier = if (materialDesignEnabled) {
                         Modifier
                             .size(48.dp)
@@ -199,14 +212,15 @@ fun MiniPlayerPill(
 
                 // Animated Title & Artist
                 AnimatedContent(
-                    targetState = song,
+                    targetState = song?.id to song?.title,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { it / 2 })
                             .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically(animationSpec = tween(300)) { -it / 2 })
                     },
                     modifier = Modifier.weight(1f),
                     label = "mini_player_text_transition"
-                ) { targetSong ->
+                ) { _ ->
+                    val targetSong = song ?: return@AnimatedContent
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -296,7 +310,9 @@ fun MiniPlayerPill(
                                 imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Favorite",
                                 tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer(scaleX = heartScale, scaleY = heartScale)
                             )
                         }
 
@@ -364,7 +380,9 @@ fun MiniPlayerPill(
                             imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favorite",
                             tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer(scaleX = heartScale, scaleY = heartScale)
                         )
                     }
 
