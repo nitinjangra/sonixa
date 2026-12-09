@@ -339,8 +339,9 @@ fun SettingsScreen(
             val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
             val showGlassmorphic = matches("Glassmorphic effect level", glassLevelSub)
             val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
+            val showHomePillLabelsSetting = matches("Show home pill text labels", "Display text labels alongside icons on Music Library section pills")
 
-            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
@@ -537,6 +538,16 @@ fun SettingsScreen(
                                     checked = settings.highRefreshRate120HzEnabled,
                                     vibrationEnabled = settings.vibrationEnabled,
                                     onCheckedChange = onSetHighRefreshRate120HzEnabled
+                                )
+                            }
+
+                            if (showHomePillLabelsSetting) {
+                                SettingsRowSwitch(
+                                    title = "Show home pill text labels",
+                                    subtitle = "Display text labels alongside icons on Music Library section pills",
+                                    checked = settings.showHomePillLabels,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetShowHomePillLabels
                                 )
                             }
                         }
