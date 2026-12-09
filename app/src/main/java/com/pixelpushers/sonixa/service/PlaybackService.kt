@@ -22,15 +22,23 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.extractor.mp4.Mp4Extractor
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.util.LocalLogger
 import dagger.hilt.android.AndroidEntryPoint
@@ -43,15 +51,16 @@ import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var audioFxController: AudioFxController
     @Inject lateinit var visualizerController: VisualizerController
     @Inject lateinit var userSettingsRepository: UserSettingsRepository
     @Inject lateinit var localLogger: LocalLogger
+    @Inject lateinit var songDao: SongDao
 
     private var exoPlayer: ExoPlayer? = null
-    private var mediaSession: MediaSession? = null
+    private var mediaLibrarySession: MediaLibrarySession? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
@@ -179,53 +188,132 @@ class PlaybackService : MediaSessionService() {
             .setSessionCommand(SessionCommand(ACTION_FAVORITE, Bundle.EMPTY))
             .build()
 
-        mediaSession = MediaSession.Builder(this, player)
-            .setCustomLayout(listOf(favoriteButton))
-            .setCallback(object : MediaSession.Callback {
-                override fun onPlayerCommandRequest(
-                    session: MediaSession,
-                    controller: MediaSession.ControllerInfo,
-                    playerCommand: Int
-                ): Int {
-                    if (playerCommand == Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ||
-                        playerCommand == Player.COMMAND_SEEK_TO_NEXT ||
-                        playerCommand == Player.COMMAND_SEEK_TO_PREVIOUS ||
-                        playerCommand == Player.COMMAND_SEEK_TO_MEDIA_ITEM) {
-                        return SessionResult.RESULT_SUCCESS
-                    }
+        val librarySessionCallback = object : MediaLibrarySession.Callback {
+            override fun onGetLibraryRoot(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                params: LibraryParams?
+            ): ListenableFuture<LibraryResult<MediaItem>> {
+                val rootItem = MediaItem.Builder()
+                    .setMediaId("root")
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle("Sonixa Root")
+                            .setIsPlayable(false)
+                            .setFolderType(MediaMetadata.FOLDER_TYPE_TITLES)
+                            .build()
+                    )
+                    .build()
+                return Futures.immediateFuture(LibraryResult.ofItem(rootItem, params))
+            }
 
-                    if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
-                        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                        val activePlayer = exoPlayer
-                        val isInternalApp = controller.packageName == packageName
-                        if (!isInternalApp && audioManager != null && activePlayer != null && !activePlayer.isPlaying) {
-                            var shouldPrevent = false
-                            runBlocking {
-                                val settings = userSettingsRepository.userSettingsFlow.first()
-                                if (settings.preventResumeIfAudioPlaying && audioManager.isMusicActive) {
-                                    shouldPrevent = true
-                                }
-                            }
-                            if (shouldPrevent) {
-                                return SessionResult.RESULT_INFO_SKIPPED
+            override fun onGetChildren(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                parentId: String,
+                page: Int,
+                pageSize: Int,
+                params: LibraryParams?
+            ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+                val children = mutableListOf<MediaItem>()
+                when (parentId) {
+                    "root" -> {
+                        children.add(
+                            MediaItem.Builder()
+                                .setMediaId("songs")
+                                .setMediaMetadata(
+                                    MediaMetadata.Builder()
+                                        .setTitle("All Songs")
+                                        .setIsPlayable(false)
+                                        .setFolderType(MediaMetadata.FOLDER_TYPE_TITLES)
+                                        .build()
+                                )
+                                .build()
+                        )
+                    }
+                    "songs" -> {
+                        val songs = runBlocking(Dispatchers.IO) {
+                            try {
+                                songDao.getAllSongsList()
+                            } catch (_: Exception) {
+                                emptyList()
                             }
                         }
+                        songs.forEach { song ->
+                            val songUri = try {
+                                Uri.parse(song.uri)
+                            } catch (_: Exception) {
+                                Uri.fromFile(java.io.File(song.path))
+                            }
+                            children.add(
+                                MediaItem.Builder()
+                                    .setMediaId(song.id.toString())
+                                    .setUri(songUri)
+                                    .setMediaMetadata(
+                                        MediaMetadata.Builder()
+                                            .setTitle(song.title)
+                                            .setArtist(song.artist)
+                                            .setAlbumTitle(song.album)
+                                            .setIsPlayable(true)
+                                            .setFolderType(MediaMetadata.FOLDER_TYPE_NONE)
+                                            .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
+                                            .build()
+                                    )
+                                    .build()
+                            )
+                        }
                     }
+                }
+                return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(children), params))
+            }
+
+            override fun onPlayerCommandRequest(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                playerCommand: Int
+            ): Int {
+                if (playerCommand == Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ||
+                    playerCommand == Player.COMMAND_SEEK_TO_NEXT ||
+                    playerCommand == Player.COMMAND_SEEK_TO_PREVIOUS ||
+                    playerCommand == Player.COMMAND_SEEK_TO_MEDIA_ITEM) {
                     return SessionResult.RESULT_SUCCESS
                 }
 
-                override fun onCustomCommand(
-                    session: MediaSession,
-                    controller: MediaSession.ControllerInfo,
-                    customCommand: SessionCommand,
-                    args: Bundle
-                ): ListenableFuture<SessionResult> {
-                    if (customCommand.customAction == ACTION_FAVORITE) {
-                        // Custom Favorite action handled
+                if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
+                    val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    val activePlayer = exoPlayer
+                    val isInternalApp = controller.packageName == packageName
+                    if (!isInternalApp && audioManager != null && activePlayer != null && !activePlayer.isPlaying) {
+                        var shouldPrevent = false
+                        runBlocking {
+                            val settings = userSettingsRepository.userSettingsFlow.first()
+                            if (settings.preventResumeIfAudioPlaying && audioManager.isMusicActive) {
+                                shouldPrevent = true
+                            }
+                        }
+                        if (shouldPrevent) {
+                            return SessionResult.RESULT_INFO_SKIPPED
+                        }
                     }
-                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
-            })
+                return SessionResult.RESULT_SUCCESS
+            }
+
+            override fun onCustomCommand(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                customCommand: SessionCommand,
+                args: Bundle
+            ): ListenableFuture<SessionResult> {
+                if (customCommand.customAction == ACTION_FAVORITE) {
+                    // Custom Favorite action handled
+                }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+        }
+
+        mediaLibrarySession = MediaLibrarySession.Builder(this, player, librarySessionCallback)
+            .setCustomLayout(listOf(favoriteButton))
             .build()
 
         val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
@@ -233,12 +321,12 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(notificationProvider)
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
+        return mediaLibrarySession
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player
+        val player = mediaLibrarySession?.player
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
             stopSelf()
         }
@@ -248,10 +336,10 @@ class PlaybackService : MediaSessionService() {
         try {
             unregisterReceiver(bluetoothReceiver)
         } catch (_: Exception) {}
-        mediaSession?.run {
+        mediaLibrarySession?.run {
             player.release()
             release()
-            mediaSession = null
+            mediaLibrarySession = null
         }
         audioFxController.release()
         visualizerController.release()
