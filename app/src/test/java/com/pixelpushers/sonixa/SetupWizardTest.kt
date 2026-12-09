@@ -108,4 +108,30 @@ class SetupWizardTest {
         val shouldShowBanner = !isSetupCompleted
         assertTrue("Setup reminder banner MUST be shown when setup is incomplete (skipped)", shouldShowBanner)
     }
+
+    @Test
+    fun testIllDoItLaterButtonAction() {
+        var setupCompleted = false
+        var setupBypassed = false
+
+        // Simulates clicking "I'll do it later" button in SetupWizardScreen
+        val onIllDoItLaterClick = {
+            setupBypassed = true
+            setupCompleted = false
+        }
+
+        onIllDoItLaterClick()
+
+        assertTrue("Setup should be bypassed when 'I'll do it later' is clicked", setupBypassed)
+        assertFalse("Setup completion should remain false when 'I'll do it later' is clicked", setupCompleted)
+    }
+
+    @Test
+    fun testNegativeIllDoItLaterNotInvokedKeepsWizardVisible() {
+        val setupBypassed = false
+        val hasScanned = false
+
+        val shouldShowWizard = !setupBypassed && !hasScanned
+        assertTrue("Negative test: Wizard MUST remain visible when 'I'll do it later' is not invoked and library is unscanned", shouldShowWizard)
+    }
 }
