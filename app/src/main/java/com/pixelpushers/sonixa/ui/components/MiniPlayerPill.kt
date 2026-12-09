@@ -19,6 +19,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -166,7 +169,7 @@ fun MiniPlayerPill(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Album Artwork Thumbnail
+                // Album Artwork CD Thumbnail
                 AnimatedContent(
                     targetState = song?.id to song?.artworkUri,
                     transitionSpec = {
@@ -175,37 +178,14 @@ fun MiniPlayerPill(
                     },
                     label = "mini_player_art_transition"
                 ) { _ ->
-                    val targetSong = song
-                    val imageModifier = if (materialDesignEnabled) {
-                        Modifier
-                            .size(48.dp)
-                            .graphicsLayer {
-                                rotationZ = if (isPlaying) rotationAngle else 0f
-                            }
-                            .clip(currentThumbnailShape)
-                    } else {
-                        Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                    }
-
-                    if (!targetSong?.artworkUri.isNullOrBlank()) {
-                        AsyncImage(
-                            model = targetSong?.artworkUri,
-                            fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                            error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                            contentDescription = "Album cover",
-                            contentScale = ContentScale.Crop,
-                            modifier = imageModifier
-                        )
-                    } else {
-                        DefaultSongPlaceholder(
-                            styleIndex = defaultSongThumbnailIndex,
-                            customUri = customSongThumbnailUri,
-                            modifier = imageModifier,
-                            iconSize = 20.dp
-                        )
-                    }
+                    MiniPlayerCdThumbnail(
+                        song = song,
+                        isPlaying = isPlaying,
+                        rotationAngle = rotationAngle,
+                        defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                        customSongThumbnailUri = customSongThumbnailUri,
+                        modifier = Modifier.size(48.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -439,5 +419,80 @@ fun MiniPlayerPill(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun MiniPlayerCdThumbnail(
+    song: SongEntity?,
+    isPlaying: Boolean,
+    rotationAngle: Float,
+    defaultSongThumbnailIndex: Int,
+    customSongThumbnailUri: String?,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                rotationZ = if (isPlaying) rotationAngle else 0f
+            }
+            .clip(CircleShape)
+            .background(Color(0xFF141414))
+            .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        // Outer CD Grooves Surface
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+            val centerPt = Offset(size.width / 2f, size.height / 2f)
+            val maxRadius = size.minDimension / 2f
+
+            drawCircle(
+                color = Color.White.copy(alpha = 0.12f),
+                radius = maxRadius * 0.90f,
+                center = centerPt,
+                style = Stroke(width = 1.dp.toPx())
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.08f),
+                radius = maxRadius * 0.80f,
+                center = centerPt,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+
+        // Song Thumbnail Artwork Center Sticker
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.68f)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!song?.artworkUri.isNullOrBlank()) {
+                AsyncImage(
+                    model = song?.artworkUri,
+                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                    error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                    contentDescription = "Album cover",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                DefaultSongPlaceholder(
+                    styleIndex = defaultSongThumbnailIndex,
+                    customUri = customSongThumbnailUri,
+                    modifier = Modifier.fillMaxSize(),
+                    iconSize = 12.dp
+                )
+            }
+        }
+
+        // Center Spindle Hole with Silver Ring
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF0F1115))
+                .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+        )
     }
 }
