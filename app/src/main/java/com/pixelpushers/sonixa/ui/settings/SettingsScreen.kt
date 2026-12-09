@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
@@ -71,6 +72,7 @@ import androidx.compose.material3.CheckboxDefaults
 import com.pixelpushers.sonixa.ui.components.materialPressScale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -181,6 +183,7 @@ fun SettingsScreen(
     var showLogDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
     var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
+    var showUpdateCheckDialog by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -382,11 +385,12 @@ fun SettingsScreen(
             val showBackupSection = showExport || showImport
 
             val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
+            val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showVersionHistory || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showCheckUpdates || showVersionHistory || showPrivacy || showMadeWithLove
 
             val showFeedback = matches("Send Feedback", "Share your thoughts, suggestions, or report bugs")
             val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
@@ -883,6 +887,13 @@ fun SettingsScreen(
                                     onClick = { }
                                 )
                             }
+                            if (showCheckUpdates) {
+                                SettingsRowClickable(
+                                    title = "Check for updates 🔄",
+                                    subtitle = "Connect to internet & check GitHub for latest release",
+                                    onClick = { showUpdateCheckDialog = true }
+                                )
+                            }
                             if (showVersionHistory) {
                                 SettingsRowClickable(
                                     title = "Version History & Release Notes 📜",
@@ -993,6 +1004,12 @@ fun SettingsScreen(
                     showThemeSheet = false
                 },
                 onDismiss = { showThemeSheet = false }
+            )
+        }
+
+        if (showUpdateCheckDialog) {
+            UpdateCheckDialog(
+                onDismiss = { showUpdateCheckDialog = false }
             )
         }
 
@@ -3536,4 +3553,162 @@ fun SliderStyleSheet(
             }
         }
     }
+}
+
+@Composable
+fun UpdateCheckDialog(
+    onDismiss: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var resultState by remember { mutableStateOf<com.pixelpushers.sonixa.util.UpdateCheckResult?>(null) }
+    var isChecking by remember { mutableStateOf(true) }
+    var checkCount by remember { mutableStateOf(0) }
+
+    LaunchedEffect(checkCount) {
+        isChecking = true
+        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.6.0")
+        isChecking = false
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Check for Updates",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (isChecking) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Triggering internet connection...\nChecking GitHub for the latest release",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    when (val res = resultState) {
+                        is com.pixelpushers.sonixa.util.UpdateCheckResult.UpdateAvailable -> {
+                            Text(
+                                text = "New Version Available: v${res.latestVersionName} 🚀",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Release Notes:\n${res.releaseNotes}",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .heightIn(max = 200.dp)
+                                    .verticalScroll(rememberScrollState())
+                            )
+                        }
+
+                        is com.pixelpushers.sonixa.util.UpdateCheckResult.UpToDate -> {
+                            Text(
+                                text = "You're on the Latest Version! ✨",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Sonixa v${res.currentVersionName} is up to date. No new releases found on GitHub.",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        is com.pixelpushers.sonixa.util.UpdateCheckResult.Error -> {
+                            Text(
+                                text = "Connection Failed ⚠️",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = res.message,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        null -> {}
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (!isChecking) {
+                when (val res = resultState) {
+                    is com.pixelpushers.sonixa.util.UpdateCheckResult.UpdateAvailable -> {
+                        Button(
+                            onClick = {
+                                try {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(res.downloadUrl))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {}
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("Download Update", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    is com.pixelpushers.sonixa.util.UpdateCheckResult.Error -> {
+                        Button(
+                            onClick = { checkCount++ },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("Retry", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    is com.pixelpushers.sonixa.util.UpdateCheckResult.UpToDate -> {
+                        Button(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("OK", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    null -> {}
+                }
+            }
+        },
+        dismissButton = {
+            if (!isChecking && (resultState is com.pixelpushers.sonixa.util.UpdateCheckResult.UpdateAvailable || resultState is com.pixelpushers.sonixa.util.UpdateCheckResult.Error)) {
+                TextButton(onClick = onDismiss) {
+                    Text("Close")
+                }
+            }
+        }
+    )
 }
