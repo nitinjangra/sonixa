@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.offset
 import coil.compose.AsyncImage
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.library.SongRowItem
 
 @Composable
@@ -63,6 +64,8 @@ fun QueueScreen(
     onClearQueue: () -> Unit,
     onBack: () -> Unit,
     onBrowseLibrary: () -> Unit = onBack,
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler {
@@ -158,12 +161,42 @@ fun QueueScreen(
                     contentPadding = PaddingValues(bottom = 120.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (currentIndex > 0) {
+                        item {
+                            Text(
+                                text = "PREVIOUSLY PLAYED ($currentIndex)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+
+                        itemsIndexed(queue) { index, song ->
+                            if (index < currentIndex) {
+                                QueueRowItem(
+                                    song = song,
+                                    index = index,
+                                    isHistory = true,
+                                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                    customSongThumbnailUri = customSongThumbnailUri,
+                                    onSongSelect = onSongSelect,
+                                    onRemoveFromQueue = onRemoveFromQueue
+                                )
+                            }
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
+
                     item {
                         Text(
                             text = "NOW PLAYING",
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                         queue.getOrNull(currentIndex)?.let { currentSong ->
@@ -176,8 +209,9 @@ fun QueueScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
+                        val upNextCount = (queue.size - currentIndex - 1).coerceAtLeast(0)
                         Text(
-                            text = "UP NEXT (${queue.size - currentIndex - 1})",
+                            text = "UP NEXT ($upNextCount)",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -186,79 +220,111 @@ fun QueueScreen(
                     }
 
                     itemsIndexed(queue) { index, song ->
-                        if (index != currentIndex) {
-                            var itemDragX by remember { mutableFloatStateOf(0f) }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .offset { IntOffset(itemDragX.toInt(), 0) }
-                                    .pointerInput(song) {
-                                        detectHorizontalDragGestures(
-                                            onDragEnd = {
-                                                if (itemDragX > 150f || itemDragX < -150f) {
-                                                    onRemoveFromQueue(index)
-                                                }
-                                                itemDragX = 0f
-                                            },
-                                            onHorizontalDrag = { _, dragAmount ->
-                                                itemDragX += dragAmount
-                                            }
-                                        )
-                                    }
-                                    .clickable { onSongSelect(index) }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DragHandle,
-                                    contentDescription = "Reorder",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                AsyncImage(
-                                    model = song.artworkUri,
-                                    contentDescription = song.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                )
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = song.title,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = song.artist,
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                IconButton(onClick = { onRemoveFromQueue(index) }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+                        if (index > currentIndex) {
+                            QueueRowItem(
+                                song = song,
+                                index = index,
+                                isHistory = false,
+                                defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                customSongThumbnailUri = customSongThumbnailUri,
+                                onSongSelect = onSongSelect,
+                                onRemoveFromQueue = onRemoveFromQueue
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QueueRowItem(
+    song: SongEntity,
+    index: Int,
+    isHistory: Boolean = false,
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    onSongSelect: (Int) -> Unit,
+    onRemoveFromQueue: (Int) -> Unit
+) {
+    var itemDragX by remember { mutableFloatStateOf(0f) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offset { IntOffset(itemDragX.toInt(), 0) }
+            .pointerInput(song) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (itemDragX > 150f || itemDragX < -150f) {
+                            onRemoveFromQueue(index)
+                        }
+                        itemDragX = 0f
+                    },
+                    onHorizontalDrag = { _, dragAmount ->
+                        itemDragX += dragAmount
+                    }
+                )
+            }
+            .clickable { onSongSelect(index) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.DragHandle,
+            contentDescription = "Reorder",
+            tint = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        if (!song.artworkUri.isNullOrBlank()) {
+            AsyncImage(
+                model = song.artworkUri,
+                contentDescription = song.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        } else {
+            DefaultSongPlaceholder(
+                styleIndex = defaultSongThumbnailIndex,
+                customUri = customSongThumbnailUri,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                iconSize = 20.dp
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = song.title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isHistory) MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = song.artist,
+                fontSize = 13.sp,
+                color = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        IconButton(onClick = { onRemoveFromQueue(index) }) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Remove",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
