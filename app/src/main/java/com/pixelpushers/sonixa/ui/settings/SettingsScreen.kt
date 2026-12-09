@@ -3460,17 +3460,20 @@ fun LogDiagnosticsDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val logs = localLogger?.getLogs() ?: "No logs"
+                    val rawLogs = localLogger?.getLogs() ?: "No logs"
+                    val boundedLogs = if (rawLogs.length > 64_000) rawLogs.takeLast(64_000) else rawLogs
                     val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Log Diagnostic Report")
                         putExtra(
                             android.content.Intent.EXTRA_TEXT,
-                            "--- Diagnostic Summary ---\n${diagnostic.headline}\n${diagnostic.summary}\n\nUser Action: ${diagnostic.userActionRecommendation}\nDeveloper Share Recommendation: ${diagnostic.developerShareRecommendation}\n\n--- Full Logs ---\n$logs"
+                            "--- Diagnostic Summary ---\n${diagnostic.headline}\n${diagnostic.summary}\n\nUser Action: ${diagnostic.userActionRecommendation}\nDeveloper Share Recommendation: ${diagnostic.developerShareRecommendation}\n\n--- Logs ---\n$boundedLogs"
                         )
                     }
                     val shareIntent = android.content.Intent.createChooser(sendIntent, "Share Log Report")
-                    context.startActivity(shareIntent)
+                    try {
+                        context.startActivity(shareIntent)
+                    } catch (_: Exception) {}
                 }
             ) {
                 Text("Share Report")
