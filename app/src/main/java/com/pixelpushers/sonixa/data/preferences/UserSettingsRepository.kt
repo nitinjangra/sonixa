@@ -104,6 +104,7 @@ data class UserSettings(
     val recentArtistThumbnails: List<String> = emptyList(),
     val showHomePillLabels: Boolean = true,
     val sliderStyle: SliderStyle = SliderStyle.WAVEFORM_AMPLITUDE,
+    val volumeGesturesEnabled: Boolean = true,
     val isLoaded: Boolean = false
 )
 
@@ -171,6 +172,7 @@ class UserSettingsRepository @Inject constructor(
         val RECENT_ARTIST_THUMBNAILS = stringPreferencesKey("recent_artist_thumbnails")
         val SHOW_HOME_PILL_LABELS = booleanPreferencesKey("show_home_pill_labels")
         val SLIDER_STYLE = stringPreferencesKey("slider_style")
+        val VOLUME_GESTURES_ENABLED = booleanPreferencesKey("volume_gestures_enabled")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -254,9 +256,12 @@ class UserSettingsRepository @Inject constructor(
             } catch (_: Exception) {
                 SliderStyle.WAVEFORM_AMPLITUDE
             },
+            volumeGesturesEnabled = prefs[Keys.VOLUME_GESTURES_ENABLED] ?: true,
             isLoaded = true
         )
     }
+
+    suspend fun setVolumeGesturesEnabled(enabled: Boolean) = updatePreference(Keys.VOLUME_GESTURES_ENABLED, enabled)
 
     suspend fun setSliderStyle(style: SliderStyle) = updatePreference(Keys.SLIDER_STYLE, style.name)
 
