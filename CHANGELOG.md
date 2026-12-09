@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.6.0] - 2026-12-07
+
+### Added
+- **Customizable Slider & Scrubber Styles**:
+  - Choose between 4 distinct progress scrubber styles: *Waveform Bars*, *Modern Pulse Line*, *Neon Capsule Pill*, and *Classic Material Line*.
+- **Local Log Issue Diagnostic Analyzer**:
+  - In-app diagnostic tool that inspects debug logs (`Sonixa_Debug_Log.txt`), detects crashes or decoder issues, and recommends user actions or developer share reports.
+- **Configurable Home Pill Label & Icon-Only Tooltips**:
+  - Option to hide text labels on home section pills and bottom navigation tabs (`GlassNavigationBar`), featuring adaptive icon sizing and long-press tooltips with section toasts.
+- **Vertical Volume Gesture Toggle**:
+  - Option to enable or disable vertical swipe gestures on the Now Playing screen for adjusting system media volume.
+- **Advanced Queue Isolation**:
+  - Separated "Up Next" future tracks from "Previously Played" history, with item removal and queue clearing actions.
+- **Dynamic Island & System Thumbnail Reflection**:
+  - Passed custom and default thumbnails to system media controls and OnePlus/Oppo (ColorOS/OxygenOS) Dynamic Island via Media3 `MediaMetadata`.
+- **Silent MP3/M4A Playback Resolution & Robust Telemetry**:
+  - Added 16-bit PCM AudioSink fallback (`setEnableFloatOutput(false)`) and direct local file streaming to resolve silent MP3/M4A playback, paired with detailed `LocalLogger` playback telemetry.
+- **Ergonomics & Safety Enhancements**:
+  - Restored setup wizard "I'll do it later" button with top-anchored layout stability, and implemented a double-back-to-exit guard toast prompt.
+
+---
+
 ## [2.5.0] - 2026-12-06
 
 ### Added
