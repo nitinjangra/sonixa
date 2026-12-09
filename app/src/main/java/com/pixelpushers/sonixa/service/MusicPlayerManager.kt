@@ -12,6 +12,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import com.pixelpushers.sonixa.util.LocalLogger
 import com.pixelpushers.sonixa.util.ReplayGainCalculator
 import com.pixelpushers.sonixa.util.ReplayGainMode
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,7 +32,8 @@ import javax.inject.Singleton
 class MusicPlayerManager @Inject constructor(
     @ApplicationContext private val context: Context,
     val visualizerController: VisualizerController,
-    private val settingsRepository: UserSettingsRepository
+    private val settingsRepository: UserSettingsRepository,
+    private val localLogger: LocalLogger
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -155,7 +157,7 @@ class MusicPlayerManager @Inject constructor(
                             if (currentSong != null) {
                                 val gainDb = if (settings.replayGainMode == ReplayGainMode.ALBUM) currentSong.albumGain else currentSong.trackGain
                                 val rawMultiplier = ReplayGainCalculator.dbToMultiplier(gainDb)
-                                targetVolume = ReplayGainCalculator.applySoftKneeLimiter(rawMultiplier)
+                                targetVolume = ReplayGainCalculator.applySoftKneeLimiter(rawMultiplier).coerceIn(0.1f, 1.0f)
                             }
                         }
 
@@ -202,22 +204,62 @@ class MusicPlayerManager @Inject constructor(
                 val controller = mediaController
                 if (controller != null && queue.isNotEmpty()) {
                     currentQueue = queue
+                    val songToPlay = queue.getOrNull(startIndex)
+                    val targetMime = when {
+                        songToPlay?.path?.endsWith(".m4a", ignoreCase = true) == true -> "audio/m4a"
+                        songToPlay?.path?.endsWith(".mp3", ignoreCase = true) == true -> "audio/mpeg"
+                        else -> songToPlay?.mimeType
+                    }
+                    localLogger.log(
+                        "MusicPlayerManager",
+                        "playQueue index $startIndex/${queue.size}: '${songToPlay?.title}' | Path: ${songToPlay?.path} | URI: ${songToPlay?.uri} | MIME: $targetMime"
+                    )
+
+                    val settings = cachedSettings
                     val mediaItems = queue.map { song ->
+                        val resolvedArtworkUri = when {
+                            !song.artworkUri.isNullOrEmpty() -> Uri.parse(song.artworkUri)
+                            !settings.customSongThumbnailUri.isNullOrEmpty() -> Uri.parse(settings.customSongThumbnailUri)
+                            !settings.customAlbumThumbnailUri.isNullOrEmpty() -> Uri.parse(settings.customAlbumThumbnailUri)
+                            else -> {
+                                val style = com.pixelpushers.sonixa.ui.components.DefaultSongThumbnailStyle.entries.getOrElse(settings.defaultSongThumbnailIndex) {
+                                    com.pixelpushers.sonixa.ui.components.DefaultSongThumbnailStyle.NOTE
+                                }
+                                val resId = style.drawableRes ?: com.pixelpushers.sonixa.R.drawable.placeholder
+                                Uri.parse("android.resource://${context.packageName}/$resId")
+                            }
+                        }
+
                         val metadata = MediaMetadata.Builder()
                             .setTitle(song.title)
                             .setArtist(song.artist)
-                            .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
+                            .setArtworkUri(resolvedArtworkUri)
                             .build()
 
+                        val songUri = try {
+                            val parsed = Uri.parse(song.uri)
+                            if (parsed != null && !parsed.toString().isBlank() && parsed.scheme != null) {
+                                parsed
+                            } else {
+                                Uri.fromFile(java.io.File(song.path))
+                            }
+                        } catch (_: Exception) {
+                            Uri.fromFile(java.io.File(song.path))
+                        }
+
                         val mimeType = when {
-                            song.path.endsWith(".m4a", ignoreCase = true) -> "audio/mp4"
+                            song.path.endsWith(".m4a", ignoreCase = true) -> "audio/m4a"
+                            song.path.endsWith(".mp3", ignoreCase = true) -> "audio/mpeg"
                             song.path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
-                            !song.mimeType.isNullOrBlank() && song.mimeType != "audio/*" -> song.mimeType
+                            song.path.endsWith(".flac", ignoreCase = true) -> "audio/flac"
+                            song.path.endsWith(".wav", ignoreCase = true) -> "audio/wav"
+                            song.path.endsWith(".ogg", ignoreCase = true) -> "audio/ogg"
+                            !song.mimeType.isNullOrBlank() && song.mimeType != "audio/*" && song.mimeType != "audio/mp4" -> song.mimeType
                             else -> null
                         }
 
                         MediaItem.Builder()
-                            .setUri(song.uri)
+                            .setUri(songUri)
                             .apply {
                                 if (mimeType != null) {
                                     setMimeType(mimeType)
@@ -227,7 +269,6 @@ class MusicPlayerManager @Inject constructor(
                             .build()
                     }
 
-                    val settings = cachedSettings
                     val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
                     val finalPlayWhenReady = if (playWhenReady && settings.preventResumeIfAudioPlaying && (audioManager?.isMusicActive == true)) {
                         false
@@ -245,7 +286,9 @@ class MusicPlayerManager @Inject constructor(
                         controller.pause()
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                localLogger.log("MusicPlayerManager", "Exception in playQueue: ${e.message}")
+            }
         }
     }
 

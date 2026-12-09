@@ -32,6 +32,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import com.pixelpushers.sonixa.util.LocalLogger
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var audioFxController: AudioFxController
     @Inject lateinit var visualizerController: VisualizerController
     @Inject lateinit var userSettingsRepository: UserSettingsRepository
+    @Inject lateinit var localLogger: LocalLogger
 
     private var exoPlayer: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
@@ -92,18 +94,19 @@ class PlaybackService : MediaSessionService() {
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                30000,  // Min buffer ms (30s ahead for gapless pre-buffering)
-                60000,  // Max buffer ms (60s)
-                1500,   // Buffer for playback ms (1.5s)
-                3000    // Buffer for playback after rebuffer ms (3s)
+                50000,  // Min buffer ms (50s ahead for robust high-res lossless pre-buffering)
+                120000, // Max buffer ms (120s)
+                1000,   // Buffer for playback ms (1.0s for instant gapless transitions)
+                2000    // Buffer for playback after rebuffer ms (2s)
             )
+            .setTargetBufferBytes(50 * 1024 * 1024) // 50MB allocation for uncompressed FLAC / high-bitrate audio
             .setPrioritizeTimeOverSizeThresholds(true)
-            .setBackBuffer(30000, true)
+            .setBackBuffer(45000, true) // 45s back buffer for smooth previous track navigation
             .build()
 
-        val cacheDataSourceFactory = MediaCacheManager.getCacheDataSourceFactory(this)
+        val dataSourceFactory = androidx.media3.datasource.DefaultDataSource.Factory(this)
         val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
-            .setDataSourceFactory(cacheDataSourceFactory)
+            .setDataSourceFactory(dataSourceFactory)
 
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -112,7 +115,7 @@ class PlaybackService : MediaSessionService() {
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(true) // Enables 32-bit Float PCM (ENCODING_PCM_FLOAT) for high-res DAC output
+                    .setEnableFloatOutput(false) // Use 16-bit PCM for 100% hardware compatibility across all HALs/devices
                     .setEnableAudioTrackPlaybackParams(true)
                     .build()
             }
@@ -126,8 +129,37 @@ class PlaybackService : MediaSessionService() {
 
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                localLogger.log("PlaybackService", "Audio session ID changed: $audioSessionId")
                 audioFxController.bindAudioSession(audioSessionId)
                 visualizerController.attach(audioSessionId) { _ -> }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                val stateName = when (playbackState) {
+                    Player.STATE_IDLE -> "STATE_IDLE"
+                    Player.STATE_BUFFERING -> "STATE_BUFFERING"
+                    Player.STATE_READY -> "STATE_READY"
+                    Player.STATE_ENDED -> "STATE_ENDED"
+                    else -> "UNKNOWN($playbackState)"
+                }
+                val currentTitle = player.currentMediaItem?.mediaMetadata?.title ?: "Unknown"
+                localLogger.log("PlaybackService", "Playback state changed: $stateName | Song: '$currentTitle'")
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                val currentItem = player.currentMediaItem
+                val itemTitle = currentItem?.mediaMetadata?.title ?: "Unknown"
+                val itemUri = currentItem?.localConfiguration?.uri?.toString() ?: "Unknown URI"
+                localLogger.log(
+                    "PlaybackService",
+                    "Playback Error [${error.errorCodeName} / ${error.errorCode}]: ${error.message} | Song: '$itemTitle' | URI: $itemUri | Cause: ${error.cause?.message}"
+                )
+            }
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                val title = mediaItem?.mediaMetadata?.title ?: "None"
+                val uri = mediaItem?.localConfiguration?.uri?.toString() ?: "None"
+                localLogger.log("PlaybackService", "Media item transition (reason=$reason): '$title' | URI: $uri")
             }
         })
 

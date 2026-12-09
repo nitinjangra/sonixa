@@ -82,4 +82,95 @@ class LocalLogger @Inject constructor(
             if (logFile.exists()) logFile.delete()
         } catch (_: Exception) {}
     }
+
+    fun analyzeLogs(): LogDiagnosticResult {
+        val rawLogs = getLogs()
+        if (rawLogs.isBlank() || rawLogs.startsWith("No logs recorded yet.") || rawLogs.startsWith("Error reading logs:")) {
+            return LogDiagnosticResult(
+                category = IssueCategory.ALL_SYSTEMS_NORMAL,
+                headline = "No Logs Recorded Yet",
+                summary = "Your debug log file is clean with no recorded events or errors.",
+                userActionRecommendation = "No action required.",
+                developerShareRecommendation = "Not necessary to share with developer.",
+                errorCount = 0,
+                crashCount = 0,
+                recentErrorDetails = emptyList()
+            )
+        }
+
+        val lines = rawLogs.lines()
+        val crashLines = lines.filter { it.contains("--- CRASH at", ignoreCase = true) || it.contains("UncaughtException", ignoreCase = true) }
+        val playbackErrorLines = lines.filter { it.contains("Playback Error", ignoreCase = true) || it.contains("Scan failed", ignoreCase = true) || it.contains("Exception in playQueue", ignoreCase = true) }
+        val permissionIoErrorLines = lines.filter { it.contains("Permission denied", ignoreCase = true) || it.contains("FILE_NOT_FOUND", ignoreCase = true) || it.contains("ENOENT", ignoreCase = true) }
+
+        val crashCount = crashLines.size
+        val errorCount = playbackErrorLines.size
+
+        if (crashCount > 0) {
+            return LogDiagnosticResult(
+                category = IssueCategory.NEEDS_DEVELOPER_ATTENTION,
+                headline = "Uncaught Crash Detected 🚨",
+                summary = "Found $crashCount application crash log entry(s).",
+                userActionRecommendation = "An unhandled crash occurred. You can continue using Sonixa normally or perform a library rescan.",
+                developerShareRecommendation = "Yes, please share this log report with the developer so the unhandled exception can be fixed.",
+                errorCount = errorCount,
+                crashCount = crashCount,
+                recentErrorDetails = (crashLines + playbackErrorLines).takeLast(4)
+            )
+        }
+
+        if (permissionIoErrorLines.isNotEmpty()) {
+            return LogDiagnosticResult(
+                category = IssueCategory.NEEDS_USER_ATTENTION,
+                headline = "Storage / File Access Issue 📁",
+                summary = "Found ${permissionIoErrorLines.size} storage access or missing file error(s).",
+                userActionRecommendation = "Check if storage permissions are granted in Android Settings, or verify that the audio file was not moved or deleted.",
+                developerShareRecommendation = "Needs your attention first. Share with developer only if files exist in storage and permissions are granted.",
+                errorCount = errorCount,
+                crashCount = 0,
+                recentErrorDetails = permissionIoErrorLines.takeLast(4)
+            )
+        }
+
+        if (errorCount > 0) {
+            return LogDiagnosticResult(
+                category = IssueCategory.NEEDS_DEVELOPER_ATTENTION,
+                headline = "Playback / Decoder Notice 🎧",
+                summary = "Found $errorCount playback or decoder notice(s) in system logs.",
+                userActionRecommendation = "Try rescanning your library from Settings / Music Scan or re-downloading the affected track.",
+                developerShareRecommendation = "Yes, share this report with the developer if playback continues to fail after rescanning.",
+                errorCount = errorCount,
+                crashCount = 0,
+                recentErrorDetails = playbackErrorLines.takeLast(4)
+            )
+        }
+
+        return LogDiagnosticResult(
+            category = IssueCategory.ALL_SYSTEMS_NORMAL,
+            headline = "All Systems Healthy ✅",
+            summary = "No crashes or playback errors found in recent logs (${lines.size} log lines evaluated).",
+            userActionRecommendation = "Everything looks healthy! No action is needed.",
+            developerShareRecommendation = "No issue to report to the developer.",
+            errorCount = 0,
+            crashCount = 0,
+            recentErrorDetails = emptyList()
+        )
+    }
 }
+
+enum class IssueCategory {
+    ALL_SYSTEMS_NORMAL,
+    NEEDS_USER_ATTENTION,
+    NEEDS_DEVELOPER_ATTENTION
+}
+
+data class LogDiagnosticResult(
+    val category: IssueCategory,
+    val headline: String,
+    val summary: String,
+    val userActionRecommendation: String,
+    val developerShareRecommendation: String,
+    val errorCount: Int,
+    val crashCount: Int,
+    val recentErrorDetails: List<String>
+)
