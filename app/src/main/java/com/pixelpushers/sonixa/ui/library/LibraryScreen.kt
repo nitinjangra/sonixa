@@ -1,6 +1,10 @@
 package com.pixelpushers.sonixa.ui.library
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.alpha
+import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
+import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import java.util.HashSet
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
@@ -9,10 +13,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -112,6 +119,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -171,6 +179,12 @@ fun LibraryScreen(
     showArtistsView: Boolean = true,
     showFoldersView: Boolean = true,
     showHomePillLabels: Boolean = true,
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null,
+    defaultArtistThumbnailIndex: Int = 0,
+    customArtistThumbnailUri: String? = null,
     onOpenChangelog: (() -> Unit)? = null
 ) {
     val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
@@ -423,27 +437,35 @@ fun LibraryScreen(
                                 LibrarySection.FOLDERS -> "Folders"
                             }
 
+                            val isSingleChip = visibleSections.size <= 1
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .clip(shape)
                                     .background(pillBgColor)
+                                    .alpha(if (isSingleChip) 0.6f else 1f)
                                     .semantics {
                                         if (!showHomePillLabels) {
                                             contentDescription = sectionName
                                         }
                                     }
-                                    .clickable {
-                                        selectedSection = section
-                                        selectedAlbumName = null
-                                        selectedArtistName = null
-                                        selectedFolderPath = null
-                                        if (section != LibrarySection.SONGS) {
-                                            isBulkSelectActive = false
-                                            selectedSongIds = emptySet()
+                                    .then(
+                                        if (!isSingleChip) {
+                                            Modifier.clickable {
+                                                selectedSection = section
+                                                selectedAlbumName = null
+                                                selectedArtistName = null
+                                                selectedFolderPath = null
+                                                if (section != LibrarySection.SONGS) {
+                                                    isBulkSelectActive = false
+                                                    selectedSongIds = emptySet()
+                                                }
+                                            }
+                                        } else {
+                                            Modifier
                                         }
-                                    },
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -493,14 +515,17 @@ fun LibraryScreen(
                             }
                             FilterChip(
                                 selected = isSelected,
+                                enabled = visibleSections.size > 1,
                                 onClick = {
-                                    selectedSection = section
-                                    selectedAlbumName = null
-                                    selectedArtistName = null
-                                    selectedFolderPath = null
-                                    if (section != LibrarySection.SONGS) {
-                                        isBulkSelectActive = false
-                                        selectedSongIds = emptySet()
+                                    if (visibleSections.size > 1) {
+                                        selectedSection = section
+                                        selectedAlbumName = null
+                                        selectedArtistName = null
+                                        selectedFolderPath = null
+                                        if (section != LibrarySection.SONGS) {
+                                            isBulkSelectActive = false
+                                            selectedSongIds = emptySet()
+                                        }
                                     }
                                 },
                                 label = {
@@ -542,50 +567,75 @@ fun LibraryScreen(
                 ) {
                     // View Type Options (List View vs Grid View) - LEFT
                     if (materialDesignEnabled) {
-                        Row(
+                        Box(
                             modifier = Modifier
-                                .width(140.dp)
+                                .width(134.dp)
                                 .height(38.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(3.dp)
                         ) {
-                            val listSelected = libraryViewType == LibraryViewType.LIST
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp))
-                                    .background(if (listSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                    .clickable { onViewTypeChange(LibraryViewType.LIST) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ViewList,
-                                    contentDescription = "List View",
-                                    tint = if (listSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            val isGrid = libraryViewType == LibraryViewType.GRID
+                            val indicatorOffset by animateDpAsState(
+                                targetValue = if (isGrid) 64.dp else 0.dp,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
+                                label = "view_selector_offset"
+                            )
 
-                            val gridSelected = libraryViewType == LibraryViewType.GRID
+                            // Sliding Animated Pill Indicator Background
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .offset(x = indicatorOffset)
+                                    .width(64.dp)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp))
-                                    .background(if (gridSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                    .clickable { onViewTypeChange(LibraryViewType.GRID) },
-                                contentAlignment = Alignment.Center
+                                    .clip(
+                                        if (isGrid) RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp)
+                                        else RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                                    )
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.GridView,
-                                    contentDescription = "Grid View",
-                                    tint = if (gridSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                val listSelected = libraryViewType == LibraryViewType.LIST
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp))
+                                        .clickable { onViewTypeChange(LibraryViewType.LIST) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                        contentDescription = "List View",
+                                        tint = if (listSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+
+                                val gridSelected = libraryViewType == LibraryViewType.GRID
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 16.dp, bottomEnd = 16.dp))
+                                        .clickable { onViewTypeChange(LibraryViewType.GRID) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.GridView,
+                                        contentDescription = "Grid View",
+                                        tint = if (gridSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -1299,6 +1349,7 @@ fun LibraryScreen(
         val fabAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.BottomStart else Alignment.BottomEnd
         val isSongsSection = selectedSection == LibrarySection.SONGS && songs.isNotEmpty() && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
         val fabBottomPadding = if (isNowPlayingPillPresent) 176.dp else 104.dp
+        val fabPadding = if (handOrientation == HandOrientation.LEFT) Modifier.padding(start = 20.dp, bottom = fabBottomPadding) else Modifier.padding(end = 20.dp, bottom = fabBottomPadding)
 
         val isFabExpanded by remember {
             derivedStateOf {
@@ -1316,7 +1367,7 @@ fun LibraryScreen(
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier
                 .align(fabAlignment)
-                .padding(end = 20.dp, bottom = fabBottomPadding)
+                .then(fabPadding)
         ) {
             val onClickShuffle = {
                 val shuffled = songs.shuffled()
@@ -1435,7 +1486,9 @@ fun LibraryScreen(
         val showAlphabetScroller = songs.size > 12 && selectedAlbumName == null && selectedArtistName == null && selectedFolderPath == null && !isBulkSelectActive
         if (showAlphabetScroller) {
             val coroutineScope = rememberCoroutineScope()
+            val alphabetAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.CenterStart else Alignment.CenterEnd
             AlphabetFastScroller(
+                handOrientation = handOrientation,
                 onLetterSelected = { char ->
                     val targetIndex = when (selectedSection) {
                         LibrarySection.SONGS -> songs.indexOfFirst {
@@ -1481,7 +1534,7 @@ fun LibraryScreen(
                         }
                     }
                 },
-                modifier = Modifier.align(Alignment.CenterEnd)
+                modifier = Modifier.align(alphabetAlignment)
             )
         }
     }
@@ -1878,6 +1931,8 @@ fun SongRowItem(
     isSelectable: Boolean = false,
     isSelected: Boolean = false,
     onSelectToggle: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -1902,17 +1957,28 @@ fun SongRowItem(
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        AsyncImage(
-            model = song.artworkUri,
-            fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-            error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-            contentDescription = song.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        )
+        if (!song.artworkUri.isNullOrBlank()) {
+            AsyncImage(
+                model = song.artworkUri,
+                fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                contentDescription = song.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        } else {
+            DefaultSongPlaceholder(
+                styleIndex = defaultSongThumbnailIndex,
+                customUri = customSongThumbnailUri,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+                iconSize = 20.dp
+            )
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -3038,6 +3104,7 @@ fun NotificationBellMultiplePreview() {
 
 @Composable
 fun AlphabetFastScroller(
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
     onLetterSelected: (Char) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -3047,7 +3114,7 @@ fun AlphabetFastScroller(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .padding(vertical = 110.dp, horizontal = 2.dp)
+            .padding(vertical = 100.dp, horizontal = 4.dp)
             .pointerInput(alphabetList) {
                 detectVerticalDragGestures(
                     onDragStart = { offset ->
@@ -3070,46 +3137,85 @@ fun AlphabetFastScroller(
                     onDragCancel = { activeLetter = null }
                 )
             },
-        contentAlignment = Alignment.CenterEnd
+        contentAlignment = if (handOrientation == HandOrientation.LEFT) Alignment.CenterStart else Alignment.CenterEnd
     ) {
+        // Track Background Container
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier
                 .fillMaxHeight()
-                .width(20.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                .padding(vertical = 4.dp)
+                .width(24.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        )
+                    )
+                )
+                .border(
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
+                    RoundedCornerShape(12.dp)
+                )
+                .padding(vertical = 6.dp)
         ) {
             alphabetList.forEach { char ->
-                Text(
-                    text = char.toString(),
-                    fontSize = 9.sp,
-                    fontWeight = if (activeLetter == char) FontWeight.Black else FontWeight.Bold,
-                    color = if (activeLetter == char) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
+                val isActive = activeLetter == char
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = char.toString(),
+                        fontSize = if (isActive) 11.sp else 9.sp,
+                        fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold,
+                        color = if (isActive) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                }
             }
         }
 
-        // Active Letter Floating Glass Bubble Overlay in Center
-        activeLetter?.let { char ->
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(x = (-80).dp)
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .shadow(12.dp, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = char.toString(),
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color.Black
-                )
+        // Active Letter Floating Glass Bubble Overlay (Highlighter Popup)
+        AnimatedVisibility(
+            visible = activeLetter != null,
+            enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.7f, animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(150)) + scaleOut(targetScale = 0.7f, animationSpec = tween(150)),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            activeLetter?.let { char ->
+                val bubbleOffset = if (handOrientation == HandOrientation.LEFT) 76.dp else (-76).dp
+                Box(
+                    modifier = Modifier
+                        .offset(x = bubbleOffset)
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                )
+                            )
+                        )
+                        .border(
+                            BorderStroke(2.dp, Color.White.copy(alpha = 0.6f)),
+                            CircleShape
+                        )
+                        .shadow(16.dp, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = char.toString(),
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.Black
+                    )
+                }
             }
         }
     }

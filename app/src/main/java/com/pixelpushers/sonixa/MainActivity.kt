@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -316,6 +317,21 @@ fun MainAppContent(
 
     val activityContext = androidx.compose.ui.platform.LocalContext.current
 
+    var backPressedTime by remember { mutableStateOf(0L) }
+    BackHandler(enabled = activeOverlay == ScreenOverlay.NONE) {
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - backPressedTime < 2000) {
+            (activityContext as? android.app.Activity)?.finish()
+        } else {
+            backPressedTime = currentTime
+            android.widget.Toast.makeText(
+                activityContext,
+                "Press back again to exit ✨",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     LaunchedEffect(settings.highRefreshRate120HzEnabled) {
         val window = (activityContext as? android.app.Activity)?.window
         if (window != null) {
@@ -466,6 +482,12 @@ fun MainAppContent(
                             showArtistsView = settings.showArtistsView,
                             showFoldersView = settings.showFoldersView,
                             showHomePillLabels = settings.showHomePillLabels,
+                            defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
+                            customSongThumbnailUri = settings.customSongThumbnailUri,
+                            defaultAlbumThumbnailIndex = settings.defaultAlbumThumbnailIndex,
+                            customAlbumThumbnailUri = settings.customAlbumThumbnailUri,
+                            defaultArtistThumbnailIndex = settings.defaultArtistThumbnailIndex,
+                            customArtistThumbnailUri = settings.customArtistThumbnailUri,
                             onOpenChangelog = { showChangelogSheet = true }
                         )
 
@@ -488,7 +510,9 @@ fun MainAppContent(
                             },
                             onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
                             onDeleteSong = { song -> searchViewModel.deleteSong(song) },
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
+                            customSongThumbnailUri = settings.customSongThumbnailUri
                         )
 
                         MainTab.PLAYLISTS -> PlaylistsScreen(
@@ -528,7 +552,11 @@ fun MainAppContent(
                             onViewTypeChange = { settingsViewModel.setPlaylistViewType(it) },
                             materialDesignEnabled = settings.materialDesignEnabled,
                             handOrientation = settings.handOrientation,
-                            isNowPlayingPillPresent = playerState.currentSong != null
+                            isNowPlayingPillPresent = playerState.currentSong != null,
+                            defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
+                            customSongThumbnailUri = settings.customSongThumbnailUri,
+                            defaultAlbumThumbnailIndex = settings.defaultAlbumThumbnailIndex,
+                            customAlbumThumbnailUri = settings.customAlbumThumbnailUri
                         )
 
                         MainTab.SETTINGS -> SettingsScreen(
@@ -579,6 +607,7 @@ fun MainAppContent(
                             onSetShowArtistsView = { settingsViewModel.setShowArtistsView(it) },
                             onSetShowFoldersView = { settingsViewModel.setShowFoldersView(it) },
                             onSetShowHomePillLabels = { settingsViewModel.setShowHomePillLabels(it) },
+                            onSetSliderStyle = { settingsViewModel.setSliderStyle(it) },
                             onSetMiniPlayerSwipeGesturesEnabled = { settingsViewModel.setMiniPlayerSwipeGesturesEnabled(it) },
                             onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
                             onSetReplayGainMode = { settingsViewModel.setReplayGainMode(it) },
@@ -617,6 +646,8 @@ fun MainAppContent(
                             currentPositionMs = playerState.currentPositionMs,
                             totalDurationMs = playerState.totalDurationMs,
                             swipeGesturesEnabled = settings.miniPlayerSwipeGesturesEnabled,
+                            defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
+                            customSongThumbnailUri = settings.customSongThumbnailUri,
                             onTogglePlayPause = { nowPlayingViewModel.togglePlayPause() },
                             onNextTrack = { nowPlayingViewModel.skipToNext() },
                             onPreviousTrack = { nowPlayingViewModel.skipToPrevious() },
@@ -673,27 +704,33 @@ fun MainAppContent(
                     )
                 }
 
-                // Fullscreen Overlays with Smooth Bounce Transition on Minimize
+                // Fullscreen Overlays with Fast & Fluid Spring Transition on Minimize (Metrolist style)
                 AnimatedVisibility(
                     visible = activeOverlay != ScreenOverlay.NONE,
                     enter = slideInVertically(
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
                         )
                     ) { it } + scaleIn(
-                        initialScale = 0.9f,
-                        animationSpec = tween(300)
-                    ) + fadeIn(animationSpec = tween(200)),
+                        initialScale = 0.92f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) + fadeIn(animationSpec = tween(180)),
                     exit = slideOutVertically(
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMedium
                         )
                     ) { it } + scaleOut(
-                        targetScale = 0.85f,
-                        animationSpec = tween(300)
-                    ) + fadeOut(animationSpec = tween(200)),
+                        targetScale = 0.88f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    ) + fadeOut(animationSpec = tween(150)),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     when (activeOverlay) {
@@ -743,7 +780,10 @@ fun MainAppContent(
                                 activeOverlay = ScreenOverlay.LYRICS
                             },
                             onOpenQueue = { activeOverlay = ScreenOverlay.QUEUE },
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
+                            customSongThumbnailUri = settings.customSongThumbnailUri,
+                            sliderStyle = settings.sliderStyle
                         )
 
                         ScreenOverlay.LYRICS -> LyricsScreen(
@@ -775,13 +815,15 @@ fun MainAppContent(
                                     nowPlayingViewModel.playSong(playerState.queue[index], playerState.queue)
                                 }
                             },
-                            onRemoveFromQueue = { },
-                            onClearQueue = { },
+                            onRemoveFromQueue = { nowPlayingViewModel.removeFromQueue(it) },
+                            onClearQueue = { nowPlayingViewModel.clearQueue() },
                             onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
                             onBrowseLibrary = {
                                 activeOverlay = ScreenOverlay.NONE
                                 selectedTab = MainTab.LIBRARY
-                            }
+                            },
+                            defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
+                            customSongThumbnailUri = settings.customSongThumbnailUri
                         )
 
                         ScreenOverlay.NONE -> {}

@@ -74,6 +74,8 @@ fun MiniPlayerPill(
     currentPositionMs: Long = 0L,
     totalDurationMs: Long = 0L,
     swipeGesturesEnabled: Boolean = true,
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     onTogglePlayPause: () -> Unit,
     onNextTrack: () -> Unit,
     onPreviousTrack: () -> Unit = {},
@@ -174,14 +176,23 @@ fun MiniPlayerPill(
                             .clip(CircleShape)
                     }
 
-                    AsyncImage(
-                        model = targetSong.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                        contentDescription = "Album cover",
-                        contentScale = ContentScale.Crop,
-                        modifier = imageModifier
-                    )
+                    if (!targetSong?.artworkUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = targetSong?.artworkUri,
+                            fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                            error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                            contentDescription = "Album cover",
+                            contentScale = ContentScale.Crop,
+                            modifier = imageModifier
+                        )
+                    } else {
+                        DefaultSongPlaceholder(
+                            styleIndex = defaultSongThumbnailIndex,
+                            customUri = customSongThumbnailUri,
+                            modifier = imageModifier,
+                            iconSize = 20.dp
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
