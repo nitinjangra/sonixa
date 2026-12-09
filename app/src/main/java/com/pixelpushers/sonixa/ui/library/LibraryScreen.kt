@@ -31,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -115,6 +116,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -469,15 +471,25 @@ fun LibraryScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
+                                    val iconSize = if (showHomePillLabels) 14.dp else 20.dp
+                                    val context = LocalContext.current
                                     Icon(
                                         imageVector = sectionIcon,
-                                        contentDescription = if (!showHomePillLabels) sectionName else null,
+                                        contentDescription = sectionName,
                                         tint = pillTextColor,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier
+                                            .size(iconSize)
+                                            .pointerInput(sectionName) {
+                                                detectTapGestures(
+                                                    onLongPress = {
+                                                        android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
+                                                    }
+                                                )
+                                            }
                                     )
                                     if (showHomePillLabels) {
                                         Spacer(modifier = Modifier.width(4.dp))
