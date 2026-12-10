@@ -117,18 +117,33 @@ class PlaybackService : MediaLibraryService() {
         val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
             .setDataSourceFactory(dataSourceFactory)
 
+        val isHighResEnabled = try {
+            runBlocking { userSettingsRepository.userSettingsFlow.first().highResOutput }
+        } catch (_: Exception) {
+            true
+        }
+
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
-                return DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(false) // Use 16-bit PCM for 100% hardware compatibility across all HALs/devices
-                    .setEnableAudioTrackPlaybackParams(true)
-                    .build()
+                val useFloat = isHighResEnabled && (enableFloatOutput || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
+                return try {
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(useFloat)
+                        .setEnableAudioTrackPlaybackParams(true)
+                        .build()
+                } catch (_: Exception) {
+                    // Fallback to 16-bit PCM AudioSink if float output fails on hardware
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(false)
+                        .setEnableAudioTrackPlaybackParams(true)
+                        .build()
+                }
             }
-        }
+        }.setEnableAudioFloatOutput(isHighResEnabled)
 
         val player = ExoPlayer.Builder(this, renderersFactory, mediaSourceFactory)
             .setLoadControl(loadControl)
@@ -173,6 +188,12 @@ class PlaybackService : MediaLibraryService() {
         })
 
         exoPlayer = player
+
+        serviceScope.launch {
+            userSettingsRepository.userSettingsFlow.collect { settings ->
+                localLogger.log("PlaybackService", "UserSettings runtime update: highResOutput=${settings.highResOutput}")
+            }
+        }
 
         try {
             val filter = IntentFilter().apply {
