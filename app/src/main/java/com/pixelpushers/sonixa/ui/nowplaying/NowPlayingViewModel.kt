@@ -306,4 +306,36 @@ class NowPlayingViewModel @Inject constructor(
             )
         }
     }
+
+    fun removeFromQueue(index: Int) {
+        val state = _playerState.value
+        if (index !in state.queue.indices) return
+        val updatedQueue = state.queue.toMutableList()
+        updatedQueue.removeAt(index)
+        val newIndex = when {
+            index < state.currentIndex -> (state.currentIndex - 1).coerceAtLeast(0)
+            index == state.currentIndex -> state.currentIndex.coerceAtMost(updatedQueue.size - 1)
+            else -> state.currentIndex
+        }
+        val newCurrentSong = if (updatedQueue.isNotEmpty()) updatedQueue.getOrNull(newIndex) else null
+        _playerState.value = state.copy(
+            queue = updatedQueue,
+            currentIndex = newIndex,
+            currentSong = newCurrentSong
+        )
+        if (updatedQueue.isNotEmpty()) {
+            musicPlayerManager.playQueue(updatedQueue, newIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
+        }
+    }
+
+    fun clearQueue() {
+        _playerState.value = _playerState.value.copy(
+            queue = emptyList(),
+            currentIndex = 0,
+            currentSong = null,
+            isPlaying = false
+        )
+        musicPlayerManager.mediaController?.stop()
+        musicPlayerManager.mediaController?.clearMediaItems()
+    }
 }

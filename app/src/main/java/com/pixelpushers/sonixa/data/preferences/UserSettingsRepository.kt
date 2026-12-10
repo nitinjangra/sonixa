@@ -36,6 +36,13 @@ enum class HandOrientation {
     LEFT
 }
 
+enum class SliderStyle(val title: String, val subtitle: String) {
+    WAVEFORM_AMPLITUDE("Waveform Bars", "Audiophile amplitude bars with interactive scrubber"),
+    MODERN_PULSE_LINE("Modern Pulse Line", "Sleek continuous line with glowing track indicator"),
+    NEON_GLOW_CAPSULE("Neon Capsule Pill", "Thick capsule pill bar with vibrant neon accent"),
+    CLASSIC_DOT_LINE("Classic Material Line", "Standard Material 3 progress bar with thumb dot")
+}
+
 @Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
@@ -96,6 +103,8 @@ data class UserSettings(
     val recentAlbumThumbnails: List<String> = emptyList(),
     val recentArtistThumbnails: List<String> = emptyList(),
     val showHomePillLabels: Boolean = true,
+    val sliderStyle: SliderStyle = SliderStyle.WAVEFORM_AMPLITUDE,
+    val volumeGesturesEnabled: Boolean = true,
     val isLoaded: Boolean = false
 )
 
@@ -162,6 +171,8 @@ class UserSettingsRepository @Inject constructor(
         val RECENT_ALBUM_THUMBNAILS = stringPreferencesKey("recent_album_thumbnails")
         val RECENT_ARTIST_THUMBNAILS = stringPreferencesKey("recent_artist_thumbnails")
         val SHOW_HOME_PILL_LABELS = booleanPreferencesKey("show_home_pill_labels")
+        val SLIDER_STYLE = stringPreferencesKey("slider_style")
+        val VOLUME_GESTURES_ENABLED = booleanPreferencesKey("volume_gestures_enabled")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -240,9 +251,19 @@ class UserSettingsRepository @Inject constructor(
             recentAlbumThumbnails = prefs[Keys.RECENT_ALBUM_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
             recentArtistThumbnails = prefs[Keys.RECENT_ARTIST_THUMBNAILS]?.takeIf { it.isNotBlank() }?.split(Regex("[|\\u001F]")) ?: emptyList(),
             showHomePillLabels = prefs[Keys.SHOW_HOME_PILL_LABELS] ?: true,
+            sliderStyle = try {
+                SliderStyle.valueOf(prefs[Keys.SLIDER_STYLE] ?: SliderStyle.WAVEFORM_AMPLITUDE.name)
+            } catch (_: Exception) {
+                SliderStyle.WAVEFORM_AMPLITUDE
+            },
+            volumeGesturesEnabled = prefs[Keys.VOLUME_GESTURES_ENABLED] ?: true,
             isLoaded = true
         )
     }
+
+    suspend fun setVolumeGesturesEnabled(enabled: Boolean) = updatePreference(Keys.VOLUME_GESTURES_ENABLED, enabled)
+
+    suspend fun setSliderStyle(style: SliderStyle) = updatePreference(Keys.SLIDER_STYLE, style.name)
 
     suspend fun setShowHomePillLabels(enabled: Boolean) = updatePreference(Keys.SHOW_HOME_PILL_LABELS, enabled)
 

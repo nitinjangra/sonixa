@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
@@ -63,6 +65,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import com.pixelpushers.sonixa.ui.components.materialPressScale
@@ -104,6 +107,7 @@ import com.pixelpushers.sonixa.data.preferences.AppTheme
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
+import androidx.compose.ui.text.style.TextOverflow
 import com.pixelpushers.sonixa.ui.components.DefaultThumbnailStyle
 
 @Composable
@@ -149,7 +153,9 @@ fun SettingsScreen(
     onSetShowArtistsView: (Boolean) -> Unit = {},
     onSetShowFoldersView: (Boolean) -> Unit = {},
     onSetShowHomePillLabels: (Boolean) -> Unit = {},
+    onSetSliderStyle: (com.pixelpushers.sonixa.data.preferences.SliderStyle) -> Unit = {},
     onSetMiniPlayerSwipeGesturesEnabled: (Boolean) -> Unit = {},
+    onSetVolumeGesturesEnabled: (Boolean) -> Unit = {},
     onSetVolumeNormalizationEnabled: (Boolean) -> Unit = {},
     onSetReplayGainMode: (ReplayGainMode) -> Unit = {},
     onAddRecentAlbumThumbnail: (String) -> Unit = {},
@@ -165,12 +171,14 @@ fun SettingsScreen(
     var showSongClickSheet by rememberSaveable { mutableStateOf(false) }
     var showSkippedFoldersSheet by rememberSaveable { mutableStateOf(false) }
     var showThumbnailSheet by rememberSaveable { mutableStateOf(false) }
+    var showSliderStyleSheet by rememberSaveable { mutableStateOf(false) }
     var showGlassmorphicSheet by rememberSaveable { mutableStateOf(false) }
     var showMusicScanPage by rememberSaveable { mutableStateOf(initialShowMusicScanPage) }
     var showLibraryViewSettingsPage by rememberSaveable { mutableStateOf(false) }
     var showThumbnailSettingsPage by rememberSaveable { mutableStateOf(false) }
     var showDefaultSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
+    var showLogDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
     var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -218,6 +226,7 @@ fun SettingsScreen(
                 onChooseSkippedFolder = onChooseSkippedFolder,
                 onRemoveSkippedFolder = onRemoveSkippedFolder,
                 onOpenDiagnostics = { showDiagnosticsDialog = true },
+                onOpenLogDiagnostics = { showLogDiagnosticsDialog = true },
                 onScanNow = {
                     onRescanMusic()
                     showMusicScanPage = false
@@ -230,7 +239,18 @@ fun SettingsScreen(
                     onDismiss = { showDiagnosticsDialog = false }
                 )
             }
+            if (showLogDiagnosticsDialog) {
+                LogDiagnosticsDialog(
+                    onDismiss = { showLogDiagnosticsDialog = false }
+                )
+            }
             return@Box
+        }
+
+        if (showLogDiagnosticsDialog) {
+            LogDiagnosticsDialog(
+                onDismiss = { showLogDiagnosticsDialog = false }
+            )
         }
 
         if (showDuplicateFilesDialog) {
@@ -263,6 +283,13 @@ fun SettingsScreen(
                 onValueChange = { searchQuery = it },
                 placeholder = { Text("Search settings...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(24.dp),
                 colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -312,8 +339,9 @@ fun SettingsScreen(
             val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
             val showGlassmorphic = matches("Glassmorphic effect level", glassLevelSub)
             val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
+            val showHomePillLabelsSetting = matches("Show home pill text labels", "Display text labels alongside icons on Music Library section pills")
 
-            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
@@ -326,8 +354,9 @@ fun SettingsScreen(
             val showSleepTimer = matches("Default sleep timer duration", sleepTimerSub)
             val showStartTimer = matches("Start default timer on playback", "Automatically start default sleep timer when music starts playing")
             val showMiniSwipe = matches("Mini player swipe gestures", "Swipe left or right on the mini player to skip tracks")
+            val showVolumeGestures = matches("Vertical volume gestures", "Swipe vertically on Now Playing screen to adjust media volume")
 
-            val showPlaybackSection = showEqualizer || showSongClick || showResumePlayback || showPreventResume || showPauseDisconnect || showPauseZeroVol || showGapless || showHaptic || showSleepTimer || showStartTimer || showMiniSwipe
+            val showPlaybackSection = showEqualizer || showSongClick || showResumePlayback || showPreventResume || showPauseDisconnect || showPauseZeroVol || showGapless || showHaptic || showSleepTimer || showStartTimer || showMiniSwipe || showVolumeGestures
 
             val showHighRes = matches("High-res output", "Enable 24-bit / 96 kHz direct output when available")
             val showFormatBadges = matches("Show format badges", "Display FLAC badge on lossless tracks")
@@ -352,7 +381,7 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.5.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
@@ -387,10 +416,28 @@ fun SettingsScreen(
                     }
                 }
 
+                if (query.isEmpty()) {
+                    item {
+                        var cacheSizeFormatted by remember { mutableStateOf("0 MB") }
+                        LaunchedEffect(Unit) {
+                            withContext(Dispatchers.IO) {
+                                val size = com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                cacheSizeFormatted = com.pixelpushers.sonixa.util.CacheManager.formatSize(size)
+                            }
+                        }
+                        SettingsHeroCard(
+                            songsCount = songs.size,
+                            settings = settings,
+                            cacheSizeStr = cacheSizeFormatted,
+                            materialDesignEnabled = settings.materialDesignEnabled
+                        )
+                    }
+                }
+
                 // Appearance Section
                 if (showAppearanceSection) {
                     item {
-                        SettingsSectionHeader("APPEARANCE")
+                        SettingsSectionHeader("APPEARANCE & THEME")
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
@@ -398,6 +445,15 @@ fun SettingsScreen(
                                 SettingsRowClickable(
                                     title = "Theme",
                                     subtitle = themeSub,
+                                    trailingContent = {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), CircleShape)
+                                        )
+                                    },
                                     onClick = { showThemeSheet = true }
                                 )
                             }
@@ -415,6 +471,26 @@ fun SettingsScreen(
                                     onClick = { showThumbnailSettingsPage = true }
                                 )
                             }
+                            SettingsRowClickable(
+                                title = "Progress scrubber & slider style",
+                                subtitle = settings.sliderStyle.title + " - " + settings.sliderStyle.subtitle,
+                                trailingContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = settings.sliderStyle.title,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                },
+                                onClick = { showSliderStyleSheet = true }
+                            )
                             if (showMatchAlbum) {
                                 SettingsRowSwitch(
                                     title = "Match album artwork colors",
@@ -464,6 +540,16 @@ fun SettingsScreen(
                                     onCheckedChange = onSetHighRefreshRate120HzEnabled
                                 )
                             }
+
+                            if (showHomePillLabelsSetting) {
+                                SettingsRowSwitch(
+                                    title = "Show home pill text labels",
+                                    subtitle = "Display text labels alongside icons on Music Library section pills",
+                                    checked = settings.showHomePillLabels,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetShowHomePillLabels
+                                )
+                            }
                         }
                     }
                 }
@@ -471,7 +557,7 @@ fun SettingsScreen(
                 // Playback Section
                 if (showPlaybackSection) {
                     item {
-                        SettingsSectionHeader("PLAYBACK")
+                        SettingsSectionHeader("PLAYBACK & CONTROLS")
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
@@ -566,6 +652,15 @@ fun SettingsScreen(
                                     onCheckedChange = onSetMiniPlayerSwipeGesturesEnabled
                                 )
                             }
+                            if (showVolumeGestures) {
+                                SettingsRowSwitch(
+                                    title = "Vertical volume gestures",
+                                    subtitle = "Swipe vertically on Now Playing screen to adjust media volume",
+                                    checked = settings.volumeGesturesEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetVolumeGesturesEnabled
+                                )
+                            }
                         }
                     }
                 }
@@ -573,7 +668,7 @@ fun SettingsScreen(
                 // Audio Section
                 if (showAudioSection) {
                     item {
-                        SettingsSectionHeader("AUDIO & QUALITY")
+                        SettingsSectionHeader("AUDIO & ENGINE")
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
@@ -623,7 +718,7 @@ fun SettingsScreen(
                 // Library Section
                 if (showLibrarySection) {
                     item {
-                        SettingsSectionHeader("LIBRARY")
+                        SettingsSectionHeader("LIBRARY & SCANNING")
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
@@ -784,7 +879,7 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.5.0",
+                                    subtitle = "Hi-Res Music Player\nv2.6.0",
                                     onClick = { }
                                 )
                             }
@@ -834,7 +929,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.5.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.6.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)
@@ -954,6 +1049,17 @@ fun SettingsScreen(
                     showDefaultSleepTimerSheet = false
                 },
                 onDismiss = { showDefaultSleepTimerSheet = false }
+            )
+        }
+
+        if (showSliderStyleSheet) {
+            SliderStyleSheet(
+                currentStyle = settings.sliderStyle,
+                onSelectStyle = {
+                    onSetSliderStyle(it)
+                    showSliderStyleSheet = false
+                },
+                onDismiss = { showSliderStyleSheet = false }
             )
         }
 
@@ -1139,36 +1245,564 @@ fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
 
 @Composable
 fun SettingsSectionHeader(title: String) {
-    val icon = when (title.uppercase()) {
-        "APPEARANCE" -> Icons.Default.Palette
-        "PLAYBACK" -> Icons.Default.PlayArrow
-        "AUDIO & QUALITY" -> Icons.Default.GraphicEq
-        "LIBRARY" -> Icons.Default.LibraryMusic
-        "STORAGE & CACHE" -> Icons.Default.Storage
-        "BACKUP & RESTORE" -> Icons.Default.Backup
-        "ABOUT" -> Icons.Default.Info
-        else -> null
+    val (icon, badgeColor) = when (title.uppercase()) {
+        "APPEARANCE" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
+        "PLAYBACK & CONTROLS", "PLAYBACK" -> Icons.Default.PlayArrow to Color(0xFF3B82F6)
+        "AUDIO & ENGINE", "AUDIO & QUALITY" -> Icons.Default.GraphicEq to Color(0xFF10B981)
+        "LIBRARY & SCANNING", "LIBRARY" -> Icons.Default.LibraryMusic to Color(0xFFF59E0B)
+        "STORAGE & CACHE" -> Icons.Default.Storage to Color(0xFF8B5CF6)
+        "BACKUP & RESTORE" -> Icons.Default.Backup to Color(0xFFEC4899)
+        "ABOUT & SUPPORT", "ABOUT" -> Icons.Default.Info to Color(0xFF6366F1)
+        else -> null to MaterialTheme.colorScheme.primary
     }
 
     Row(
-        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(badgeColor.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = badgeColor,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+
+@Composable
+fun SettingsHeroCard(
+    songsCount: Int,
+    settings: UserSettings,
+    cacheSizeStr: String,
+    materialDesignEnabled: Boolean = true
+) {
+    com.pixelpushers.sonixa.ui.components.GlassCard(
+        cornerRadius = 24.dp,
+        materialDesignEnabled = materialDesignEnabled,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LibraryMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Sonixa Music Library",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "$songsCount tracks indexed",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (settings.highResOutput) "24-bit Hi-Res" else "16-bit Standard",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = settings.theme.name,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Storage,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = cacheSizeStr,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+        }
+
+@Composable
+fun SettingsHeroCard(
+    songsCount: Int,
+    settings: UserSettings,
+    cacheSizeStr: String,
+    materialDesignEnabled: Boolean = true
+) {
+    com.pixelpushers.sonixa.ui.components.GlassCard(
+        cornerRadius = 24.dp,
+        materialDesignEnabled = materialDesignEnabled,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LibraryMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Sonixa Music Library",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "$songsCount tracks indexed",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (settings.highResOutput) "24-bit Hi-Res" else "16-bit Standard",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = settings.theme.name,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Storage,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = cacheSizeStr,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
         Text(
             text = title,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+
+@Composable
+fun SettingsHeroCard(
+    songsCount: Int,
+    settings: UserSettings,
+    cacheSizeStr: String,
+    materialDesignEnabled: Boolean = true
+) {
+    com.pixelpushers.sonixa.ui.components.GlassCard(
+        cornerRadius = 24.dp,
+        materialDesignEnabled = materialDesignEnabled,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LibraryMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Sonixa Music Library",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "$songsCount tracks indexed",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (settings.highResOutput) "24-bit Hi-Res" else "16-bit Standard",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = settings.theme.name,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Storage,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = cacheSizeStr,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+}
+
+@Composable
+fun SettingsHeroCard(
+    songsCount: Int,
+    settings: UserSettings,
+    cacheSizeStr: String,
+    materialDesignEnabled: Boolean = true
+) {
+    com.pixelpushers.sonixa.ui.components.GlassCard(
+        cornerRadius = 24.dp,
+        materialDesignEnabled = materialDesignEnabled,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LibraryMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Sonixa Music Library",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "$songsCount tracks indexed",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (settings.highResOutput) "24-bit Hi-Res" else "16-bit Standard",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = settings.theme.name,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Storage,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = cacheSizeStr,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1515,6 +2149,7 @@ fun MusicScanSettingsPage(
     onChooseSkippedFolder: () -> Unit = {},
     onRemoveSkippedFolder: (String) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
+    onOpenLogDiagnostics: () -> Unit = {},
     onScanNow: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -1600,6 +2235,11 @@ fun MusicScanSettingsPage(
                             title = "Music library format diagnostics",
                             subtitle = "Analyze audio formats and check for file health",
                             onClick = onOpenDiagnostics
+                        )
+                        SettingsRowClickable(
+                            title = "Diagnose Log & Playback Issues",
+                            subtitle = "Analyze local logs to check for file, decoder, or crash issues",
+                            onClick = onOpenLogDiagnostics
                         )
                     }
                 }
@@ -2664,9 +3304,236 @@ fun DuplicateFilesDialog(
     )
 }
 
+@Composable
+fun LogDiagnosticsDialog(
+    onDismiss: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val localLogger = (context.applicationContext as? com.pixelpushers.sonixa.SonixaApplication)?.localLogger
+    val diagnostic = remember(localLogger) {
+        localLogger?.analyzeLogs() ?: com.pixelpushers.sonixa.util.LogDiagnosticResult(
+            category = com.pixelpushers.sonixa.util.IssueCategory.ALL_SYSTEMS_NORMAL,
+            headline = "No Logs Available",
+            summary = "Unable to read local log file.",
+            userActionRecommendation = "No action required.",
+            developerShareRecommendation = "Not necessary to share.",
+            errorCount = 0,
+            crashCount = 0,
+            recentErrorDetails = emptyList()
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val badgeColor = when (diagnostic.category) {
+                    com.pixelpushers.sonixa.util.IssueCategory.ALL_SYSTEMS_NORMAL -> Color(0xFF10B981)
+                    com.pixelpushers.sonixa.util.IssueCategory.NEEDS_USER_ATTENTION -> Color(0xFFF59E0B)
+                    com.pixelpushers.sonixa.util.IssueCategory.NEEDS_DEVELOPER_ATTENTION -> Color(0xFFEF4444)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(badgeColor)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Issue Diagnostics",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = diagnostic.headline,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = diagnostic.summary,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                // User Recommendation
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "👤 USER ATTENTION REQUIRED?",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = diagnostic.userActionRecommendation,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                // Developer Recommendation
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "🛠️ SHARE WITH DEVELOPER?",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (diagnostic.category == com.pixelpushers.sonixa.util.IssueCategory.NEEDS_DEVELOPER_ATTENTION) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = diagnostic.developerShareRecommendation,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                if (diagnostic.recentErrorDetails.isNotEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Text(
+                        text = "Recent Log Error Entries:",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.2f))
+                            .padding(8.dp)
+                    ) {
+                        diagnostic.recentErrorDetails.forEach { line ->
+                            Text(
+                                text = line,
+                                fontSize = 11.sp,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val logs = localLogger?.getLogs() ?: "No logs"
+                    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Log Diagnostic Report")
+                        putExtra(
+                            android.content.Intent.EXTRA_TEXT,
+                            "--- Diagnostic Summary ---\n${diagnostic.headline}\n${diagnostic.summary}\n\nUser Action: ${diagnostic.userActionRecommendation}\nDeveloper Share Recommendation: ${diagnostic.developerShareRecommendation}\n\n--- Full Logs ---\n$logs"
+                        )
+                    }
+                    val shareIntent = android.content.Intent.createChooser(sendIntent, "Share Log Report")
+                    context.startActivity(shareIntent)
+                }
+            ) {
+                Text("Share Report")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}
+
 private data class StorageSnapshot(
     val flacSize: Long = 0L,
     val compSize: Long = 0L,
     val dbSize: Long = 0L,
     val artSize: Long = 0L
 )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SliderStyleSheet(
+    currentStyle: com.pixelpushers.sonixa.data.preferences.SliderStyle,
+    onSelectStyle: (com.pixelpushers.sonixa.data.preferences.SliderStyle) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Progress Scrubber & Slider Style",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.entries.forEach { style ->
+                val isSelected = currentStyle == style
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectStyle(style)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = style.title,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = style.subtitle,
+                            fontSize = 13.sp,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+}

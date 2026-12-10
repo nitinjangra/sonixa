@@ -158,6 +158,9 @@ fun NowPlayingScreen(
     materialDesignEnabled: Boolean = true,
     glassmorphicLevel: Int = 3,
     defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    sliderStyle: com.pixelpushers.sonixa.data.preferences.SliderStyle = com.pixelpushers.sonixa.data.preferences.SliderStyle.WAVEFORM_AMPLITUDE,
+    volumeGesturesEnabled: Boolean = true,
     lyricsState: LyricsUiState,
     onSaveLyrics: (Long, String) -> Unit,
     onSeekToLyric: (Long) -> Unit,
@@ -477,31 +480,37 @@ fun NowPlayingScreen(
                                             onDoubleTap = { onToggleFavorite() }
                                         )
                                     }
-                                    .pointerInput(Unit) {
-                                        var accumulatedDrag = 0f
-                                        val stepPx = 25f
-                                        detectVerticalDragGestures(
-                                            onDragStart = {
-                                                accumulatedDrag = 0f
-                                            },
-                                            onVerticalDrag = { change, dragAmount ->
-                                                accumulatedDrag += dragAmount
-                                                if (kotlin.math.abs(accumulatedDrag) >= stepPx) {
-                                                    val steps = (accumulatedDrag / stepPx).toInt()
-                                                    if (steps != 0) {
-                                                        accumulatedDrag -= steps * stepPx
-                                                        val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
-                                                        val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
-                                                        val newVol = (currentVol - steps).coerceIn(0, maxVol)
-                                                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
-                                                        gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
-                                                    }
-                                                }
-                                            },
-                                            onDragEnd = { gestureText = null },
-                                            onDragCancel = { gestureText = null }
-                                        )
-                                    }
+                                    .then(
+                                        if (volumeGesturesEnabled) {
+                                            Modifier.pointerInput(Unit) {
+                                                var accumulatedDrag = 0f
+                                                val stepPx = 25f
+                                                detectVerticalDragGestures(
+                                                    onDragStart = {
+                                                        accumulatedDrag = 0f
+                                                    },
+                                                    onVerticalDrag = { change, dragAmount ->
+                                                        accumulatedDrag += dragAmount
+                                                        if (kotlin.math.abs(accumulatedDrag) >= stepPx) {
+                                                            val steps = (accumulatedDrag / stepPx).toInt()
+                                                            if (steps != 0) {
+                                                                accumulatedDrag -= steps * stepPx
+                                                                val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
+                                                                val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+                                                                val newVol = (currentVol - steps).coerceIn(0, maxVol)
+                                                                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                                                                gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
+                                                            }
+                                                        }
+                                                    },
+                                                    onDragEnd = { gestureText = null },
+                                                    onDragCancel = { gestureText = null }
+                                                )
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                             ) {
                                 if (!song.artworkUri.isNullOrBlank()) {
                                     AsyncImage(
@@ -521,6 +530,7 @@ fun NowPlayingScreen(
                                     ) {
                                         DefaultSongPlaceholder(
                                             styleIndex = defaultSongThumbnailIndex,
+                                            customUri = customSongThumbnailUri,
                                             modifier = Modifier.fillMaxSize(),
                                             iconSize = 64.dp
                                         )
@@ -820,6 +830,7 @@ fun NowPlayingScreen(
                 songId = (queue.getOrNull(pagerState.currentPage) ?: queue.firstOrNull())?.id ?: 0L,
                 currentPositionMs = currentPositionMs,
                 totalDurationMs = totalDurationMs,
+                sliderStyle = sliderStyle,
                 onSeekTo = onSeekTo,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1276,6 +1287,7 @@ fun WaveformProgressScrubber(
     songId: Long,
     currentPositionMs: Long,
     totalDurationMs: Long,
+    sliderStyle: com.pixelpushers.sonixa.data.preferences.SliderStyle = com.pixelpushers.sonixa.data.preferences.SliderStyle.WAVEFORM_AMPLITUDE,
     onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1364,25 +1376,126 @@ fun WaveformProgressScrubber(
         val inactiveColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val widthPerBar = size.width / barCount
-            val barWidth = widthPerBar * 0.65f
-            val maxBarHeight = size.height * 0.85f
+            when (sliderStyle) {
+                com.pixelpushers.sonixa.data.preferences.SliderStyle.WAVEFORM_AMPLITUDE -> {
+                    val widthPerBar = size.width / barCount
+                    val barWidth = widthPerBar * 0.65f
+                    val maxBarHeight = size.height * 0.85f
 
-            amplitudes.forEachIndexed { index, amp ->
-                val barFraction = (index + 1).toFloat() / barCount
-                val isPlayed = barFraction <= activeProgress
-                val color = if (isPlayed) primaryColor else inactiveColor
+                    amplitudes.forEachIndexed { index, amp ->
+                        val barFraction = (index + 1).toFloat() / barCount
+                        val isPlayed = barFraction <= activeProgress
+                        val color = if (isPlayed) primaryColor else inactiveColor
 
-                val barHeight = maxBarHeight * amp
-                val left = index * widthPerBar + (widthPerBar - barWidth) / 2f
-                val top = (size.height - barHeight) / 2f
+                        val barHeight = maxBarHeight * amp
+                        val left = index * widthPerBar + (widthPerBar - barWidth) / 2f
+                        val top = (size.height - barHeight) / 2f
 
-                drawRoundRect(
-                    color = color,
-                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
-                    size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f, barWidth / 2f)
-                )
+                        drawRoundRect(
+                            color = color,
+                            topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f, barWidth / 2f)
+                        )
+                    }
+                }
+
+                com.pixelpushers.sonixa.data.preferences.SliderStyle.MODERN_PULSE_LINE -> {
+                    val trackHeight = 6.dp.toPx()
+                    val activeHeight = 10.dp.toPx()
+                    val centerY = size.height / 2f
+                    val playedWidth = size.width * activeProgress
+
+                    // Inactive track line
+                    drawRoundRect(
+                        color = inactiveColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+
+                    // Active track line
+                    if (playedWidth > 0f) {
+                        drawRoundRect(
+                            color = primaryColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - activeHeight / 2f),
+                            size = androidx.compose.ui.geometry.Size(playedWidth, activeHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(activeHeight / 2f, activeHeight / 2f)
+                        )
+                    }
+
+                    // Glowing thumb dot
+                    drawCircle(
+                        color = primaryColor,
+                        radius = 8.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(playedWidth.coerceIn(8.dp.toPx(), size.width - 8.dp.toPx()), centerY)
+                    )
+                }
+
+                com.pixelpushers.sonixa.data.preferences.SliderStyle.NEON_GLOW_CAPSULE -> {
+                    val trackHeight = 12.dp.toPx()
+                    val centerY = size.height / 2f
+                    val playedWidth = size.width * activeProgress
+
+                    // Background Capsule
+                    drawRoundRect(
+                        color = inactiveColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+
+                    // Active Neon Capsule Fill
+                    if (playedWidth > 0f) {
+                        drawRoundRect(
+                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                colors = listOf(primaryColor.copy(alpha = 0.8f), primaryColor)
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                            size = androidx.compose.ui.geometry.Size(playedWidth, trackHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                        )
+                    }
+
+                    // Capsule Thumb Knob
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = androidx.compose.ui.geometry.Offset((playedWidth - 8.dp.toPx()).coerceIn(0f, size.width - 16.dp.toPx()), centerY - 10.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(16.dp.toPx(), 20.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                    )
+                }
+
+                com.pixelpushers.sonixa.data.preferences.SliderStyle.CLASSIC_DOT_LINE -> {
+                    val trackHeight = 4.dp.toPx()
+                    val centerY = size.height / 2f
+                    val playedWidth = size.width * activeProgress
+
+                    // Background Track
+                    drawRoundRect(
+                        color = inactiveColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+
+                    // Active Progress Line
+                    if (playedWidth > 0f) {
+                        drawRoundRect(
+                            color = primaryColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                            size = androidx.compose.ui.geometry.Size(playedWidth, trackHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                        )
+                    }
+
+                    // Classic Round Thumb Dot
+                    drawCircle(
+                        color = primaryColor,
+                        radius = 7.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(playedWidth.coerceIn(7.dp.toPx(), size.width - 7.dp.toPx()), centerY)
+                    )
+                }
             }
         }
     }

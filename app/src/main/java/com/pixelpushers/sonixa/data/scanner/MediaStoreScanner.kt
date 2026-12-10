@@ -262,6 +262,17 @@ class MediaStoreScanner @Inject constructor(
                         }
                     }
 
+                    val normalizedMimeType = when {
+                        path.endsWith(".m4a", ignoreCase = true) -> "audio/m4a"
+                        path.endsWith(".mp3", ignoreCase = true) -> "audio/mpeg"
+                        path.endsWith(".flac", ignoreCase = true) -> "audio/flac"
+                        path.endsWith(".wav", ignoreCase = true) -> "audio/wav"
+                        path.endsWith(".aac", ignoreCase = true) -> "audio/aac"
+                        path.endsWith(".ogg", ignoreCase = true) -> "audio/ogg"
+                        mimeType == "audio/mp4" -> "audio/m4a"
+                        else -> mimeType
+                    }
+
                     val song = SongEntity(
                         id = mediaStoreId,
                         mediaStoreId = mediaStoreId,
@@ -273,7 +284,7 @@ class MediaStoreScanner @Inject constructor(
                         path = path,
                         uri = contentUri,
                         artworkUri = finalArtworkUri,
-                        mimeType = mimeType,
+                        mimeType = normalizedMimeType,
                         isFlac = isFlac,
                         sampleRate = sampleRate,
                         bitDepth = bitDepth,
