@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -467,13 +468,13 @@ fun MiniPlayerCdThumbnail(
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            if (!song?.artworkUri.isNullOrBlank()) {
+            var isError by remember(song?.artworkUri) { mutableStateOf(false) }
+            if (!song?.artworkUri.isNullOrBlank() && !isError) {
                 AsyncImage(
                     model = song?.artworkUri,
-                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                    error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                     contentDescription = "Album cover",
                     contentScale = ContentScale.Crop,
+                    onError = { isError = true },
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
