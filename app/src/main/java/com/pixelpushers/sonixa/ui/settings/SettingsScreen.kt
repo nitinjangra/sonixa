@@ -494,19 +494,13 @@ fun SettingsScreen(
                                     title = "Progress scrubber & slider style",
                                     subtitle = sliderStyleSub,
                                     trailingContent = {
-                                        Box(
+                                        SliderStylePreviewCanvas(
+                                            style = settings.sliderStyle,
+                                            progress = 0.65f,
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                                        ) {
-                                            Text(
-                                                text = settings.sliderStyle.title,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
+                                                .width(80.dp)
+                                                .height(24.dp)
+                                        )
                                     },
                                     onClick = { showSliderStyleSheet = true }
                                 )
@@ -3594,42 +3588,194 @@ fun SliderStyleSheet(
 
             com.pixelpushers.sonixa.data.preferences.SliderStyle.entries.forEach { style ->
                 val isSelected = currentStyle == style
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                         .clickable {
                             onSelectStyle(style)
                             onDismiss()
                         }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(14.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = style.title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = style.subtitle,
-                            fontSize = 13.sp,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = style.title,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = style.subtitle,
+                                fontSize = 12.sp,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Selected",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
-                    if (isSelected) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Selected",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Live Visual Preview Canvas of the Slider Style
+                    SliderStylePreviewCanvas(
+                        style = style,
+                        progress = 0.62f,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                    )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun SliderStylePreviewCanvas(
+    style: com.pixelpushers.sonixa.data.preferences.SliderStyle,
+    progress: Float = 0.60f,
+    modifier: Modifier = Modifier
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+
+    androidx.compose.foundation.Canvas(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.2f))
+            .padding(horizontal = 8.dp)
+    ) {
+        when (style) {
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.WAVEFORM_AMPLITUDE -> {
+                val barCount = 26
+                val widthPerBar = size.width / barCount
+                val barWidth = widthPerBar * 0.65f
+                val maxBarHeight = size.height * 0.80f
+                val pseudoAmplitudes = listOf(
+                    0.4f, 0.7f, 0.5f, 0.9f, 0.3f, 0.8f, 0.6f, 1.0f,
+                    0.4f, 0.7f, 0.9f, 0.5f, 0.8f, 0.3f, 0.6f, 0.9f,
+                    0.5f, 0.8f, 0.4f, 0.7f, 0.3f, 0.6f, 0.5f, 0.8f,
+                    0.6f, 0.9f
+                )
+
+                pseudoAmplitudes.forEachIndexed { index, amp ->
+                    val barFraction = (index + 1).toFloat() / barCount
+                    val isPlayed = barFraction <= progress
+                    val color = if (isPlayed) primaryColor else inactiveColor
+
+                    val barHeight = maxBarHeight * amp
+                    val left = index * widthPerBar + (widthPerBar - barWidth) / 2f
+                    val top = (size.height - barHeight) / 2f
+
+                    drawRoundRect(
+                        color = color,
+                        topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f, barWidth / 2f)
+                    )
+                }
+            }
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.MODERN_PULSE_LINE -> {
+                val trackHeight = 4.dp.toPx()
+                val activeHeight = 7.dp.toPx()
+                val centerY = size.height / 2f
+                val playedWidth = size.width * progress
+
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                )
+
+                if (playedWidth > 0f) {
+                    drawRoundRect(
+                        color = primaryColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - activeHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(playedWidth, activeHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(activeHeight / 2f, activeHeight / 2f)
+                    )
+                }
+
+                drawCircle(
+                    color = primaryColor,
+                    radius = 6.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(playedWidth.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), centerY)
+                )
+            }
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.NEON_GLOW_CAPSULE -> {
+                val trackHeight = 10.dp.toPx()
+                val centerY = size.height / 2f
+                val playedWidth = size.width * progress
+
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                )
+
+                if (playedWidth > 0f) {
+                    drawRoundRect(
+                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            colors = listOf(primaryColor.copy(alpha = 0.7f), primaryColor)
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(playedWidth, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+                }
+
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = androidx.compose.ui.geometry.Offset((playedWidth - 6.dp.toPx()).coerceIn(0f, size.width - 12.dp.toPx()), centerY - 7.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(12.dp.toPx(), 14.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                )
+            }
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.CLASSIC_DOT_LINE -> {
+                val trackHeight = 3.dp.toPx()
+                val centerY = size.height / 2f
+                val playedWidth = size.width * progress
+
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                )
+
+                if (playedWidth > 0f) {
+                    drawRoundRect(
+                        color = primaryColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(playedWidth, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+                }
+
+                drawCircle(
+                    color = primaryColor,
+                    radius = 5.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(playedWidth.coerceIn(5.dp.toPx(), size.width - 5.dp.toPx()), centerY)
+                )
             }
         }
     }
