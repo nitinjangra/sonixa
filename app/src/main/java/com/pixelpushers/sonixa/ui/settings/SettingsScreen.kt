@@ -149,6 +149,8 @@ fun SettingsScreen(
     onSetAutoBackupIncludePlaylists: (Boolean) -> Unit = {},
     onSetAutoBackupIncludeSettings: (Boolean) -> Unit = {},
     onSetAutoBackupIncludePinned: (Boolean) -> Unit = {},
+    onSetUpdateNotificationsEnabled: (Boolean) -> Unit = {},
+    onSetUpdateCheckFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
@@ -193,6 +195,7 @@ fun SettingsScreen(
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
     var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
     var showUpdateCheckDialog by rememberSaveable { mutableStateOf(false) }
+    var showUpdateFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -400,11 +403,13 @@ fun SettingsScreen(
 
             val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
             val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
+            val showUpdateNotifications = matches("Update notifications", "Receive notifications when new app releases are found")
+            val showUpdateFrequency = matches("Update check frequency", "Frequency: ${settings.updateCheckFrequency.title}")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showCheckUpdates || showVersionHistory || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showCheckUpdates || showUpdateNotifications || showUpdateFrequency || showVersionHistory || showPrivacy || showMadeWithLove
 
             val showFeedback = matches("Send Feedback", "Share your thoughts, suggestions, or report bugs")
             val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
@@ -931,6 +936,22 @@ fun SettingsScreen(
                                     onClick = { showUpdateCheckDialog = true }
                                 )
                             }
+                            if (showUpdateNotifications) {
+                                SettingsRowSwitch(
+                                    title = "Update notifications",
+                                    subtitle = "Receive notifications when new app releases are found",
+                                    checked = settings.updateNotificationsEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetUpdateNotificationsEnabled
+                                )
+                            }
+                            if (showUpdateFrequency) {
+                                SettingsRowClickable(
+                                    title = "Update check frequency",
+                                    subtitle = "Frequency: ${settings.updateCheckFrequency.title}",
+                                    onClick = { showUpdateFrequencySheet = true }
+                                )
+                            }
                             if (showVersionHistory) {
                                 SettingsRowClickable(
                                     title = "Version History & Release Notes 📜",
@@ -1047,6 +1068,17 @@ fun SettingsScreen(
         if (showUpdateCheckDialog) {
             UpdateCheckDialog(
                 onDismiss = { showUpdateCheckDialog = false }
+            )
+        }
+
+        if (showUpdateFrequencySheet) {
+            UpdateCheckFrequencySheet(
+                currentFrequency = settings.updateCheckFrequency,
+                onSelectFrequency = {
+                    onSetUpdateCheckFrequency(it)
+                    showUpdateFrequencySheet = false
+                },
+                onDismiss = { showUpdateFrequencySheet = false }
             )
         }
 
@@ -4120,6 +4152,62 @@ fun AutoBackupContentsSheet(
                 Text("Done", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UpdateCheckFrequencySheet(
+    currentFrequency: com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency,
+    onSelectFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Update Check Frequency",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency.entries.forEach { freq ->
+                val isSelected = currentFrequency == freq
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectFrequency(freq)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = freq.title,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
     }
 }

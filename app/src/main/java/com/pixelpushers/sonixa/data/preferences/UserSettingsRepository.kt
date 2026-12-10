@@ -49,6 +49,13 @@ enum class AutoBackupFrequency(val title: String) {
     MONTHLY("Monthly")
 }
 
+enum class UpdateCheckFrequency(val title: String) {
+    DAILY("Daily"),
+    WEEKLY("Weekly"),
+    MONTHLY("Monthly"),
+    MANUAL_ONLY("Manual Only")
+}
+
 @Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
@@ -118,6 +125,9 @@ data class UserSettings(
     val autoBackupIncludeSettings: Boolean = true,
     val autoBackupIncludePinned: Boolean = true,
     val lastAutoBackupTimestamp: Long = 0L,
+    val updateNotificationsEnabled: Boolean = true,
+    val updateCheckFrequency: UpdateCheckFrequency = UpdateCheckFrequency.WEEKLY,
+    val lastUpdateCheckTimestamp: Long = 0L,
     val isLoaded: Boolean = false
 )
 
@@ -193,6 +203,9 @@ class UserSettingsRepository @Inject constructor(
         val AUTO_BACKUP_INCLUDE_SETTINGS = booleanPreferencesKey("auto_backup_include_settings")
         val AUTO_BACKUP_INCLUDE_PINNED = booleanPreferencesKey("auto_backup_include_pinned")
         val LAST_AUTO_BACKUP_TIMESTAMP = longPreferencesKey("last_auto_backup_timestamp")
+        val UPDATE_NOTIFICATIONS_ENABLED = booleanPreferencesKey("update_notifications_enabled")
+        val UPDATE_CHECK_FREQUENCY = stringPreferencesKey("update_check_frequency")
+        val LAST_UPDATE_CHECK_TIMESTAMP = longPreferencesKey("last_update_check_timestamp")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -288,9 +301,20 @@ class UserSettingsRepository @Inject constructor(
             autoBackupIncludeSettings = prefs[Keys.AUTO_BACKUP_INCLUDE_SETTINGS] ?: true,
             autoBackupIncludePinned = prefs[Keys.AUTO_BACKUP_INCLUDE_PINNED] ?: true,
             lastAutoBackupTimestamp = prefs[Keys.LAST_AUTO_BACKUP_TIMESTAMP] ?: 0L,
+            updateNotificationsEnabled = prefs[Keys.UPDATE_NOTIFICATIONS_ENABLED] ?: true,
+            updateCheckFrequency = try {
+                UpdateCheckFrequency.valueOf(prefs[Keys.UPDATE_CHECK_FREQUENCY] ?: UpdateCheckFrequency.WEEKLY.name)
+            } catch (_: Exception) {
+                UpdateCheckFrequency.WEEKLY
+            },
+            lastUpdateCheckTimestamp = prefs[Keys.LAST_UPDATE_CHECK_TIMESTAMP] ?: 0L,
             isLoaded = true
         )
     }
+
+    suspend fun setUpdateNotificationsEnabled(enabled: Boolean) = updatePreference(Keys.UPDATE_NOTIFICATIONS_ENABLED, enabled)
+    suspend fun setUpdateCheckFrequency(frequency: UpdateCheckFrequency) = updatePreference(Keys.UPDATE_CHECK_FREQUENCY, frequency.name)
+    suspend fun setLastUpdateCheckTimestamp(timestamp: Long) = updatePreference(Keys.LAST_UPDATE_CHECK_TIMESTAMP, timestamp)
 
     suspend fun setAutoBackupEnabled(enabled: Boolean) = updatePreference(Keys.AUTO_BACKUP_ENABLED, enabled)
     suspend fun setAutoBackupFrequency(frequency: AutoBackupFrequency) = updatePreference(Keys.AUTO_BACKUP_FREQUENCY, frequency.name)
