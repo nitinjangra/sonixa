@@ -48,6 +48,7 @@ data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
     val matchAlbumColors: Boolean = true,
     val gaplessPlayback: Boolean = true,
+    val gaplessSeconds: Int = 2,
     val crossfadeSeconds: Int = 0,
     val highResOutput: Boolean = true,
     val showFormatBadges: Boolean = true,
@@ -173,6 +174,7 @@ class UserSettingsRepository @Inject constructor(
         val SHOW_HOME_PILL_LABELS = booleanPreferencesKey("show_home_pill_labels")
         val SLIDER_STYLE = stringPreferencesKey("slider_style")
         val VOLUME_GESTURES_ENABLED = booleanPreferencesKey("volume_gestures_enabled")
+        val GAPLESS_SECONDS = intPreferencesKey("gapless_seconds")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -184,6 +186,7 @@ class UserSettingsRepository @Inject constructor(
             },
             matchAlbumColors = prefs[Keys.MATCH_ALBUM_COLORS] ?: true,
             gaplessPlayback = prefs[Keys.GAPLESS_PLAYBACK] ?: true,
+            gaplessSeconds = prefs[Keys.GAPLESS_SECONDS] ?: 2,
             crossfadeSeconds = prefs[Keys.CROSSFADE_SECONDS] ?: 0,
             highResOutput = prefs[Keys.HIGH_RES_OUTPUT] ?: true,
             showFormatBadges = prefs[Keys.SHOW_FORMAT_BADGES] ?: true,
@@ -412,6 +415,7 @@ class UserSettingsRepository @Inject constructor(
     suspend fun setTheme(theme: AppTheme) = updatePreference(Keys.THEME, theme.name)
     suspend fun setMatchAlbumColors(enabled: Boolean) = updatePreference(Keys.MATCH_ALBUM_COLORS, enabled)
     suspend fun setGaplessPlayback(enabled: Boolean) = updatePreference(Keys.GAPLESS_PLAYBACK, enabled)
+    suspend fun setGaplessSeconds(seconds: Int) = updatePreference(Keys.GAPLESS_SECONDS, seconds)
     suspend fun setCrossfadeSeconds(seconds: Int) = updatePreference(Keys.CROSSFADE_SECONDS, seconds)
     suspend fun setHighResOutput(enabled: Boolean) = updatePreference(Keys.HIGH_RES_OUTPUT, enabled)
     suspend fun setShowFormatBadges(enabled: Boolean) = updatePreference(Keys.SHOW_FORMAT_BADGES, enabled)
