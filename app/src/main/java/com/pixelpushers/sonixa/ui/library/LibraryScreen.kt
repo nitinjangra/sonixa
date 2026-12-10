@@ -6,7 +6,11 @@ import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import java.util.HashSet
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -188,6 +192,7 @@ fun LibraryScreen(
     customAlbumThumbnailUri: String? = null,
     defaultArtistThumbnailIndex: Int = 0,
     customArtistThumbnailUri: String? = null,
+    pagedSongsFlow: Flow<PagingData<SongEntity>> = emptyFlow(),
     onOpenChangelog: (() -> Unit)? = null
 ) {
     val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
@@ -808,8 +813,9 @@ fun LibraryScreen(
             when (selectedSection) {
                 LibrarySection.SONGS -> {
                     if (libraryViewType == LibraryViewType.LIST) {
-                        SongsList(
-                            songs = songs,
+                        val pagedSongsItems = pagedSongsFlow.collectAsLazyPagingItems()
+                        SongsListPaging(
+                            pagedSongs = pagedSongsItems,
                             currentPlayingSongId = currentPlayingSongId,
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
@@ -1621,6 +1627,53 @@ fun LibraryScreen(
                 },
                 modifier = Modifier.align(alphabetAlignment)
             )
+        }
+    }
+}
+
+@Composable
+fun SongsListPaging(
+    pagedSongs: androidx.paging.compose.LazyPagingItems<SongEntity>,
+    currentPlayingSongId: Long?,
+    isSelectable: Boolean = false,
+    selectedSongIds: Set<Long> = emptySet(),
+    onSelectToggle: (Long) -> Unit = {},
+    onSongClick: (SongEntity) -> Unit,
+    onRescanMusic: () -> Unit = {},
+    onChooseFolders: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    listState: LazyListState = rememberLazyListState()
+) {
+    if (pagedSongs.itemCount == 0 && pagedSongs.loadState.refresh is androidx.paging.LoadState.NotLoading) {
+        EmptyLibraryState(
+            onRescanMusic = onRescanMusic,
+            onChooseFolders = onChooseFolders
+        )
+    } else {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 160.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(
+                count = pagedSongs.itemCount,
+                key = { index -> pagedSongs[index]?.id ?: index.toLong() }
+            ) { index ->
+                val song = pagedSongs[index]
+                if (song != null) {
+                    SongRowItem(
+                        song = song,
+                        isPlaying = song.id == currentPlayingSongId,
+                        isSelectable = isSelectable,
+                        isSelected = selectedSongIds.contains(song.id),
+                        onSelectToggle = { onSelectToggle(song.id) },
+                        defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                        customSongThumbnailUri = customSongThumbnailUri,
+                        onClick = { onSongClick(song) }
+                    )
+                }
+            }
         }
     }
 }

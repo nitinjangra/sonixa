@@ -491,6 +491,7 @@ fun MainAppContent(
                             customAlbumThumbnailUri = settings.customAlbumThumbnailUri,
                             defaultArtistThumbnailIndex = settings.defaultArtistThumbnailIndex,
                             customArtistThumbnailUri = settings.customArtistThumbnailUri,
+                            pagedSongsFlow = libraryViewModel.pagedSongs,
                             onOpenChangelog = { showChangelogSheet = true }
                         )
 
