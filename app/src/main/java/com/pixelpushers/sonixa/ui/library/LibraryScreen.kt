@@ -485,12 +485,24 @@ fun LibraryScreen(
                                         tint = pillTextColor,
                                         modifier = Modifier
                                             .size(iconSize)
-                                            .pointerInput(sectionName) {
-                                                detectTapGestures(
-                                                    onLongPress = {
-                                                        android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
-                                                    }
-                                                )
+                                            .pointerInput(sectionName, isSingleChip) {
+                                                if (!isSingleChip) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            selectedSection = section
+                                                            selectedAlbumName = null
+                                                            selectedArtistName = null
+                                                            selectedFolderPath = null
+                                                            if (section != LibrarySection.SONGS) {
+                                                                isBulkSelectActive = false
+                                                                selectedSongIds = emptySet()
+                                                            }
+                                                        },
+                                                        onLongPress = {
+                                                            android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    )
+                                                }
                                             }
                                     )
                                     if (showHomePillLabels) {
@@ -546,10 +558,31 @@ fun LibraryScreen(
                                     if (showHomePillLabels) {
                                         Text(sectionName)
                                     } else {
+                                        val context = LocalContext.current
                                         Icon(
                                             imageVector = sectionIcon,
                                             contentDescription = sectionName,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .pointerInput(sectionName) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            if (visibleSections.size > 1) {
+                                                                selectedSection = section
+                                                                selectedAlbumName = null
+                                                                selectedArtistName = null
+                                                                selectedFolderPath = null
+                                                                if (section != LibrarySection.SONGS) {
+                                                                    isBulkSelectActive = false
+                                                                    selectedSongIds = emptySet()
+                                                                }
+                                                            }
+                                                        },
+                                                        onLongPress = {
+                                                            android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    )
+                                                }
                                         )
                                     }
                                 },
