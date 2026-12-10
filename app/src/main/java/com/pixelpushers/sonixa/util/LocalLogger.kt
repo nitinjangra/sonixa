@@ -112,9 +112,18 @@ class LocalLogger @Inject constructor(
         }
 
         val lines = rawLogs.lines()
-        val crashLines = lines.filter { it.contains("--- CRASH at", ignoreCase = true) || it.contains("UncaughtException", ignoreCase = true) }
-        val playbackErrorLines = lines.filter { it.contains("Playback Error", ignoreCase = true) || it.contains("Scan failed", ignoreCase = true) || it.contains("Exception in playQueue", ignoreCase = true) }
-        val permissionIoErrorLines = lines.filter { it.contains("Permission denied", ignoreCase = true) || it.contains("FILE_NOT_FOUND", ignoreCase = true) || it.contains("ENOENT", ignoreCase = true) }
+        val crashLines = lines.filter { 
+            val msg = it.substringAfter("]: ", it)
+            msg.startsWith("--- CRASH at") || msg.startsWith("UncaughtException")
+        }
+        val playbackErrorLines = lines.filter { 
+            val msg = it.substringAfter("]: ", it)
+            msg.startsWith("Playback Error") || msg.startsWith("Scan failed") || msg.startsWith("Exception in playQueue")
+        }
+        val permissionIoErrorLines = lines.filter { 
+            val msg = it.substringAfter("]: ", it)
+            msg.startsWith("Permission denied") || msg.startsWith("FILE_NOT_FOUND") || msg.startsWith("ENOENT")
+        }
 
         val crashCount = crashLines.size
         val errorCount = playbackErrorLines.size
