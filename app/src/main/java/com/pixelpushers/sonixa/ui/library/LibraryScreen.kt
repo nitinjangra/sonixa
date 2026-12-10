@@ -784,6 +784,8 @@ fun LibraryScreen(
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
+                            defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                            customSongThumbnailUri = customSongThumbnailUri,
                             listState = songsListState
                         )
                     } else {
@@ -796,6 +798,8 @@ fun LibraryScreen(
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
+                            defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                            customSongThumbnailUri = customSongThumbnailUri,
                             gridState = songsGridState
                         )
                     }
@@ -1564,6 +1568,8 @@ fun SongsList(
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
     onChooseFolders: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
     if (songs.isEmpty()) {
@@ -1621,6 +1627,8 @@ fun SongsList(
                     isSelectable = isSelectable,
                     isSelected = selectedSongIds.contains(song.id),
                     onSelectToggle = { onSelectToggle(song.id) },
+                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                    customSongThumbnailUri = customSongThumbnailUri,
                     onClick = { onSongClick(song) }
                 )
             }
@@ -1638,6 +1646,8 @@ fun SongsGrid(
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
     onChooseFolders: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     gridState: LazyGridState = rememberLazyGridState()
 ) {
     if (songs.isEmpty()) {
@@ -1670,18 +1680,30 @@ fun SongsGrid(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Box(modifier = Modifier.fillMaxWidth()) {
-                            AsyncImage(
-                                model = song.artworkUri,
-                                fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                contentDescription = song.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
+                            var isError by remember(song.artworkUri) { mutableStateOf(false) }
+                            if (!song.artworkUri.isNullOrBlank() && !isError) {
+                                AsyncImage(
+                                    model = song.artworkUri,
+                                    contentDescription = song.title,
+                                    contentScale = ContentScale.Crop,
+                                    onError = { isError = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            } else {
+                                DefaultSongPlaceholder(
+                                    styleIndex = defaultSongThumbnailIndex,
+                                    customUri = customSongThumbnailUri,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    iconSize = 36.dp
+                                )
+                            }
 
                             if (isSelectable) {
                                 Checkbox(
