@@ -119,6 +119,7 @@ fun SettingsScreen(
     onSetTheme: (AppTheme) -> Unit,
     onSetMatchAlbumColors: (Boolean) -> Unit,
     onSetGaplessPlayback: (Boolean) -> Unit,
+    onSetGaplessSeconds: (Int) -> Unit = {},
     onSetHighResOutput: (Boolean) -> Unit,
     onSetShowFormatBadges: (Boolean) -> Unit,
     onSetExcludeHiddenFolders: (Boolean) -> Unit,
@@ -179,6 +180,7 @@ fun SettingsScreen(
     var showLibraryViewSettingsPage by rememberSaveable { mutableStateOf(false) }
     var showThumbnailSettingsPage by rememberSaveable { mutableStateOf(false) }
     var showDefaultSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
+    var showGaplessSecondsSheet by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showLogDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
@@ -625,6 +627,12 @@ fun SettingsScreen(
                                     checked = settings.gaplessPlayback,
                                     onCheckedChange = onSetGaplessPlayback
                                 )
+                                SettingsRowClickable(
+                                    title = "Gapless transition duration",
+                                    subtitle = "${settings.gaplessSeconds} seconds transition overlap",
+                                    enabled = settings.gaplessPlayback,
+                                    onClick = { showGaplessSecondsSheet = true }
+                                )
                             }
                             if (showHaptic) {
                                 SettingsRowSwitch(
@@ -1014,6 +1022,17 @@ fun SettingsScreen(
         if (showUpdateCheckDialog) {
             UpdateCheckDialog(
                 onDismiss = { showUpdateCheckDialog = false }
+            )
+        }
+
+        if (showGaplessSecondsSheet) {
+            GaplessSecondsSelectionSheet(
+                currentSeconds = settings.gaplessSeconds,
+                onSelectSeconds = {
+                    onSetGaplessSeconds(it)
+                    showGaplessSecondsSheet = false
+                },
+                onDismiss = { showGaplessSecondsSheet = false }
             )
         }
 
@@ -3718,4 +3737,61 @@ fun UpdateCheckDialog(
             }
         }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GaplessSecondsSelectionSheet(
+    currentSeconds: Int,
+    onSelectSeconds: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Gapless Transition Duration",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            val options = listOf(1, 2, 3, 5, 8, 10)
+            options.forEach { sec ->
+                val isSelected = currentSeconds == sec
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectSeconds(sec)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "$sec seconds",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
 }

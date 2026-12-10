@@ -571,6 +571,7 @@ fun MainAppContent(
                             onSetTheme = { settingsViewModel.setTheme(it) },
                             onSetMatchAlbumColors = { settingsViewModel.setMatchAlbumColors(it) },
                             onSetGaplessPlayback = { settingsViewModel.setGaplessPlayback(it) },
+                            onSetGaplessSeconds = { settingsViewModel.setGaplessSeconds(it) },
                             onSetHighResOutput = { settingsViewModel.setHighResOutput(it) },
                             onSetShowFormatBadges = { settingsViewModel.setShowFormatBadges(it) },
                             onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },

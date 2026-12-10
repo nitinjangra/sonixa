@@ -201,6 +201,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setGaplessPlayback(enabled) }
     }
 
+    fun setGaplessSeconds(seconds: Int) {
+        viewModelScope.launch { settingsRepository.setGaplessSeconds(seconds) }
+    }
+
     fun setCrossfadeSeconds(seconds: Int) {
         viewModelScope.launch { settingsRepository.setCrossfadeSeconds(seconds) }
     }
