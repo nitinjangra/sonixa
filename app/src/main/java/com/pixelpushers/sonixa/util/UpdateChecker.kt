@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.util
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -71,5 +72,46 @@ object UpdateChecker {
             if (latestParts[i] < currentParts[i]) return false
         }
         return latestParts.size > currentParts.size
+    }
+
+    suspend fun performAutoUpdateCheckIfNeeded(
+        currentVersionName: String,
+        userSettingsRepository: com.pixelpushers.sonixa.data.preferences.UserSettingsRepository,
+        notificationRepository: com.pixelpushers.sonixa.data.repository.NotificationRepository
+    ) = withContext(Dispatchers.IO) {
+        try {
+            val settings = userSettingsRepository.userSettingsFlow.first()
+            if (settings.updateCheckFrequency == com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency.MANUAL_ONLY) {
+                return@withContext
+            }
+
+            val intervalMs = when (settings.updateCheckFrequency) {
+                com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency.DAILY -> 24 * 60 * 60 * 1000L
+                com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency.WEEKLY -> 7 * 24 * 60 * 60 * 1000L
+                com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency.MONTHLY -> 30 * 24 * 60 * 60 * 1000L
+                else -> 7 * 24 * 60 * 60 * 1000L
+            }
+
+            val now = System.currentTimeMillis()
+            val diff = now - settings.lastUpdateCheckTimestamp
+            if (diff < intervalMs) {
+                return@withContext
+            }
+
+            userSettingsRepository.setLastUpdateCheckTimestamp(now)
+
+            when (val res = checkForUpdates(currentVersionName)) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    if (settings.updateNotificationsEnabled) {
+                        notificationRepository.addNotification(
+                            title = "Sonixa Update Available (v${res.latestVersionName}) 🚀",
+                            message = "A new version of Sonixa is available on GitHub. Tap to view release notes.",
+                            category = com.pixelpushers.sonixa.data.repository.NotificationCategory.SYSTEM
+                        )
+                    }
+                }
+                else -> {}
+            }
+        } catch (_: Exception) {}
     }
 }

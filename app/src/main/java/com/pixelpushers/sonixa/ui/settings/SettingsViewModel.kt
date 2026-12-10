@@ -225,6 +225,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setAutoBackupIncludePinned(include) }
     }
 
+    fun setUpdateNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setUpdateNotificationsEnabled(enabled) }
+    }
+
+    fun setUpdateCheckFrequency(frequency: com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) {
+        viewModelScope.launch { settingsRepository.setUpdateCheckFrequency(frequency) }
+    }
+
     fun setCrossfadeSeconds(seconds: Int) {
         viewModelScope.launch { settingsRepository.setCrossfadeSeconds(seconds) }
     }

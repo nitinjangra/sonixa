@@ -601,6 +601,8 @@ fun MainAppContent(
                             onSetAutoBackupIncludePlaylists = { settingsViewModel.setAutoBackupIncludePlaylists(it) },
                             onSetAutoBackupIncludeSettings = { settingsViewModel.setAutoBackupIncludeSettings(it) },
                             onSetAutoBackupIncludePinned = { settingsViewModel.setAutoBackupIncludePinned(it) },
+                            onSetUpdateNotificationsEnabled = { settingsViewModel.setUpdateNotificationsEnabled(it) },
+                            onSetUpdateCheckFrequency = { settingsViewModel.setUpdateCheckFrequency(it) },
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
                             onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },

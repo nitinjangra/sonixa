@@ -24,6 +24,9 @@ class SonixaApplication : Application(), ImageLoaderFactory {
     @Inject
     lateinit var backupManager: com.pixelpushers.sonixa.util.BackupManager
 
+    @Inject
+    lateinit var userSettingsRepository: com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+
     override fun onCreate() {
         super.onCreate()
         localLogger.log("App", "Sonixa Application created & local crash logger initialized.")
@@ -31,9 +34,14 @@ class SonixaApplication : Application(), ImageLoaderFactory {
         // Automatically prune app cache on startup if it exceeds 100MB
         com.pixelpushers.sonixa.util.CacheManager.autoPruneIfNeeded(this, 100L * 1024 * 1024)
 
-        // Perform background auto backup if scheduled
+        // Perform background auto backup and update checks if scheduled
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             backupManager.performAutoBackupIfNeeded()
+            com.pixelpushers.sonixa.util.UpdateChecker.performAutoUpdateCheckIfNeeded(
+                currentVersionName = "2.6.0",
+                userSettingsRepository = userSettingsRepository,
+                notificationRepository = notificationRepository
+            )
         }
     }
 
