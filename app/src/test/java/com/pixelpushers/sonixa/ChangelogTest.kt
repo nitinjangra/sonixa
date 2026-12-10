@@ -41,7 +41,7 @@ class ChangelogTest {
                 }
             } else if (state.currentVersionCode > state.lastSeenVersionCode) {
                 showChangelog = true
-                notifTitle = "Sonixa v2.6.0 Updated Successfully 🎉"
+                notifTitle = "Sonixa v2.7.0 Updated Successfully 🎉"
                 newCode = state.currentVersionCode
             }
         }
@@ -57,9 +57,9 @@ class ChangelogTest {
     fun testChangelogProviderReturnsLatestReleaseNotes() {
         val latest = ChangelogProvider.getLatest()
         assertNotNull("Latest release notes should not be null", latest)
-        assertEquals("2.6.0", latest.versionName)
-        assertEquals(8, latest.versionCode)
-        assertTrue("Highlights should contain Slider Styles", latest.highlightBadges.contains("Slider Styles"))
+        assertEquals("2.7.0", latest.versionName)
+        assertEquals(9, latest.versionCode)
+        assertTrue("Highlights should contain Android Auto", latest.highlightBadges.contains("Android Auto"))
     }
 
     @Test

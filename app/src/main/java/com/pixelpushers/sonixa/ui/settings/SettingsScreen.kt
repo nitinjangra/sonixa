@@ -401,7 +401,7 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport || showAutoBackup
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.7.0")
             val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
             val showUpdateNotifications = matches("Update notifications", "Receive notifications when new app releases are found")
             val showUpdateFrequency = matches("Update check frequency", "Frequency: ${settings.updateCheckFrequency.title}")
@@ -925,7 +925,7 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.6.0",
+                                    subtitle = "Hi-Res Music Player\nv2.7.0",
                                     onClick = { }
                                 )
                             }
@@ -998,7 +998,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.6.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.7.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)
@@ -3824,7 +3824,7 @@ fun UpdateCheckDialog(
 
     LaunchedEffect(checkCount) {
         isChecking = true
-        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.6.0")
+        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.7.0")
         isChecking = false
     }
 
