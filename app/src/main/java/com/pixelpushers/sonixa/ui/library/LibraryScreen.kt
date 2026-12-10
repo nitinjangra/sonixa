@@ -812,6 +812,8 @@ fun LibraryScreen(
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
                             onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            defaultAlbumThumbnailIndex = defaultAlbumThumbnailIndex,
+                            customAlbumThumbnailUri = customAlbumThumbnailUri,
                             gridState = albumsGridState,
                             albums = albums
                         )
@@ -821,6 +823,8 @@ fun LibraryScreen(
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
                             onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            defaultAlbumThumbnailIndex = defaultAlbumThumbnailIndex,
+                            customAlbumThumbnailUri = customAlbumThumbnailUri,
                             listState = albumsListState,
                             albums = albums
                         )
@@ -835,6 +839,8 @@ fun LibraryScreen(
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
                             materialDesignEnabled = materialDesignEnabled,
+                            defaultArtistThumbnailIndex = defaultArtistThumbnailIndex,
+                            customArtistThumbnailUri = customArtistThumbnailUri,
                             listState = artistsListState,
                             artists = artists
                         )
@@ -845,6 +851,8 @@ fun LibraryScreen(
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
                             materialDesignEnabled = materialDesignEnabled,
+                            defaultArtistThumbnailIndex = defaultArtistThumbnailIndex,
+                            customArtistThumbnailUri = customArtistThumbnailUri,
                             gridState = artistsGridState,
                             artists = artists
                         )
@@ -1004,15 +1012,28 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(
-                                model = firstSong?.artworkUri,
-                                contentDescription = albumName,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(100.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
+                            var isError by remember(firstSong?.artworkUri) { mutableStateOf(false) }
+                            if (!firstSong?.artworkUri.isNullOrBlank() && !isError) {
+                                AsyncImage(
+                                    model = firstSong?.artworkUri,
+                                    contentDescription = albumName,
+                                    contentScale = ContentScale.Crop,
+                                    onError = { isError = true },
+                                    modifier = Modifier
+                                        .size(100.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            } else {
+                                DefaultAlbumArtPlaceholder(
+                                    styleIndex = defaultAlbumThumbnailIndex,
+                                    customUri = customAlbumThumbnailUri,
+                                    modifier = Modifier
+                                        .size(100.dp)
+                                        .clip(RoundedCornerShape(16.dp)),
+                                    iconSize = 40.dp
+                                )
+                            }
 
                             Spacer(modifier = Modifier.width(16.dp))
 
@@ -1071,6 +1092,8 @@ fun LibraryScreen(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
+                                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                    customSongThumbnailUri = customSongThumbnailUri,
                                     onClick = { onSongClick(song) }
                                 )
                             }
@@ -1117,18 +1140,27 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
+                            val artistSong = artistSongs.firstOrNull { !it.artworkUri.isNullOrBlank() } ?: artistSongs.firstOrNull()
+                            var isError by remember(artistSong?.artworkUri) { mutableStateOf(false) }
+                            if (!artistSong?.artworkUri.isNullOrBlank() && !isError) {
+                                AsyncImage(
+                                    model = artistSong?.artworkUri,
                                     contentDescription = artistName,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(40.dp)
+                                    contentScale = ContentScale.Crop,
+                                    onError = { isError = true },
+                                    modifier = Modifier
+                                        .size(80.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            } else {
+                                DefaultArtistPlaceholder(
+                                    styleIndex = defaultArtistThumbnailIndex,
+                                    customUri = customArtistThumbnailUri,
+                                    modifier = Modifier
+                                        .size(80.dp)
+                                        .clip(CircleShape),
+                                    iconSize = 36.dp
                                 )
                             }
 
@@ -1184,6 +1216,8 @@ fun LibraryScreen(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
+                                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                    customSongThumbnailUri = customSongThumbnailUri,
                                     onClick = { onSongClick(song) }
                                 )
                             }
@@ -2100,6 +2134,8 @@ fun AlbumsList(
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null,
     listState: LazyListState = rememberLazyListState(),
     albums: List<AlbumItem>? = null
 ) {
@@ -2135,17 +2171,28 @@ fun AlbumsList(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else RoundedCornerShape(12.dp)
-                AsyncImage(
-                    model = album.artworkUri,
-                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                    error = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                    contentDescription = album.albumName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(thumbShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                )
+                var isError by remember(album.artworkUri) { mutableStateOf(false) }
+                if (!album.artworkUri.isNullOrBlank() && !isError) {
+                    AsyncImage(
+                        model = album.artworkUri,
+                        contentDescription = album.albumName,
+                        contentScale = ContentScale.Crop,
+                        onError = { isError = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(thumbShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    )
+                } else {
+                    DefaultAlbumArtPlaceholder(
+                        styleIndex = defaultAlbumThumbnailIndex,
+                        customUri = customAlbumThumbnailUri,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(thumbShape),
+                        iconSize = 20.dp
+                    )
+                }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -2199,6 +2246,8 @@ fun AlbumsGrid(
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null,
     gridState: LazyGridState = rememberLazyGridState(),
     albums: List<AlbumItem>? = null
 ) {
@@ -2236,18 +2285,30 @@ fun AlbumsGrid(
             ) {
                 val thumbShape = if (isPinned) RoundedCornerShape(topStart = 36.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 36.dp) else RoundedCornerShape(16.dp)
                 Box {
-                    AsyncImage(
-                        model = album.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                        contentDescription = album.albumName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(thumbShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    )
+                    var isError by remember(album.artworkUri) { mutableStateOf(false) }
+                    if (!album.artworkUri.isNullOrBlank() && !isError) {
+                        AsyncImage(
+                            model = album.artworkUri,
+                            contentDescription = album.albumName,
+                            contentScale = ContentScale.Crop,
+                            onError = { isError = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(thumbShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        )
+                    } else {
+                        DefaultAlbumArtPlaceholder(
+                            styleIndex = defaultAlbumThumbnailIndex,
+                            customUri = customAlbumThumbnailUri,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(thumbShape),
+                            iconSize = 36.dp
+                        )
+                    }
 
                     IconButton(
                         onClick = { onTogglePin(album.albumName) },
@@ -2296,6 +2357,8 @@ fun ArtistsList(
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
     materialDesignEnabled: Boolean = true,
+    defaultArtistThumbnailIndex: Int = 0,
+    customArtistThumbnailUri: String? = null,
     listState: LazyListState = rememberLazyListState(),
     artists: List<ArtistItem>? = null
 ) {
@@ -2346,16 +2409,29 @@ fun ArtistsList(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else CircleShape
-                    AsyncImage(
-                        model = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }?.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        contentDescription = artist.artistName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(thumbShape)
-                    )
+                    val artistSong = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }
+                    var isError by remember(artistSong?.artworkUri) { mutableStateOf(false) }
+                    if (!artistSong?.artworkUri.isNullOrBlank() && !isError) {
+                        AsyncImage(
+                            model = artistSong?.artworkUri,
+                            contentDescription = artist.artistName,
+                            contentScale = ContentScale.Crop,
+                            onError = { isError = true },
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(thumbShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        )
+                    } else {
+                        DefaultArtistPlaceholder(
+                            styleIndex = defaultArtistThumbnailIndex,
+                            customUri = customArtistThumbnailUri,
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(thumbShape),
+                            iconSize = 22.dp
+                        )
+                    }
 
                     Spacer(modifier = Modifier.width(16.dp))
 
@@ -2410,6 +2486,8 @@ fun ArtistsGrid(
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
     materialDesignEnabled: Boolean = true,
+    defaultArtistThumbnailIndex: Int = 0,
+    customArtistThumbnailUri: String? = null,
     gridState: LazyGridState = rememberLazyGridState(),
     artists: List<ArtistItem>? = null
 ) {
@@ -2459,14 +2537,23 @@ fun ArtistsGrid(
                         .clip(cardShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    AsyncImage(
-                        model = firstSong?.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        contentDescription = artist.artistName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    var isError by remember(firstSong?.artworkUri) { mutableStateOf(false) }
+                    if (!firstSong?.artworkUri.isNullOrBlank() && !isError) {
+                        AsyncImage(
+                            model = firstSong?.artworkUri,
+                            contentDescription = artist.artistName,
+                            contentScale = ContentScale.Crop,
+                            onError = { isError = true },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        DefaultArtistPlaceholder(
+                            styleIndex = defaultArtistThumbnailIndex,
+                            customUri = customArtistThumbnailUri,
+                            modifier = Modifier.fillMaxSize(),
+                            iconSize = 36.dp
+                        )
+                    }
 
                     IconButton(
                         onClick = { onTogglePin(artist.artistName) },
