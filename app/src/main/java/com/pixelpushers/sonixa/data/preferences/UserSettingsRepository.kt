@@ -43,6 +43,12 @@ enum class SliderStyle(val title: String, val subtitle: String) {
     CLASSIC_DOT_LINE("Classic Material Line", "Standard Material 3 progress bar with thumb dot")
 }
 
+enum class AutoBackupFrequency(val title: String) {
+    DAILY("Daily"),
+    WEEKLY("Weekly"),
+    MONTHLY("Monthly")
+}
+
 @Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
@@ -106,6 +112,12 @@ data class UserSettings(
     val showHomePillLabels: Boolean = true,
     val sliderStyle: SliderStyle = SliderStyle.WAVEFORM_AMPLITUDE,
     val volumeGesturesEnabled: Boolean = true,
+    val autoBackupEnabled: Boolean = false,
+    val autoBackupFrequency: AutoBackupFrequency = AutoBackupFrequency.WEEKLY,
+    val autoBackupIncludePlaylists: Boolean = true,
+    val autoBackupIncludeSettings: Boolean = true,
+    val autoBackupIncludePinned: Boolean = true,
+    val lastAutoBackupTimestamp: Long = 0L,
     val isLoaded: Boolean = false
 )
 
@@ -175,6 +187,12 @@ class UserSettingsRepository @Inject constructor(
         val SLIDER_STYLE = stringPreferencesKey("slider_style")
         val VOLUME_GESTURES_ENABLED = booleanPreferencesKey("volume_gestures_enabled")
         val GAPLESS_SECONDS = intPreferencesKey("gapless_seconds")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
+        val AUTO_BACKUP_INCLUDE_PLAYLISTS = booleanPreferencesKey("auto_backup_include_playlists")
+        val AUTO_BACKUP_INCLUDE_SETTINGS = booleanPreferencesKey("auto_backup_include_settings")
+        val AUTO_BACKUP_INCLUDE_PINNED = booleanPreferencesKey("auto_backup_include_pinned")
+        val LAST_AUTO_BACKUP_TIMESTAMP = longPreferencesKey("last_auto_backup_timestamp")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -260,9 +278,26 @@ class UserSettingsRepository @Inject constructor(
                 SliderStyle.WAVEFORM_AMPLITUDE
             },
             volumeGesturesEnabled = prefs[Keys.VOLUME_GESTURES_ENABLED] ?: true,
+            autoBackupEnabled = prefs[Keys.AUTO_BACKUP_ENABLED] ?: false,
+            autoBackupFrequency = try {
+                AutoBackupFrequency.valueOf(prefs[Keys.AUTO_BACKUP_FREQUENCY] ?: AutoBackupFrequency.WEEKLY.name)
+            } catch (_: Exception) {
+                AutoBackupFrequency.WEEKLY
+            },
+            autoBackupIncludePlaylists = prefs[Keys.AUTO_BACKUP_INCLUDE_PLAYLISTS] ?: true,
+            autoBackupIncludeSettings = prefs[Keys.AUTO_BACKUP_INCLUDE_SETTINGS] ?: true,
+            autoBackupIncludePinned = prefs[Keys.AUTO_BACKUP_INCLUDE_PINNED] ?: true,
+            lastAutoBackupTimestamp = prefs[Keys.LAST_AUTO_BACKUP_TIMESTAMP] ?: 0L,
             isLoaded = true
         )
     }
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) = updatePreference(Keys.AUTO_BACKUP_ENABLED, enabled)
+    suspend fun setAutoBackupFrequency(frequency: AutoBackupFrequency) = updatePreference(Keys.AUTO_BACKUP_FREQUENCY, frequency.name)
+    suspend fun setAutoBackupIncludePlaylists(include: Boolean) = updatePreference(Keys.AUTO_BACKUP_INCLUDE_PLAYLISTS, include)
+    suspend fun setAutoBackupIncludeSettings(include: Boolean) = updatePreference(Keys.AUTO_BACKUP_INCLUDE_SETTINGS, include)
+    suspend fun setAutoBackupIncludePinned(include: Boolean) = updatePreference(Keys.AUTO_BACKUP_INCLUDE_PINNED, include)
+    suspend fun setLastAutoBackupTimestamp(timestamp: Long) = updatePreference(Keys.LAST_AUTO_BACKUP_TIMESTAMP, timestamp)
 
     suspend fun setVolumeGesturesEnabled(enabled: Boolean) = updatePreference(Keys.VOLUME_GESTURES_ENABLED, enabled)
 

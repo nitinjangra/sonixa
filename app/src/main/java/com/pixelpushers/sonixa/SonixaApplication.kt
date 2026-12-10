@@ -9,6 +9,7 @@ import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.util.LocalLogger
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -20,12 +21,20 @@ class SonixaApplication : Application(), ImageLoaderFactory {
     @Inject
     lateinit var notificationRepository: NotificationRepository
 
+    @Inject
+    lateinit var backupManager: com.pixelpushers.sonixa.util.BackupManager
+
     override fun onCreate() {
         super.onCreate()
         localLogger.log("App", "Sonixa Application created & local crash logger initialized.")
 
         // Automatically prune app cache on startup if it exceeds 100MB
         com.pixelpushers.sonixa.util.CacheManager.autoPruneIfNeeded(this, 100L * 1024 * 1024)
+
+        // Perform background auto backup if scheduled
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            backupManager.performAutoBackupIfNeeded()
+        }
     }
 
     override fun newImageLoader(): ImageLoader {

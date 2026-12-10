@@ -205,6 +205,26 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setGaplessSeconds(seconds) }
     }
 
+    fun setAutoBackupEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAutoBackupEnabled(enabled) }
+    }
+
+    fun setAutoBackupFrequency(frequency: com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) {
+        viewModelScope.launch { settingsRepository.setAutoBackupFrequency(frequency) }
+    }
+
+    fun setAutoBackupIncludePlaylists(include: Boolean) {
+        viewModelScope.launch { settingsRepository.setAutoBackupIncludePlaylists(include) }
+    }
+
+    fun setAutoBackupIncludeSettings(include: Boolean) {
+        viewModelScope.launch { settingsRepository.setAutoBackupIncludeSettings(include) }
+    }
+
+    fun setAutoBackupIncludePinned(include: Boolean) {
+        viewModelScope.launch { settingsRepository.setAutoBackupIncludePinned(include) }
+    }
+
     fun setCrossfadeSeconds(seconds: Int) {
         viewModelScope.launch { settingsRepository.setCrossfadeSeconds(seconds) }
     }
