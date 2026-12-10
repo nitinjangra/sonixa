@@ -2,6 +2,10 @@ package com.pixelpushers.sonixa.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.repository.AppNotification
@@ -11,6 +15,7 @@ import com.pixelpushers.sonixa.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -53,6 +58,15 @@ class LibraryViewModel @Inject constructor(
 
     val songs: StateFlow<List<SongEntity>> = songDao.getAllSongs()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val pagedSongs: Flow<PagingData<SongEntity>> = Pager(
+        config = PagingConfig(
+            pageSize = 50,
+            enablePlaceholders = false,
+            maxSize = 200
+        ),
+        pagingSourceFactory = { songDao.getPagedSongs() }
+    ).flow.cachedIn(viewModelScope)
 
     val scanProgress = scanner.scanProgress
     val notifications: StateFlow<List<AppNotification>> = notificationRepository.notifications
