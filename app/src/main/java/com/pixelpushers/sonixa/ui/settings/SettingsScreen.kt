@@ -144,6 +144,11 @@ fun SettingsScreen(
     onSetMaterialYouEnabled: (Boolean) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onSetAutoBackupEnabled: (Boolean) -> Unit = {},
+    onSetAutoBackupFrequency: (com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) -> Unit = {},
+    onSetAutoBackupIncludePlaylists: (Boolean) -> Unit = {},
+    onSetAutoBackupIncludeSettings: (Boolean) -> Unit = {},
+    onSetAutoBackupIncludePinned: (Boolean) -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
@@ -188,6 +193,8 @@ fun SettingsScreen(
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
     var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
     var showUpdateCheckDialog by rememberSaveable { mutableStateOf(false) }
+    var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
+    var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -387,8 +394,9 @@ fun SettingsScreen(
 
             val showExport = matches("Export Backup", "Save playlists, settings, and pinned items to a JSON file")
             val showImport = matches("Import / Restore Backup", "Restore playlists, settings, and pinned items from a backup file")
+            val showAutoBackup = matches("Automatic scheduled backup", "Automatically create background JSON backups")
 
-            val showBackupSection = showExport || showImport
+            val showBackupSection = showExport || showImport || showAutoBackup
 
             val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
             val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
@@ -883,6 +891,27 @@ fun SettingsScreen(
                                     onClick = onRestoreBackup
                                 )
                             }
+                            if (showAutoBackup) {
+                                SettingsRowSwitch(
+                                    title = "Automatic scheduled backup",
+                                    subtitle = if (settings.autoBackupEnabled) "Enabled (${settings.autoBackupFrequency.title})" else "Automatically create background JSON backups",
+                                    checked = settings.autoBackupEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetAutoBackupEnabled
+                                )
+                                if (settings.autoBackupEnabled) {
+                                    SettingsRowClickable(
+                                        title = "Auto backup frequency",
+                                        subtitle = "Current: ${settings.autoBackupFrequency.title}",
+                                        onClick = { showAutoBackupFrequencySheet = true }
+                                    )
+                                    SettingsRowClickable(
+                                        title = "Auto backup contents",
+                                        subtitle = "Select items to include in automatic backup",
+                                        onClick = { showAutoBackupContentsSheet = true }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1035,6 +1064,29 @@ fun SettingsScreen(
                     showGaplessSecondsSheet = false
                 },
                 onDismiss = { showGaplessSecondsSheet = false }
+            )
+        }
+
+        if (showAutoBackupFrequencySheet) {
+            AutoBackupFrequencySheet(
+                currentFrequency = settings.autoBackupFrequency,
+                onSelectFrequency = {
+                    onSetAutoBackupFrequency(it)
+                    showAutoBackupFrequencySheet = false
+                },
+                onDismiss = { showAutoBackupFrequencySheet = false }
+            )
+        }
+
+        if (showAutoBackupContentsSheet) {
+            AutoBackupContentsSheet(
+                includePlaylists = settings.autoBackupIncludePlaylists,
+                includeSettings = settings.autoBackupIncludeSettings,
+                includePinned = settings.autoBackupIncludePinned,
+                onTogglePlaylists = onSetAutoBackupIncludePlaylists,
+                onToggleSettings = onSetAutoBackupIncludeSettings,
+                onTogglePinned = onSetAutoBackupIncludePinned,
+                onDismiss = { showAutoBackupContentsSheet = false }
             )
         }
 
@@ -3803,6 +3855,123 @@ fun GaplessSecondsSelectionSheet(
                     .height(50.dp)
             ) {
                 Text("Confirm", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AutoBackupFrequencySheet(
+    currentFrequency: com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency,
+    onSelectFrequency: (com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Auto Backup Frequency",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency.entries.forEach { freq ->
+                val isSelected = currentFrequency == freq
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectFrequency(freq)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = freq.title,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AutoBackupContentsSheet(
+    includePlaylists: Boolean,
+    includeSettings: Boolean,
+    includePinned: Boolean,
+    onTogglePlaylists: (Boolean) -> Unit,
+    onToggleSettings: (Boolean) -> Unit,
+    onTogglePinned: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Auto Backup Contents",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SettingsRowSwitch(
+                title = "Playlists & Tracks",
+                subtitle = "Include custom playlists and song entries",
+                checked = includePlaylists,
+                onCheckedChange = onTogglePlaylists
+            )
+            SettingsRowSwitch(
+                title = "App Settings & Theme",
+                subtitle = "Include app preferences, custom colors, and audio options",
+                checked = includeSettings,
+                onCheckedChange = onToggleSettings
+            )
+            SettingsRowSwitch(
+                title = "Pinned Items & Folders",
+                subtitle = "Include pinned artists, albums, and folder paths",
+                checked = includePinned,
+                onCheckedChange = onTogglePinned
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text("Done", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
