@@ -337,6 +337,8 @@ fun SettingsScreen(
             val showTheme = matches("Theme", themeSub)
             val showRandomTheme = matches("Generate random vector theme", "Create and save a unique random accent color")
             val showThumbnailSection = matches("Thumbnail section", "Select custom song, album, and artist thumbnails")
+            val sliderStyleSub = "${settings.sliderStyle.title} - ${settings.sliderStyle.subtitle}"
+            val showSliderStyle = matches("Progress scrubber & slider style", sliderStyleSub)
             val showMatchAlbum = matches("Match album artwork colors", "Adapt accent color to current playing track")
             val showMaterialDesign = matches("Material Design system", "Enable Material 3 components across the app")
             val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
@@ -344,7 +346,7 @@ fun SettingsScreen(
             val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
             val showHomePillLabelsSetting = matches("Show home pill text labels", "Display text labels alongside icons on Music Library section pills")
 
-            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showSliderStyle || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
@@ -475,26 +477,28 @@ fun SettingsScreen(
                                     onClick = { showThumbnailSettingsPage = true }
                                 )
                             }
-                            SettingsRowClickable(
-                                title = "Progress scrubber & slider style",
-                                subtitle = settings.sliderStyle.title + " - " + settings.sliderStyle.subtitle,
-                                trailingContent = {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = settings.sliderStyle.title,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                },
-                                onClick = { showSliderStyleSheet = true }
-                            )
+                            if (showSliderStyle) {
+                                SettingsRowClickable(
+                                    title = "Progress scrubber & slider style",
+                                    subtitle = sliderStyleSub,
+                                    trailingContent = {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = settings.sliderStyle.title,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    },
+                                    onClick = { showSliderStyleSheet = true }
+                                )
+                            }
                             if (showMatchAlbum) {
                                 SettingsRowSwitch(
                                     title = "Match album artwork colors",
