@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v2.6.0-brightgreen.svg?style=flat-square" alt="Version"/>
+  <img src="https://img.shields.io/badge/version-v2.7.0-brightgreen.svg?style=flat-square" alt="Version"/>
   <img src="https://img.shields.io/badge/platform-Android-blue.svg?style=flat-square" alt="Platform"/>
   <img src="https://img.shields.io/badge/minSdk-26%20%28Android%208.0%2B%29-orange.svg?style=flat-square" alt="Min SDK"/>
   <img src="https://img.shields.io/badge/Compose-Material%203-purple.svg?style=flat-square" alt="Jetpack Compose"/>
@@ -20,7 +20,7 @@
 
 ## 📑 Table of Contents
 
-- [✨ Key Features](#-key-features-v260)
+- [✨ Key Features](#-key-features-v270)
 - [🏛️ Architecture & Tech Stack](#️-architecture--tech-stack)
 - [📦 Project Structure](#-project-structure)
 - [🚀 Getting Started](#-getting-started)
@@ -31,7 +31,7 @@
 
 ---
 
-## ✨ Key Features (v2.6.0)
+## ✨ Key Features (v2.7.0)
 
 ### 🎧 Audiophile Playback & ReplayGain
 - **High-Resolution Support**: Flawless playback of FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.

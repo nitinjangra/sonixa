@@ -17,6 +17,36 @@ object ChangelogProvider {
 
     val history: List<VersionReleaseNotes> = listOf(
         VersionReleaseNotes(
+            versionCode = 9,
+            versionName = "2.7.0",
+            releaseDate = "2026-12-07",
+            highlightBadges = listOf("Android Auto", "Paging 3", "Auto Backup", "Update Frequency", "Slider Previews", "Revolving CD"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "🚗 Android Auto & Performance",
+                    items = listOf(
+                        "Full Android Auto support via Media3 MediaLibraryService and MediaLibrarySession with automotive media browse tree.",
+                        "Paging 3 UI integration (LazyPagingItems) for constant O(1) memory usage across massive libraries (50,000+ tracks)."
+                    )
+                ),
+                FeatureCategory(
+                    title = "📦 Backup & Auto-Updates",
+                    items = listOf(
+                        "Automatic scheduled backup functionality with configurable frequency (Daily, Weekly, Monthly) and selective content filters.",
+                        "Configurable update check frequency (Daily, Weekly, Monthly, Manual Only) with background notification scheduler."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎛️ Audiophile UI & DSP Polish",
+                    items = listOf(
+                        "Live Canvas visual previews for all slider styles in the selection sheet and settings row.",
+                        "Revolving CD / Vinyl record disk thumbnail in the Now Playing mini player pill with center spindle hole.",
+                        "Configurable gapless transition duration slider (2 to 10 seconds)."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
             versionCode = 8,
             versionName = "2.6.0",
             releaseDate = "2026-12-07",

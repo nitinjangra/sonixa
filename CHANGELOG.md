@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.7.0] - 2026-12-07
+
+### Added
+- **Android Auto Support**:
+  - Full Android Auto support via Media3 `MediaLibraryService` and `MediaLibrarySession` with automotive media browse tree.
+- **Paging 3 UI Performance**:
+  - Room `PagingSource` (`getPagedSongs`) wired with `LazyPagingItems` (`SongsListPaging`) for constant $O(1)$ memory usage across massive libraries (50,000+ tracks).
+- **Automatic Scheduled Backup**:
+  - Background backup manager with configurable frequency (Daily, Weekly, Monthly) and selective content filters (Playlists, Settings, Pinned items).
+- **Configurable Update Check Frequency & Notifications**:
+  - Automatic background update checks with frequency settings (Daily, Weekly, Monthly, Manual Only) and notification support.
+- **Visual Slider Style Previews & Revolving CD Thumbnail**:
+  - Live Canvas previews for all slider styles in selection sheets and settings rows, and revolving CD / Vinyl record disk thumbnail in the Now Playing mini player pill.
+- **Configurable Gapless Duration Slider & RTL Localization**:
+  - Material 3 discrete slider (2 to 10 seconds) for gapless transition overlap, plus multi-language scaling and RTL mirroring support.
+
+---
+
 ## [2.6.0] - 2026-12-07
 
 ### Added
