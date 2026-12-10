@@ -572,6 +572,10 @@ fun PlaylistsScreen(
                 isNowPlayingPillPresent = isNowPlayingPillPresent,
                 handOrientation = handOrientation,
                 materialDesignEnabled = materialDesignEnabled,
+                defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                customSongThumbnailUri = customSongThumbnailUri,
+                defaultAlbumThumbnailIndex = defaultAlbumThumbnailIndex,
+                customAlbumThumbnailUri = customAlbumThumbnailUri,
                 onReorderPlaylistSongs = onReorderPlaylistSongs
             )
         }
@@ -593,6 +597,10 @@ fun PlaylistsScreen(
                 isNowPlayingPillPresent = isNowPlayingPillPresent,
                 handOrientation = handOrientation,
                 materialDesignEnabled = materialDesignEnabled,
+                defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                customSongThumbnailUri = customSongThumbnailUri,
+                defaultAlbumThumbnailIndex = defaultAlbumThumbnailIndex,
+                customAlbumThumbnailUri = customAlbumThumbnailUri,
                 onReorderPlaylistSongs = onReorderPlaylistSongs
             )
         }
@@ -751,7 +759,11 @@ fun PlaylistDetailOverlay(
     onReorderPlaylistSongs: (Long, List<SongEntity>) -> Unit = { _, _ -> },
     isNowPlayingPillPresent: Boolean = false,
     handOrientation: HandOrientation = HandOrientation.RIGHT,
-    materialDesignEnabled: Boolean = true
+    materialDesignEnabled: Boolean = true,
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null
 ) {
     var showAddSongsSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -856,18 +868,21 @@ fun PlaylistDetailOverlay(
                     }
                 } else {
                     val firstArtworkUri = songs.firstOrNull { !it.artworkUri.isNullOrEmpty() }?.artworkUri
-                    if (!firstArtworkUri.isNullOrEmpty()) {
+                    var isError by remember(firstArtworkUri) { mutableStateOf(false) }
+                    if (!firstArtworkUri.isNullOrEmpty() && !isError) {
                         AsyncImage(
                             model = firstArtworkUri,
                             contentDescription = title,
                             contentScale = ContentScale.Crop,
+                            onError = { isError = true },
                             modifier = Modifier
                                 .size(100.dp)
                                 .clip(RoundedCornerShape(20.dp))
                         )
                     } else {
                         DefaultAlbumArtPlaceholder(
-                            styleIndex = playlistEntity.id.toInt() % 6,
+                            styleIndex = defaultAlbumThumbnailIndex,
+                            customUri = customAlbumThumbnailUri,
                             modifier = Modifier
                                 .size(100.dp)
                                 .clip(RoundedCornerShape(20.dp)),
@@ -990,6 +1005,8 @@ fun PlaylistDetailOverlay(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
+                                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                    customSongThumbnailUri = customSongThumbnailUri,
                                     onClick = { onSongClick(song, songs) }
                                 )
                             }
