@@ -292,6 +292,17 @@ class MusicPlayerManager @Inject constructor(
         }
     }
 
+    fun removeItemFromQueue(index: Int, updatedQueue: List<SongEntity>) {
+        val controller = mediaController
+        if (controller != null && index in 0 until controller.mediaItemCount) {
+            currentQueue = updatedQueue
+            controller.removeMediaItem(index)
+        } else if (updatedQueue.isNotEmpty()) {
+            val newIndex = index.coerceIn(0, updatedQueue.size - 1)
+            playQueue(updatedQueue, newIndex)
+        }
+    }
+
     fun togglePlayPause() {
         val controller = mediaController ?: return
         if (controller.isPlaying) {
