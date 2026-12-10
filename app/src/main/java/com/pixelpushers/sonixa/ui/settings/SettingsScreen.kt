@@ -1263,7 +1263,7 @@ fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
 @Composable
 fun SettingsSectionHeader(title: String) {
     val (icon, badgeColor) = when (title.uppercase()) {
-        "APPEARANCE" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
+        "APPEARANCE", "APPEARANCE & THEME" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
         "PLAYBACK & CONTROLS", "PLAYBACK" -> Icons.Default.PlayArrow to Color(0xFF3B82F6)
         "AUDIO & ENGINE", "AUDIO & QUALITY" -> Icons.Default.GraphicEq to Color(0xFF10B981)
         "LIBRARY & SCANNING", "LIBRARY" -> Icons.Default.LibraryMusic to Color(0xFFF59E0B)
