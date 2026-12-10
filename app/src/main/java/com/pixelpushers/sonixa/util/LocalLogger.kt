@@ -85,7 +85,20 @@ class LocalLogger @Inject constructor(
 
     fun analyzeLogs(): LogDiagnosticResult {
         val rawLogs = getLogs()
-        if (rawLogs.isBlank() || rawLogs.startsWith("No logs recorded yet.") || rawLogs.startsWith("Error reading logs:")) {
+        if (rawLogs.startsWith("Error reading logs:")) {
+            return LogDiagnosticResult(
+                category = IssueCategory.NEEDS_DEVELOPER_ATTENTION,
+                headline = "Log Analysis Unavailable ⚠️",
+                summary = rawLogs,
+                userActionRecommendation = "Unable to read the log file due to a file system or read error.",
+                developerShareRecommendation = "Report this log reading error to the developer if the issue persists.",
+                errorCount = 1,
+                crashCount = 0,
+                recentErrorDetails = listOf(rawLogs)
+            )
+        }
+
+        if (rawLogs.isBlank() || rawLogs.startsWith("No logs recorded yet.")) {
             return LogDiagnosticResult(
                 category = IssueCategory.ALL_SYSTEMS_NORMAL,
                 headline = "No Logs Recorded Yet",
