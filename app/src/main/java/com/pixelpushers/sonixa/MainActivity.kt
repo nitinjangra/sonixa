@@ -406,6 +406,9 @@ fun MainAppContent(
                 isSetupBypassed = true
                 settingsViewModel.completeSetup()
                 showCongratulationBanner = true
+            },
+            onDeferSetup = {
+                isSetupBypassed = true
             }
         )
     } else {

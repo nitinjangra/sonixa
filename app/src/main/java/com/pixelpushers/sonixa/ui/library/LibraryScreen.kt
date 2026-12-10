@@ -351,7 +351,7 @@ fun LibraryScreen(
                 )
             }
 
-            if (!isSetupCompleted && songs.isNotEmpty()) {
+            if (!isSetupCompleted) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
