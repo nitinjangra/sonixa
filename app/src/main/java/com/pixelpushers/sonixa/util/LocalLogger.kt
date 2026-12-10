@@ -125,6 +125,18 @@ class LocalLogger @Inject constructor(
             msg.startsWith("Permission denied") || msg.startsWith("FILE_NOT_FOUND") || msg.startsWith("ENOENT")
         }
 
+        val recentErrorDetails = lines.filter { line ->
+            val msg = line.substringAfter("]: ", line)
+            msg.startsWith("--- CRASH at") || 
+            msg.startsWith("UncaughtException") || 
+            msg.startsWith("Playback Error") || 
+            msg.startsWith("Scan failed") || 
+            msg.startsWith("Exception in playQueue") || 
+            msg.startsWith("Permission denied") || 
+            msg.startsWith("FILE_NOT_FOUND") || 
+            msg.startsWith("ENOENT")
+        }.takeLast(4)
+
         val crashCount = crashLines.size
         val errorCount = playbackErrorLines.size
 
@@ -137,7 +149,7 @@ class LocalLogger @Inject constructor(
                 developerShareRecommendation = "Yes, please share this log report with the developer so the unhandled exception can be fixed.",
                 errorCount = errorCount,
                 crashCount = crashCount,
-                recentErrorDetails = (crashLines + playbackErrorLines).takeLast(4)
+                recentErrorDetails = recentErrorDetails
             )
         }
 
@@ -150,7 +162,7 @@ class LocalLogger @Inject constructor(
                 developerShareRecommendation = "Needs your attention first. Share with developer only if files exist in storage and permissions are granted.",
                 errorCount = errorCount,
                 crashCount = 0,
-                recentErrorDetails = permissionIoErrorLines.takeLast(4)
+                recentErrorDetails = recentErrorDetails
             )
         }
 
@@ -163,7 +175,7 @@ class LocalLogger @Inject constructor(
                 developerShareRecommendation = "Yes, share this report with the developer if playback continues to fail after rescanning.",
                 errorCount = errorCount,
                 crashCount = 0,
-                recentErrorDetails = playbackErrorLines.takeLast(4)
+                recentErrorDetails = recentErrorDetails
             )
         }
 
