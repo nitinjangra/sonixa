@@ -3272,6 +3272,19 @@ fun AlphabetFastScroller(
             .fillMaxHeight()
             .padding(vertical = 100.dp, horizontal = 4.dp)
             .pointerInput(alphabetList) {
+                detectTapGestures(
+                    onPress = { offset ->
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val letter = alphabetList[index]
+                        activeLetter = letter
+                        onLetterSelected(letter)
+                        tryAwaitRelease()
+                        activeLetter = null
+                    }
+                )
+            }
+            .pointerInput(alphabetList) {
                 detectVerticalDragGestures(
                     onDragStart = { offset ->
                         val itemHeight = size.height / alphabetList.size
@@ -3298,7 +3311,6 @@ fun AlphabetFastScroller(
         // Track Background Container
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier
                 .fillMaxHeight()
                 .width(24.dp)
@@ -3315,23 +3327,31 @@ fun AlphabetFastScroller(
                     BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
                     RoundedCornerShape(12.dp)
                 )
-                .padding(vertical = 6.dp)
+                .padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
             alphabetList.forEach { char ->
                 val isActive = activeLetter == char
                 Box(
                     modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent),
+                        .weight(1f)
+                        .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = char.toString(),
-                        fontSize = if (isActive) 11.sp else 9.sp,
-                        fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold,
-                        color = if (isActive) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = char.toString(),
+                            fontSize = if (isActive) 11.sp else 9.sp,
+                            fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold,
+                            color = if (isActive) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                        )
+                    }
                 }
             }
         }
