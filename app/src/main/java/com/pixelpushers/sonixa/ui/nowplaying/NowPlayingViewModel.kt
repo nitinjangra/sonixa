@@ -323,9 +323,7 @@ class NowPlayingViewModel @Inject constructor(
             currentIndex = newIndex,
             currentSong = newCurrentSong
         )
-        if (updatedQueue.isNotEmpty()) {
-            musicPlayerManager.playQueue(updatedQueue, newIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
-        }
+        musicPlayerManager.removeItemFromQueue(index, updatedQueue)
     }
 
     fun clearQueue() {
