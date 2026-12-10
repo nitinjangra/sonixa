@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
@@ -71,6 +72,7 @@ import androidx.compose.material3.CheckboxDefaults
 import com.pixelpushers.sonixa.ui.components.materialPressScale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -79,6 +81,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -86,6 +89,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -117,6 +121,7 @@ fun SettingsScreen(
     onSetTheme: (AppTheme) -> Unit,
     onSetMatchAlbumColors: (Boolean) -> Unit,
     onSetGaplessPlayback: (Boolean) -> Unit,
+    onSetGaplessSeconds: (Int) -> Unit = {},
     onSetHighResOutput: (Boolean) -> Unit,
     onSetShowFormatBadges: (Boolean) -> Unit,
     onSetExcludeHiddenFolders: (Boolean) -> Unit,
@@ -139,6 +144,13 @@ fun SettingsScreen(
     onSetMaterialYouEnabled: (Boolean) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onSetAutoBackupEnabled: (Boolean) -> Unit = {},
+    onSetAutoBackupFrequency: (com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) -> Unit = {},
+    onSetAutoBackupIncludePlaylists: (Boolean) -> Unit = {},
+    onSetAutoBackupIncludeSettings: (Boolean) -> Unit = {},
+    onSetAutoBackupIncludePinned: (Boolean) -> Unit = {},
+    onSetUpdateNotificationsEnabled: (Boolean) -> Unit = {},
+    onSetUpdateCheckFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
@@ -177,10 +189,15 @@ fun SettingsScreen(
     var showLibraryViewSettingsPage by rememberSaveable { mutableStateOf(false) }
     var showThumbnailSettingsPage by rememberSaveable { mutableStateOf(false) }
     var showDefaultSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
+    var showGaplessSecondsSheet by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showLogDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
     var showDuplicateFilesDialog by rememberSaveable { mutableStateOf(false) }
     var showVersionHistorySheet by rememberSaveable { mutableStateOf(false) }
+    var showUpdateCheckDialog by rememberSaveable { mutableStateOf(false) }
+    var showUpdateFrequencySheet by rememberSaveable { mutableStateOf(false) }
+    var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
+    var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -334,6 +351,8 @@ fun SettingsScreen(
             val showTheme = matches("Theme", themeSub)
             val showRandomTheme = matches("Generate random vector theme", "Create and save a unique random accent color")
             val showThumbnailSection = matches("Thumbnail section", "Select custom song, album, and artist thumbnails")
+            val sliderStyleSub = "${settings.sliderStyle.title} - ${settings.sliderStyle.subtitle}"
+            val showSliderStyle = matches("Progress scrubber & slider style", sliderStyleSub)
             val showMatchAlbum = matches("Match album artwork colors", "Adapt accent color to current playing track")
             val showMaterialDesign = matches("Material Design system", "Enable Material 3 components across the app")
             val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
@@ -341,7 +360,7 @@ fun SettingsScreen(
             val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
             val showHomePillLabelsSetting = matches("Show home pill text labels", "Display text labels alongside icons on Music Library section pills")
 
-            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showSliderStyle || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
@@ -378,15 +397,19 @@ fun SettingsScreen(
 
             val showExport = matches("Export Backup", "Save playlists, settings, and pinned items to a JSON file")
             val showImport = matches("Import / Restore Backup", "Restore playlists, settings, and pinned items from a backup file")
+            val showAutoBackup = matches("Automatic scheduled backup", "Automatically create background JSON backups")
 
-            val showBackupSection = showExport || showImport
+            val showBackupSection = showExport || showImport || showAutoBackup
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.6.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.7.0")
+            val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
+            val showUpdateNotifications = matches("Update notifications", "Receive notifications when new app releases are found")
+            val showUpdateFrequency = matches("Update check frequency", "Frequency: ${settings.updateCheckFrequency.title}")
             val showVersionHistory = matches("Version History & Release Notes", "View changelogs and release notes for all versions")
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showVersionHistory || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showCheckUpdates || showUpdateNotifications || showUpdateFrequency || showVersionHistory || showPrivacy || showMadeWithLove
 
             val showFeedback = matches("Send Feedback", "Share your thoughts, suggestions, or report bugs")
             val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
@@ -471,26 +494,22 @@ fun SettingsScreen(
                                     onClick = { showThumbnailSettingsPage = true }
                                 )
                             }
-                            SettingsRowClickable(
-                                title = "Progress scrubber & slider style",
-                                subtitle = settings.sliderStyle.title + " - " + settings.sliderStyle.subtitle,
-                                trailingContent = {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = settings.sliderStyle.title,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                            if (showSliderStyle) {
+                                SettingsRowClickable(
+                                    title = "Progress scrubber & slider style",
+                                    subtitle = sliderStyleSub,
+                                    trailingContent = {
+                                        SliderStylePreviewCanvas(
+                                            style = settings.sliderStyle,
+                                            progress = 0.65f,
+                                            modifier = Modifier
+                                                .width(80.dp)
+                                                .height(24.dp)
                                         )
-                                    }
-                                },
-                                onClick = { showSliderStyleSheet = true }
-                            )
+                                    },
+                                    onClick = { showSliderStyleSheet = true }
+                                )
+                            }
                             if (showMatchAlbum) {
                                 SettingsRowSwitch(
                                     title = "Match album artwork colors",
@@ -616,6 +635,12 @@ fun SettingsScreen(
                                     subtitle = "Seamless transition between tracks",
                                     checked = settings.gaplessPlayback,
                                     onCheckedChange = onSetGaplessPlayback
+                                )
+                                SettingsRowClickable(
+                                    title = "Gapless transition duration",
+                                    subtitle = "${settings.gaplessSeconds} seconds transition overlap",
+                                    enabled = settings.gaplessPlayback,
+                                    onClick = { showGaplessSecondsSheet = true }
                                 )
                             }
                             if (showHaptic) {
@@ -865,6 +890,27 @@ fun SettingsScreen(
                                     onClick = onRestoreBackup
                                 )
                             }
+                            if (showAutoBackup) {
+                                SettingsRowSwitch(
+                                    title = "Automatic scheduled backup",
+                                    subtitle = if (settings.autoBackupEnabled) "Enabled (${settings.autoBackupFrequency.title})" else "Automatically create background JSON backups",
+                                    checked = settings.autoBackupEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetAutoBackupEnabled
+                                )
+                                if (settings.autoBackupEnabled) {
+                                    SettingsRowClickable(
+                                        title = "Auto backup frequency",
+                                        subtitle = "Current: ${settings.autoBackupFrequency.title}",
+                                        onClick = { showAutoBackupFrequencySheet = true }
+                                    )
+                                    SettingsRowClickable(
+                                        title = "Auto backup contents",
+                                        subtitle = "Select items to include in automatic backup",
+                                        onClick = { showAutoBackupContentsSheet = true }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -879,8 +925,31 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.6.0",
+                                    subtitle = "Hi-Res Music Player\nv2.7.0",
                                     onClick = { }
+                                )
+                            }
+                            if (showCheckUpdates) {
+                                SettingsRowClickable(
+                                    title = "Check for updates 🔄",
+                                    subtitle = "Connect to internet & check GitHub for latest release",
+                                    onClick = { showUpdateCheckDialog = true }
+                                )
+                            }
+                            if (showUpdateNotifications) {
+                                SettingsRowSwitch(
+                                    title = "Update notifications",
+                                    subtitle = "Receive notifications when new app releases are found",
+                                    checked = settings.updateNotificationsEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetUpdateNotificationsEnabled
+                                )
+                            }
+                            if (showUpdateFrequency) {
+                                SettingsRowClickable(
+                                    title = "Update check frequency",
+                                    subtitle = "Frequency: ${settings.updateCheckFrequency.title}",
+                                    onClick = { showUpdateFrequencySheet = true }
                                 )
                             }
                             if (showVersionHistory) {
@@ -929,7 +998,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.6.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.7.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)
@@ -993,6 +1062,57 @@ fun SettingsScreen(
                     showThemeSheet = false
                 },
                 onDismiss = { showThemeSheet = false }
+            )
+        }
+
+        if (showUpdateCheckDialog) {
+            UpdateCheckDialog(
+                onDismiss = { showUpdateCheckDialog = false }
+            )
+        }
+
+        if (showUpdateFrequencySheet) {
+            UpdateCheckFrequencySheet(
+                currentFrequency = settings.updateCheckFrequency,
+                onSelectFrequency = {
+                    onSetUpdateCheckFrequency(it)
+                    showUpdateFrequencySheet = false
+                },
+                onDismiss = { showUpdateFrequencySheet = false }
+            )
+        }
+
+        if (showGaplessSecondsSheet) {
+            GaplessSecondsSelectionSheet(
+                currentSeconds = settings.gaplessSeconds,
+                onSelectSeconds = {
+                    onSetGaplessSeconds(it)
+                    showGaplessSecondsSheet = false
+                },
+                onDismiss = { showGaplessSecondsSheet = false }
+            )
+        }
+
+        if (showAutoBackupFrequencySheet) {
+            AutoBackupFrequencySheet(
+                currentFrequency = settings.autoBackupFrequency,
+                onSelectFrequency = {
+                    onSetAutoBackupFrequency(it)
+                    showAutoBackupFrequencySheet = false
+                },
+                onDismiss = { showAutoBackupFrequencySheet = false }
+            )
+        }
+
+        if (showAutoBackupContentsSheet) {
+            AutoBackupContentsSheet(
+                includePlaylists = settings.autoBackupIncludePlaylists,
+                includeSettings = settings.autoBackupIncludeSettings,
+                includePinned = settings.autoBackupIncludePinned,
+                onTogglePlaylists = onSetAutoBackupIncludePlaylists,
+                onToggleSettings = onSetAutoBackupIncludeSettings,
+                onTogglePinned = onSetAutoBackupIncludePinned,
+                onDismiss = { showAutoBackupContentsSheet = false }
             )
         }
 
@@ -1246,7 +1366,7 @@ fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
 @Composable
 fun SettingsSectionHeader(title: String) {
     val (icon, badgeColor) = when (title.uppercase()) {
-        "APPEARANCE" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
+        "APPEARANCE", "APPEARANCE & THEME" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
         "PLAYBACK & CONTROLS", "PLAYBACK" -> Icons.Default.PlayArrow to Color(0xFF3B82F6)
         "AUDIO & ENGINE", "AUDIO & QUALITY" -> Icons.Default.GraphicEq to Color(0xFF10B981)
         "LIBRARY & SCANNING", "LIBRARY" -> Icons.Default.LibraryMusic to Color(0xFFF59E0B)
@@ -3443,17 +3563,20 @@ fun LogDiagnosticsDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val logs = localLogger?.getLogs() ?: "No logs"
+                    val rawLogs = localLogger?.getLogs() ?: "No logs"
+                    val boundedLogs = if (rawLogs.length > 64_000) rawLogs.takeLast(64_000) else rawLogs
                     val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Log Diagnostic Report")
                         putExtra(
                             android.content.Intent.EXTRA_TEXT,
-                            "--- Diagnostic Summary ---\n${diagnostic.headline}\n${diagnostic.summary}\n\nUser Action: ${diagnostic.userActionRecommendation}\nDeveloper Share Recommendation: ${diagnostic.developerShareRecommendation}\n\n--- Full Logs ---\n$logs"
+                            "--- Diagnostic Summary ---\n${diagnostic.headline}\n${diagnostic.summary}\n\nUser Action: ${diagnostic.userActionRecommendation}\nDeveloper Share Recommendation: ${diagnostic.developerShareRecommendation}\n\n--- Logs ---\n$boundedLogs"
                         )
                     }
                     val shareIntent = android.content.Intent.createChooser(sendIntent, "Share Log Report")
-                    context.startActivity(shareIntent)
+                    try {
+                        context.startActivity(shareIntent)
+                    } catch (_: Exception) {}
                 }
             ) {
                 Text("Share Report")
@@ -3497,33 +3620,584 @@ fun SliderStyleSheet(
 
             com.pixelpushers.sonixa.data.preferences.SliderStyle.entries.forEach { style ->
                 val isSelected = currentStyle == style
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        .clickable {
+                            onSelectStyle(style)
+                            onDismiss()
+                        }
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = style.title,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = style.subtitle,
+                                fontSize = 12.sp,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Selected",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Live Visual Preview Canvas of the Slider Style
+                    SliderStylePreviewCanvas(
+                        style = style,
+                        progress = 0.62f,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun SliderStylePreviewCanvas(
+    style: com.pixelpushers.sonixa.data.preferences.SliderStyle,
+    progress: Float = 0.60f,
+    modifier: Modifier = Modifier
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+
+    androidx.compose.foundation.Canvas(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.2f))
+            .padding(horizontal = 8.dp)
+    ) {
+        when (style) {
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.WAVEFORM_AMPLITUDE -> {
+                val barCount = 26
+                val widthPerBar = size.width / barCount
+                val barWidth = widthPerBar * 0.65f
+                val maxBarHeight = size.height * 0.80f
+                val pseudoAmplitudes = listOf(
+                    0.4f, 0.7f, 0.5f, 0.9f, 0.3f, 0.8f, 0.6f, 1.0f,
+                    0.4f, 0.7f, 0.9f, 0.5f, 0.8f, 0.3f, 0.6f, 0.9f,
+                    0.5f, 0.8f, 0.4f, 0.7f, 0.3f, 0.6f, 0.5f, 0.8f,
+                    0.6f, 0.9f
+                )
+
+                pseudoAmplitudes.forEachIndexed { index, amp ->
+                    val barFraction = (index + 1).toFloat() / barCount
+                    val isPlayed = barFraction <= progress
+                    val color = if (isPlayed) primaryColor else inactiveColor
+
+                    val barHeight = maxBarHeight * amp
+                    val left = index * widthPerBar + (widthPerBar - barWidth) / 2f
+                    val top = (size.height - barHeight) / 2f
+
+                    drawRoundRect(
+                        color = color,
+                        topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f, barWidth / 2f)
+                    )
+                }
+            }
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.MODERN_PULSE_LINE -> {
+                val trackHeight = 4.dp.toPx()
+                val activeHeight = 7.dp.toPx()
+                val centerY = size.height / 2f
+                val playedWidth = size.width * progress
+
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                )
+
+                if (playedWidth > 0f) {
+                    drawRoundRect(
+                        color = primaryColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - activeHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(playedWidth, activeHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(activeHeight / 2f, activeHeight / 2f)
+                    )
+                }
+
+                drawCircle(
+                    color = primaryColor,
+                    radius = 6.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(playedWidth.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), centerY)
+                )
+            }
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.NEON_GLOW_CAPSULE -> {
+                val trackHeight = 10.dp.toPx()
+                val centerY = size.height / 2f
+                val playedWidth = size.width * progress
+
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                )
+
+                if (playedWidth > 0f) {
+                    drawRoundRect(
+                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            colors = listOf(primaryColor.copy(alpha = 0.7f), primaryColor)
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(playedWidth, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+                }
+
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = androidx.compose.ui.geometry.Offset((playedWidth - 6.dp.toPx()).coerceIn(0f, size.width - 12.dp.toPx()), centerY - 7.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(12.dp.toPx(), 14.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                )
+            }
+
+            com.pixelpushers.sonixa.data.preferences.SliderStyle.CLASSIC_DOT_LINE -> {
+                val trackHeight = 3.dp.toPx()
+                val centerY = size.height / 2f
+                val playedWidth = size.width * progress
+
+                drawRoundRect(
+                    color = inactiveColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                )
+
+                if (playedWidth > 0f) {
+                    drawRoundRect(
+                        color = primaryColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, centerY - trackHeight / 2f),
+                        size = androidx.compose.ui.geometry.Size(playedWidth, trackHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f, trackHeight / 2f)
+                    )
+                }
+
+                drawCircle(
+                    color = primaryColor,
+                    radius = 5.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(playedWidth.coerceIn(5.dp.toPx(), size.width - 5.dp.toPx()), centerY)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun UpdateCheckDialog(
+    onDismiss: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var resultState by remember { mutableStateOf<com.pixelpushers.sonixa.util.UpdateCheckResult?>(null) }
+    var isChecking by remember { mutableStateOf(true) }
+    var checkCount by remember { mutableStateOf(0) }
+
+    LaunchedEffect(checkCount) {
+        isChecking = true
+        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.7.0")
+        isChecking = false
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Check for Updates",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (isChecking) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Triggering internet connection...\nChecking GitHub for the latest release",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    when (val res = resultState) {
+                        is com.pixelpushers.sonixa.util.UpdateCheckResult.UpdateAvailable -> {
+                            Text(
+                                text = "New Version Available: v${res.latestVersionName} 🚀",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Release Notes:\n${res.releaseNotes}",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .heightIn(max = 200.dp)
+                                    .verticalScroll(rememberScrollState())
+                            )
+                        }
+
+                        is com.pixelpushers.sonixa.util.UpdateCheckResult.UpToDate -> {
+                            Text(
+                                text = "You're on the Latest Version! ✨",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Sonixa v${res.currentVersionName} is up to date. No new releases found on GitHub.",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        is com.pixelpushers.sonixa.util.UpdateCheckResult.Error -> {
+                            Text(
+                                text = "Connection Failed ⚠️",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = res.message,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        null -> {}
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (!isChecking) {
+                when (val res = resultState) {
+                    is com.pixelpushers.sonixa.util.UpdateCheckResult.UpdateAvailable -> {
+                        Button(
+                            onClick = {
+                                try {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(res.downloadUrl))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {}
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("Download Update", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    is com.pixelpushers.sonixa.util.UpdateCheckResult.Error -> {
+                        Button(
+                            onClick = { checkCount++ },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("Retry", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    is com.pixelpushers.sonixa.util.UpdateCheckResult.UpToDate -> {
+                        Button(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text("OK", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    null -> {}
+                }
+            }
+        },
+        dismissButton = {
+            if (!isChecking && (resultState is com.pixelpushers.sonixa.util.UpdateCheckResult.UpdateAvailable || resultState is com.pixelpushers.sonixa.util.UpdateCheckResult.Error)) {
+                TextButton(onClick = onDismiss) {
+                    Text("Close")
+                }
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GaplessSecondsSelectionSheet(
+    currentSeconds: Int,
+    onSelectSeconds: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var sliderValue by remember(currentSeconds) { mutableFloatStateOf(currentSeconds.toFloat().coerceIn(2f, 10f)) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Gapless Transition Duration",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "${sliderValue.toInt()} seconds",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Slider(
+                value = sliderValue,
+                onValueChange = { sliderValue = it },
+                onValueChangeFinished = {
+                    onSelectSeconds(sliderValue.toInt())
+                },
+                valueRange = 2f..10f,
+                steps = 7, // 2, 3, 4, 5, 6, 7, 8, 9, 10
+                colors = androidx.compose.material3.SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = {
+                    onSelectSeconds(sliderValue.toInt())
+                    onDismiss()
+                },
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text("Confirm", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AutoBackupFrequencySheet(
+    currentFrequency: com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency,
+    onSelectFrequency: (com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Auto Backup Frequency",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency.entries.forEach { freq ->
+                val isSelected = currentFrequency == freq
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                         .clickable {
-                            onSelectStyle(style)
+                            onSelectFrequency(freq)
                             onDismiss()
                         }
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = style.title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = style.subtitle,
-                            fontSize = 13.sp,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    Text(
+                        text = freq.title,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AutoBackupContentsSheet(
+    includePlaylists: Boolean,
+    includeSettings: Boolean,
+    includePinned: Boolean,
+    onTogglePlaylists: (Boolean) -> Unit,
+    onToggleSettings: (Boolean) -> Unit,
+    onTogglePinned: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Auto Backup Contents",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SettingsRowSwitch(
+                title = "Playlists & Tracks",
+                subtitle = "Include custom playlists and song entries",
+                checked = includePlaylists,
+                onCheckedChange = onTogglePlaylists
+            )
+            SettingsRowSwitch(
+                title = "App Settings & Theme",
+                subtitle = "Include app preferences, custom colors, and audio options",
+                checked = includeSettings,
+                onCheckedChange = onToggleSettings
+            )
+            SettingsRowSwitch(
+                title = "Pinned Items & Folders",
+                subtitle = "Include pinned artists, albums, and folder paths",
+                checked = includePinned,
+                onCheckedChange = onTogglePinned
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text("Done", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UpdateCheckFrequencySheet(
+    currentFrequency: com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency,
+    onSelectFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Update Check Frequency",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency.entries.forEach { freq ->
+                val isSelected = currentFrequency == freq
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectFrequency(freq)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = freq.title,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
                     if (isSelected) {
                         Icon(
                             imageVector = Icons.Default.Check,
