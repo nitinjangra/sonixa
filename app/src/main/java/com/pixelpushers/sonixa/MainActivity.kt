@@ -632,7 +632,11 @@ fun MainAppContent(
                 }
 
                 // Floating Glass Pills (Mini Player pinned, Navigation Bar scroll-hiding)
-                val isMiniPlayerVisible = activeOverlay == ScreenOverlay.NONE && playerState.currentSong != null
+                var isMiniPlayerDismissed by remember { mutableStateOf(false) }
+                LaunchedEffect(playerState.currentSong?.id) {
+                    isMiniPlayerDismissed = false
+                }
+                val isMiniPlayerVisible = !isMiniPlayerDismissed && activeOverlay == ScreenOverlay.NONE && playerState.currentSong != null
                 val isNavPillVisible = activeOverlay == ScreenOverlay.NONE && isPillVisibleByScroll
 
                 Column(
@@ -669,6 +673,7 @@ fun MainAppContent(
                             isSleepTimerActive = playerState.isSleepTimerActive,
                             sleepTimerRemainingMs = playerState.sleepTimerRemainingMs,
                             onClick = { activeOverlay = ScreenOverlay.NOW_PLAYING },
+                            onDismiss = { isMiniPlayerDismissed = true },
                             onToggleFavorite = { nowPlayingViewModel.toggleFavorite() }
                         )
                     }

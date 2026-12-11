@@ -22,6 +22,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.Box
@@ -89,6 +90,7 @@ fun MiniPlayerPill(
     isSleepTimerActive: Boolean = false,
     sleepTimerRemainingMs: Long = 0L,
     onClick: () -> Unit,
+    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier,
     onToggleFavorite: () -> Unit = {}
 ) {
@@ -118,9 +120,27 @@ fun MiniPlayerPill(
         }
     }
 
+    var verticalDragY by remember { mutableFloatStateOf(0f) }
+
     val pillModifier = if (swipeGesturesEnabled) {
         Modifier
             .fillMaxSize()
+            .pointerInput(song) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, dragAmount ->
+                        if (dragAmount > 0) {
+                            verticalDragY += dragAmount
+                        }
+                    },
+                    onDragEnd = {
+                        if (verticalDragY > 70f) {
+                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onDismiss()
+                        }
+                        verticalDragY = 0f
+                    }
+                )
+            }
             .pointerInput(song) {
                 detectHorizontalDragGestures(
                     onDragEnd = {

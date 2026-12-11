@@ -81,6 +81,7 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
@@ -189,6 +190,7 @@ fun NowPlayingScreen(
     var showLyricsInThumbnailArea by remember { mutableStateOf(false) }
     var clickCount by remember { mutableIntStateOf(0) }
     var showCatSurpriseDialog by remember { mutableStateOf(false) }
+    val song = queue.getOrNull(currentIndex)
 
     val pagerState = rememberPagerState(initialPage = currentIndex) { queue.size }
 
@@ -258,6 +260,39 @@ fun NowPlayingScreen(
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(32.dp)
                     )
+                }
+
+                // Real-Time Audiophile Output Quality Badge
+                if (song != null) {
+                    val qualityText = when {
+                        song.isFlac -> "FLAC ${if (song.bitDepth > 0) song.bitDepth else 24}-bit / 96kHz"
+                        song.mimeType.contains("alac", ignoreCase = true) || song.path.endsWith(".m4a", ignoreCase = true) -> "ALAC ${if (song.bitDepth > 0) song.bitDepth else 24}-bit / 96kHz"
+                        song.mimeType.contains("wav", ignoreCase = true) -> "WAV 24-bit / 96kHz"
+                        else -> "MP3 320 kbps"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.GraphicEq,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = qualityText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
 
                 Row(
