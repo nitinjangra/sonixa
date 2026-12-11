@@ -108,6 +108,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelpushers.sonixa.data.preferences.AppTheme
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
@@ -151,6 +152,7 @@ fun SettingsScreen(
     onSetAutoBackupIncludePinned: (Boolean) -> Unit = {},
     onSetUpdateNotificationsEnabled: (Boolean) -> Unit = {},
     onSetUpdateCheckFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit = {},
+    onSetHandOrientation: (HandOrientation) -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
@@ -198,6 +200,7 @@ fun SettingsScreen(
     var showUpdateFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
+    var showHandOrientationSheet by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -359,8 +362,10 @@ fun SettingsScreen(
             val showGlassmorphic = matches("Glassmorphic effect level", glassLevelSub)
             val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
             val showHomePillLabelsSetting = matches("Show home pill text labels", "Display text labels alongside icons on Music Library section pills")
+            val handOrientationSub = if (settings.handOrientation == HandOrientation.LEFT) "Left-Handed (Ambidextrous)" else "Right-Handed (Default)"
+            val showHandOrientation = matches("Hand orientation", handOrientationSub)
 
-            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showSliderStyle || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showSliderStyle || showHandOrientation || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
@@ -508,6 +513,13 @@ fun SettingsScreen(
                                         )
                                     },
                                     onClick = { showSliderStyleSheet = true }
+                                )
+                            }
+                            if (showHandOrientation) {
+                                SettingsRowClickable(
+                                    title = "Hand orientation",
+                                    subtitle = handOrientationSub,
+                                    onClick = { showHandOrientationSheet = true }
                                 )
                             }
                             if (showMatchAlbum) {
@@ -1079,6 +1091,17 @@ fun SettingsScreen(
                     showUpdateFrequencySheet = false
                 },
                 onDismiss = { showUpdateFrequencySheet = false }
+            )
+        }
+
+        if (showHandOrientationSheet) {
+            HandOrientationSelectionSheet(
+                currentOrientation = settings.handOrientation,
+                onSelectOrientation = {
+                    onSetHandOrientation(it)
+                    showHandOrientationSheet = false
+                },
+                onDismiss = { showHandOrientationSheet = false }
             )
         }
 
@@ -4097,6 +4120,71 @@ fun AutoBackupFrequencySheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun HandOrientationSelectionSheet(
+    currentOrientation: HandOrientation,
+    onSelectOrientation: (HandOrientation) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Hand Orientation",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            HandOrientation.entries.forEach { orientation ->
+                val isSelected = currentOrientation == orientation
+                val label = if (orientation == HandOrientation.RIGHT) "Right-Handed (Default - FABs & Fast Scroller on right)" else "Left-Handed (Ambidextrous - FABs & Fast Scroller on left)"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectOrientation(orientation)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (orientation == HandOrientation.RIGHT) "Right-Handed" else "Left-Handed",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun AutoBackupContentsSheet(
     includePlaylists: Boolean,
     includeSettings: Boolean,
@@ -4211,3 +4299,5 @@ fun UpdateCheckFrequencySheet(
         }
     }
 }
+
+

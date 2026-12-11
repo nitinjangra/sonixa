@@ -603,6 +603,7 @@ fun MainAppContent(
                             onSetAutoBackupIncludePinned = { settingsViewModel.setAutoBackupIncludePinned(it) },
                             onSetUpdateNotificationsEnabled = { settingsViewModel.setUpdateNotificationsEnabled(it) },
                             onSetUpdateCheckFrequency = { settingsViewModel.setUpdateCheckFrequency(it) },
+                            onSetHandOrientation = { settingsViewModel.setHandOrientation(it) },
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
                             onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },
