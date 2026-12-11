@@ -98,8 +98,9 @@ import kotlinx.coroutines.launch
 enum class SearchFilterCategory(val label: String) {
     ALL("All"),
     SONGS("Songs"),
+    ALBUMS("Albums"),
     ARTISTS("Artists"),
-    ALBUMS("Albums")
+    LYRICS("Synced Lyrics")
 }
 
 @Composable
@@ -162,7 +163,7 @@ fun SearchScreen(
 
     val showSearchBar = isSearchExpanded && !isScrolled && !userInteractedWithResults
     var searchFilter by remember { mutableStateOf(SearchFilterCategory.ALL) }
-    val filteredResults = remember(searchResults, searchFilter, query) {
+    val filteredResults: List<SongEntity> = remember(searchResults, searchFilter, query, lyricSnippetMap) {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isBlank()) {
             emptyList()
@@ -171,6 +172,9 @@ fun SearchScreen(
                 SearchFilterCategory.SONGS -> searchResults.filter { it.title.contains(trimmedQuery, ignoreCase = true) }
                 SearchFilterCategory.ARTISTS -> searchResults.filter { it.artist.contains(trimmedQuery, ignoreCase = true) }
                 SearchFilterCategory.ALBUMS -> searchResults.filter { it.album.contains(trimmedQuery, ignoreCase = true) }
+                SearchFilterCategory.LYRICS -> searchResults.filter { song ->
+                    lyricSnippetMap[song.id]?.isNotBlank() == true
+                }
                 SearchFilterCategory.ALL -> searchResults
             }
         }
@@ -325,7 +329,7 @@ fun SearchScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (query.isNotBlank()) {
+                    if (query.isNotBlank() || searchFilter != SearchFilterCategory.ALL) {
                         SearchFilterChipsRow(
                             selectedFilter = searchFilter,
                             onSelectFilter = { searchFilter = it }
