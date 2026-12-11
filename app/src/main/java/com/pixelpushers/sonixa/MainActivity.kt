@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -187,6 +188,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by settingsViewModel.settings.collectAsState()
+            val playerState by nowPlayingViewModel.playerState.collectAsState()
 
             LaunchedEffect(hasAudioPermissionState.value) {
                 if (hasAudioPermissionState.value) {
@@ -194,11 +196,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val currentSong = playerState.currentSong
+            val targetAlbumAccentColor = remember(currentSong?.id, currentSong?.artworkUri, settings.matchAlbumColors, settings.customThemeColor) {
+                if (settings.matchAlbumColors && currentSong != null) {
+                    val hash = (currentSong.album + currentSong.artist).hashCode()
+                    val hue = (Math.abs(hash) % 360).toFloat()
+                    Color.hsv(hue, 0.65f, 0.90f)
+                } else {
+                    settings.customThemeColor?.let { Color(it.toULong()) }
+                }
+            }
+
+            val animatedAccentColor by animateColorAsState(
+                targetValue = targetAlbumAccentColor ?: Color(0xFF5BE0B3),
+                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
+                label = "dynamic_album_accent_crossfade"
+            )
+
             SonixaTheme(
                 appTheme = settings.theme,
                 materialDesignEnabled = settings.materialDesignEnabled,
                 materialYouEnabled = settings.materialYouEnabled,
-                dynamicAccentColor = settings.customThemeColor?.let { Color(it.toULong()) }
+                dynamicAccentColor = if ((settings.matchAlbumColors && currentSong != null) || settings.customThemeColor != null) animatedAccentColor else null
             ) {
                 MainAppContent(
                     hasPermission = hasAudioPermissionState.value,
