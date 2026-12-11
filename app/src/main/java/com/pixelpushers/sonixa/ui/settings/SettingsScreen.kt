@@ -4139,6 +4139,10 @@ fun HandOrientationSelectionSheet(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
+            HandOrientationPreviewBox(orientation = currentOrientation)
+
+            Spacer(modifier = Modifier.height(20.dp))
+
             HandOrientation.entries.forEach { orientation ->
                 val isSelected = currentOrientation == orientation
                 val label = if (orientation == HandOrientation.RIGHT) "Right-Handed (Default - FABs & Fast Scroller on right)" else "Left-Handed (Ambidextrous - FABs & Fast Scroller on left)"
@@ -4179,6 +4183,64 @@ fun HandOrientationSelectionSheet(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
+        }
+    }
+}
+
+@Composable
+fun HandOrientationPreviewBox(
+    orientation: HandOrientation,
+    modifier: Modifier = Modifier
+) {
+    val isLeft = orientation == HandOrientation.LEFT
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(130.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Mini Device Frame
+        Box(
+            modifier = Modifier
+                .width(72.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.background)
+                .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                .padding(6.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth(0.7f).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)))
+                Box(modifier = Modifier.fillMaxWidth(0.9f).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)))
+                Box(modifier = Modifier.fillMaxWidth(0.5f).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)))
+            }
+
+            // Fast Scroller Strip
+            Box(
+                modifier = Modifier
+                    .align(if (isLeft) Alignment.CenterStart else Alignment.CenterEnd)
+                    .width(4.dp)
+                    .fillMaxHeight(0.55f)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+            )
+
+            // Floating Action Button / Search Button
+            Box(
+                modifier = Modifier
+                    .align(if (isLeft) Alignment.BottomStart else Alignment.BottomEnd)
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+            )
         }
     }
 }
