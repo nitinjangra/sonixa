@@ -48,6 +48,7 @@ import com.pixelpushers.sonixa.ui.components.DefaultSongThumbnailStyle
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistThumbnailStyle
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -56,6 +57,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Code
@@ -205,6 +208,7 @@ fun SettingsScreen(
     var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
     var showHandOrientationSheet by rememberSaveable { mutableStateOf(false) }
+    var showAdvancedAudioAccordion by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -729,28 +733,38 @@ fun SettingsScreen(
                                     onCheckedChange = onSetShowFormatBadges
                                 )
                             }
-                            if (showVolNorm) {
-                                SettingsRowSwitch(
-                                    title = "Volume normalization",
-                                    subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
-                                    checked = settings.volumeNormalizationEnabled,
-                                    vibrationEnabled = settings.vibrationEnabled,
-                                    onCheckedChange = onSetVolumeNormalizationEnabled
-                                )
-                            }
-                            if (showReplayGain) {
-                                val isNormEnabled = settings.volumeNormalizationEnabled
-                                SettingsRowClickable(
-                                    title = "ReplayGain Mode",
-                                    subtitle = if (isNormEnabled) "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)" else "Enable volume normalization to activate ReplayGain mode",
-                                    enabled = isNormEnabled,
-                                    onClick = {
-                                        if (isNormEnabled) {
-                                            val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
-                                            onSetReplayGainMode(nextMode)
-                                        }
+                            if (showVolNorm || showReplayGain) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                SettingsExpandableAccordion(
+                                    title = "Advanced ReplayGain & DSP Tuning",
+                                    subtitle = "Configure loudness normalization mode and advanced curves",
+                                    expanded = showAdvancedAudioAccordion,
+                                    onToggle = { showAdvancedAudioAccordion = !showAdvancedAudioAccordion }
+                                ) {
+                                    if (showVolNorm) {
+                                        SettingsRowSwitch(
+                                            title = "Volume normalization",
+                                            subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
+                                            checked = settings.volumeNormalizationEnabled,
+                                            vibrationEnabled = settings.vibrationEnabled,
+                                            onCheckedChange = onSetVolumeNormalizationEnabled
+                                        )
                                     }
-                                )
+                                    if (showReplayGain) {
+                                        val isNormEnabled = settings.volumeNormalizationEnabled
+                                        SettingsRowClickable(
+                                            title = "ReplayGain Mode",
+                                            subtitle = if (isNormEnabled) "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)" else "Enable volume normalization to activate ReplayGain mode",
+                                            enabled = isNormEnabled,
+                                            onClick = {
+                                                if (isNormEnabled) {
+                                                    val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
+                                                    onSetReplayGainMode(nextMode)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -4443,6 +4457,62 @@ fun HighlightedText(
         maxLines = maxLines,
         overflow = overflow
     )
+}
+
+@Composable
+fun SettingsExpandableAccordion(
+    title: String,
+    subtitle: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+            .clickable { onToggle() }
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = if (expanded) "Collapse" else "Expand",
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            ) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(12.dp))
+                content()
+            }
+        }
+    }
 }
 
 
