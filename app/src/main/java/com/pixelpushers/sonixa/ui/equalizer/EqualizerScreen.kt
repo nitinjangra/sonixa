@@ -3,6 +3,7 @@ package com.pixelpushers.sonixa.ui.equalizer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -224,6 +225,15 @@ fun EqualizerScreen(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            // Interactive Spline Curve Frequency Response Canvas
+            EqualizerSplineCurveCanvas(
+                bandLevelsDb = state.bandLevels,
+                enabled = state.isEnabled,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             val screenHeight = LocalConfiguration.current.screenHeightDp.dp
             val sliderTrackHeight = screenHeight * 0.36f
@@ -460,6 +470,96 @@ fun VerticalSlider(
                 color = thumbColor,
                 radius = thumbRadius,
                 center = Offset(centerX, thumbY.coerceIn(thumbRadius, height - thumbRadius))
+            )
+        }
+    }
+}
+
+@Composable
+fun EqualizerSplineCurveCanvas(
+    bandLevelsDb: List<Int>,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(100.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.25f))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
+            .padding(12.dp)
+    ) {
+        val width = size.width
+        val height = size.height
+        val centerY = height / 2f
+        val pointsCount = bandLevelsDb.size
+
+        // Reference 0dB Grid Line
+        drawLine(
+            color = gridColor,
+            start = Offset(0f, centerY),
+            end = Offset(width, centerY),
+            strokeWidth = 1.dp.toPx()
+        )
+
+        if (pointsCount < 2) return@Canvas
+
+        val stepX = width / (pointsCount - 1)
+        val points = bandLevelsDb.mapIndexed { index, db ->
+            val fraction = (db.coerceIn(-12, 12) / 24f) + 0.5f
+            val y = height - (fraction * height)
+            val x = index * stepX
+            Offset(x, y)
+        }
+
+        // Render Spline Curve using Cubic Bezier Path
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(points[0].x, points[0].y)
+            for (i in 0 until points.size - 1) {
+                val p0 = points[i]
+                val p1 = points[i + 1]
+                val controlX = (p0.x + p1.x) / 2f
+                cubicTo(controlX, p0.y, controlX, p1.y, p1.x, p1.y)
+            }
+        }
+
+        // Draw Spline Gradient Fill & Stroke
+        if (enabled) {
+            val fillPath = androidx.compose.ui.graphics.Path().apply {
+                addPath(path)
+                lineTo(width, centerY)
+                lineTo(0f, centerY)
+                close()
+            }
+            drawPath(
+                path = fillPath,
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(primaryColor.copy(alpha = 0.35f), Color.Transparent)
+                )
+            )
+        }
+
+        drawPath(
+            path = path,
+            color = if (enabled) primaryColor else gridColor,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
+        )
+
+        // Draw Frequency Band Control Nodes
+        points.forEach { pt ->
+            drawCircle(
+                color = if (enabled) primaryColor else gridColor,
+                radius = 5.dp.toPx(),
+                center = pt
+            )
+            drawCircle(
+                color = Color.White,
+                radius = 2.dp.toPx(),
+                center = pt
             )
         }
     }
