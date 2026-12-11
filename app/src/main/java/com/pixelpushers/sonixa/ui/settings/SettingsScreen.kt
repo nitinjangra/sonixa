@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
@@ -1388,15 +1389,29 @@ fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
 
 @Composable
 fun SettingsSectionHeader(title: String) {
-    val (icon, badgeColor) = when (title.uppercase()) {
-        "APPEARANCE", "APPEARANCE & THEME" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
-        "PLAYBACK & CONTROLS", "PLAYBACK" -> Icons.Default.PlayArrow to Color(0xFF3B82F6)
-        "AUDIO & ENGINE", "AUDIO & QUALITY" -> Icons.Default.GraphicEq to Color(0xFF10B981)
-        "LIBRARY & SCANNING", "LIBRARY" -> Icons.Default.LibraryMusic to Color(0xFFF59E0B)
-        "STORAGE & CACHE" -> Icons.Default.Storage to Color(0xFF8B5CF6)
-        "BACKUP & RESTORE" -> Icons.Default.Backup to Color(0xFFEC4899)
-        "ABOUT & SUPPORT", "ABOUT" -> Icons.Default.Info to Color(0xFF6366F1)
-        else -> null to MaterialTheme.colorScheme.primary
+    val upper = title.uppercase()
+    val icon = when {
+        upper.contains("APPEARANCE") -> Icons.Default.Palette
+        upper.contains("PLAYBACK") -> Icons.Default.PlayArrow
+        upper.contains("AUDIO") -> Icons.Default.GraphicEq
+        upper.contains("LIBRARY") -> Icons.Default.LibraryMusic
+        upper.contains("STORAGE") -> Icons.Default.Storage
+        upper.contains("BACKUP") -> Icons.Default.Backup
+        upper.contains("ABOUT") -> Icons.Default.Info
+        upper.contains("SUPPORT") -> Icons.Default.Favorite
+        else -> null
+    }
+
+    val badgeColor = when {
+        upper.contains("APPEARANCE") -> MaterialTheme.colorScheme.primary
+        upper.contains("PLAYBACK") -> Color(0xFF3B82F6)
+        upper.contains("AUDIO") -> Color(0xFF10B981)
+        upper.contains("LIBRARY") -> Color(0xFFF59E0B)
+        upper.contains("STORAGE") -> Color(0xFF8B5CF6)
+        upper.contains("BACKUP") -> Color(0xFFEC4899)
+        upper.contains("ABOUT") -> Color(0xFF6366F1)
+        upper.contains("SUPPORT") -> Color(0xFFEF4444)
+        else -> MaterialTheme.colorScheme.primary
     }
 
     Row(
