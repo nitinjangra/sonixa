@@ -589,6 +589,16 @@ fun SettingsScreen(
                                     onCheckedChange = onSetShowHomePillLabels
                                 )
                             }
+
+                            ResetSectionButton(title = "Appearance") {
+                                onSetTheme(AppTheme.SYSTEM)
+                                onSetMatchAlbumColors(true)
+                                onSetMaterialDesignEnabled(true)
+                                onSetMaterialYouEnabled(true)
+                                onSetGlassmorphicLevel(3)
+                                onSetShowHomePillLabels(true)
+                                onSetHandOrientation(HandOrientation.RIGHT)
+                            }
                         }
                     }
                 }
@@ -765,6 +775,13 @@ fun SettingsScreen(
                                         )
                                     }
                                 }
+                            }
+
+                            ResetSectionButton(title = "Audio") {
+                                onSetHighResOutput(true)
+                                onSetShowFormatBadges(true)
+                                onSetVolumeNormalizationEnabled(false)
+                                onSetReplayGainMode(ReplayGainMode.TRACK)
                             }
                         }
                     }
@@ -4511,6 +4528,29 @@ fun SettingsExpandableAccordion(
                 Spacer(modifier = Modifier.height(12.dp))
                 content()
             }
+        }
+    }
+}
+
+@Composable
+fun ResetSectionButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        TextButton(onClick = onClick) {
+            Text(
+                text = "Reset $title to defaults",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
         }
     }
 }
