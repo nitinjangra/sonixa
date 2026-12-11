@@ -106,6 +106,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelpushers.sonixa.data.preferences.AppTheme
@@ -1984,6 +1987,7 @@ fun SettingsCard(materialDesignEnabled: Boolean = true, content: @Composable Col
 fun SettingsRowClickable(
     title: String,
     subtitle: String,
+    searchQuery: String = "",
     materialDesignEnabled: Boolean = true,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null,
@@ -2012,14 +2016,16 @@ fun SettingsRowClickable(
         verticalAlignment = Alignment.Top
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            HighlightedText(
                 text = title,
+                query = searchQuery,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
             )
-            Text(
+            HighlightedText(
                 text = subtitle,
+                query = searchQuery,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
             )
@@ -2036,6 +2042,7 @@ fun SettingsRowSwitch(
     title: String,
     subtitle: String,
     checked: Boolean,
+    searchQuery: String = "",
     enabled: Boolean = true,
     materialDesignEnabled: Boolean = true,
     vibrationEnabled: Boolean = true,
@@ -2068,16 +2075,18 @@ fun SettingsRowSwitch(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            HighlightedText(
                 text = title,
+                query = searchQuery,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
             )
-            Text(
+            HighlightedText(
                 text = subtitle,
+                query = searchQuery,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -4375,6 +4384,65 @@ fun UpdateCheckFrequencySheet(
             }
         }
     }
+}
+
+@Composable
+fun HighlightedText(
+    text: String,
+    query: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontWeight: FontWeight = FontWeight.Normal,
+    color: Color,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    val annotatedString = remember(text, query, primaryColor) {
+        if (query.isBlank()) {
+            AnnotatedString(text)
+        } else {
+            buildAnnotatedString {
+                val lowerText = text.lowercase()
+                val lowerQuery = query.lowercase().trim()
+                var startIndex = 0
+                var index = lowerText.indexOf(lowerQuery, startIndex)
+
+                if (index == -1) {
+                    append(text)
+                } else {
+                    while (index != -1) {
+                        if (index > startIndex) {
+                            append(text.substring(startIndex, index))
+                        }
+                        pushStyle(
+                            androidx.compose.ui.text.SpanStyle(
+                                color = primaryColor,
+                                fontWeight = FontWeight.Bold,
+                                background = primaryColor.copy(alpha = 0.15f)
+                            )
+                        )
+                        append(text.substring(index, index + lowerQuery.length))
+                        pop()
+                        startIndex = index + lowerQuery.length
+                        index = lowerText.indexOf(lowerQuery, startIndex)
+                    }
+                    if (startIndex < text.length) {
+                        append(text.substring(startIndex))
+                    }
+                }
+            }
+        }
+    }
+
+    Text(
+        text = annotatedString,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        color = color,
+        maxLines = maxLines,
+        overflow = overflow
+    )
 }
 
 
