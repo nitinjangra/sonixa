@@ -122,6 +122,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -2089,11 +2091,36 @@ fun SongRowItem(
     onSelectToggle: () -> Unit = {},
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
+    onAddToQueue: () -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     onClick: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
+    var swipeOffsetX by remember { mutableFloatStateOf(0f) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pointerInput(isSelectable, song.id) {
+                if (!isSelectable) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, dragAmount ->
+                            swipeOffsetX = (swipeOffsetX + dragAmount).coerceIn(-120f, 120f)
+                        },
+                        onDragEnd = {
+                            if (swipeOffsetX > 70f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onAddToQueue()
+                            } else if (swipeOffsetX < -70f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onToggleFavorite()
+                            }
+                            swipeOffsetX = 0f
+                        },
+                        onDragCancel = { swipeOffsetX = 0f }
+                    )
+                }
+            }
             .clickable {
                 if (isSelectable) onSelectToggle()
                 else onClick()
@@ -3317,6 +3344,7 @@ fun AlphabetFastScroller(
     onLetterSelected: (Char) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val alphabetList = remember { ('A'..'Z').toList() + '#' }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
 
@@ -3331,6 +3359,7 @@ fun AlphabetFastScroller(
                         val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         activeLetter = letter
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLetterSelected(letter)
                         tryAwaitRelease()
                         activeLetter = null
@@ -3344,6 +3373,7 @@ fun AlphabetFastScroller(
                         val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         activeLetter = letter
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLetterSelected(letter)
                     },
                     onVerticalDrag = { change, _ ->
@@ -3352,6 +3382,7 @@ fun AlphabetFastScroller(
                         val letter = alphabetList[index]
                         if (activeLetter != letter) {
                             activeLetter = letter
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onLetterSelected(letter)
                         }
                     },
