@@ -515,6 +515,7 @@ fun MainAppContent(
                             onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
                             onDeleteSong = { song -> searchViewModel.deleteSong(song) },
                             materialDesignEnabled = settings.materialDesignEnabled,
+                            handOrientation = settings.handOrientation,
                             defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
                             customSongThumbnailUri = settings.customSongThumbnailUri
                         )
