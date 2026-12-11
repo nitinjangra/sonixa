@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.offset
 import coil.compose.AsyncImage
@@ -64,6 +65,7 @@ fun QueueScreen(
     onClearQueue: () -> Unit,
     onBack: () -> Unit,
     onBrowseLibrary: () -> Unit = onBack,
+    onReorderQueue: (Int, Int) -> Unit = { _, _ -> },
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     modifier: Modifier = Modifier
@@ -224,11 +226,13 @@ fun QueueScreen(
                             QueueRowItem(
                                 song = song,
                                 index = index,
+                                queueSize = queue.size,
                                 isHistory = false,
                                 defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                 customSongThumbnailUri = customSongThumbnailUri,
                                 onSongSelect = onSongSelect,
-                                onRemoveFromQueue = onRemoveFromQueue
+                                onRemoveFromQueue = onRemoveFromQueue,
+                                onReorderQueue = onReorderQueue
                             )
                         }
                     }
@@ -242,13 +246,18 @@ fun QueueScreen(
 private fun QueueRowItem(
     song: SongEntity,
     index: Int,
+    queueSize: Int = 0,
     isHistory: Boolean = false,
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     onSongSelect: (Int) -> Unit,
-    onRemoveFromQueue: (Int) -> Unit
+    onRemoveFromQueue: (Int) -> Unit,
+    onReorderQueue: (Int, Int) -> Unit = { _, _ -> }
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var itemDragX by remember { mutableFloatStateOf(0f) }
+    var handleDragY by remember { mutableFloatStateOf(0f) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -273,7 +282,27 @@ private fun QueueRowItem(
         Icon(
             imageVector = Icons.Default.DragHandle,
             contentDescription = "Reorder",
-            tint = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant
+            tint = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .pointerInput(index, queueSize) {
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            handleDragY += dragAmount
+                            if (handleDragY > 50f && index < queueSize - 1) {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                onReorderQueue(index, index + 1)
+                                handleDragY = 0f
+                            } else if (handleDragY < -50f && index > 0) {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                onReorderQueue(index, index - 1)
+                                handleDragY = 0f
+                            }
+                        },
+                        onDragEnd = { handleDragY = 0f },
+                        onDragCancel = { handleDragY = 0f }
+                    )
+                }
         )
 
         Spacer(modifier = Modifier.width(12.dp))

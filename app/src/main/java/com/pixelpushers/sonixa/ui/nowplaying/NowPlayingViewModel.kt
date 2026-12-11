@@ -237,6 +237,25 @@ class NowPlayingViewModel @Inject constructor(
         )
     }
 
+    fun reorderQueue(fromIndex: Int, toIndex: Int) {
+        val state = _playerState.value
+        if (fromIndex !in state.queue.indices || toIndex !in state.queue.indices || fromIndex == toIndex) return
+
+        val mutableQueue = state.queue.toMutableList()
+        val movedItem = mutableQueue.removeAt(fromIndex)
+        mutableQueue.add(toIndex, movedItem)
+
+        val newCurrentIndex = if (state.currentSong != null) {
+            mutableQueue.indexOf(state.currentSong).coerceAtLeast(0)
+        } else state.currentIndex
+
+        _playerState.value = state.copy(
+            queue = mutableQueue,
+            currentIndex = newCurrentIndex
+        )
+        musicPlayerManager.playQueue(mutableQueue, newCurrentIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
+    }
+
     fun stopSleepTimer() {
         sleepTimerJob?.cancel()
         _playerState.value = _playerState.value.copy(
