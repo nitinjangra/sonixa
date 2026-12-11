@@ -318,13 +318,12 @@ class MediaStoreScanner @Inject constructor(
                 scanAndImportM3uPlaylists(scannedSongs)
             }
 
-            if (scannedSongs.isNotEmpty()) {
-                notificationRepository.addNotification(
-                    title = "Library Scan Complete 🎧",
-                    message = "Successfully scanned ${scannedSongs.size} tracks into your music library.",
-                    category = NotificationCategory.SYSTEM
-                )
-            }
+            val songCountText = if (scannedSongs.size == 1) "1 track" else "${scannedSongs.size} tracks"
+            notificationRepository.addNotification(
+                title = "Library Scan Complete 🎧",
+                message = "Successfully scanned $songCountText into your music library.",
+                category = NotificationCategory.SYSTEM
+            )
         } catch (e: Exception) {
             if (_scanProgress.value.isScanning) {
                 localLogger.log("MediaStoreScanner", "Scan failed: ${e.message}")
