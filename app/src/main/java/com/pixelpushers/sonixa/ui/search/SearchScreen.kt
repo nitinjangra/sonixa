@@ -3,6 +3,8 @@ package com.pixelpushers.sonixa.ui.search
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import androidx.compose.animation.AnimatedVisibility
@@ -546,6 +548,8 @@ fun SearchFilterChipsRow(
     onSelectFilter: (SearchFilterCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -557,7 +561,10 @@ fun SearchFilterChipsRow(
             val isSelected = selectedFilter == filter
             FilterChip(
                 selected = isSelected,
-                onClick = { onSelectFilter(filter) },
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectFilter(filter)
+                },
                 label = { Text(filter.label) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
