@@ -540,6 +540,11 @@ fun NowPlayingScreen(
                                                                 val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
                                                                 val newVol = (currentVol - steps).coerceIn(0, maxVol)
                                                                 audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+
+                                                                if (vibrationEnabled && (newVol == 0 || newVol == maxVol || newVol == maxVol / 2)) {
+                                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                                }
+
                                                                 volumeHudText = "Volume ${(newVol * 100 / maxVol)}%"
                                                                 isVolumeHudVisible = true
                                                                 volumeFadeJob?.cancel()
