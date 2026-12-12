@@ -192,15 +192,16 @@ fun MiniPlayerPill(
             ) {
                 // Album Artwork CD Thumbnail
                 AnimatedContent(
-                    targetState = song?.id to song?.artworkUri,
+                    targetState = song,
+                    contentKey = { it?.id to it?.artworkUri },
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
                             .togetherWith(fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.15f, animationSpec = tween(300)))
                     },
                     label = "mini_player_art_transition"
-                ) { _ ->
+                ) { animatedSong ->
                     MiniPlayerCdThumbnail(
-                        song = song,
+                        song = animatedSong,
                         isPlaying = isPlaying,
                         rotationAngle = rotationAngle,
                         defaultSongThumbnailIndex = defaultSongThumbnailIndex,
@@ -213,15 +214,16 @@ fun MiniPlayerPill(
 
                 // Animated Title & Artist
                 AnimatedContent(
-                    targetState = song?.id to song?.title,
+                    targetState = song,
+                    contentKey = { it?.id to it?.title },
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { it / 2 })
                             .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically(animationSpec = tween(300)) { -it / 2 })
                     },
                     modifier = Modifier.weight(1f),
                     label = "mini_player_text_transition"
-                ) { _ ->
-                    val targetSong = song ?: return@AnimatedContent
+                ) { animatedSong ->
+                    val targetSong = animatedSong ?: return@AnimatedContent
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
