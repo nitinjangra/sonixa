@@ -149,7 +149,13 @@ class MusicPlayerManager @Inject constructor(
                     // Crossfade, Gapless & ReplayGain volume envelope
                     try {
                         val settings = cachedSettings
-                        val crossfadeMs = settings.crossfadeSeconds * 1000L
+                        val crossfadeMs = if (settings.crossfadeSeconds > 0) {
+                            settings.crossfadeSeconds * 1000L
+                        } else if (settings.gaplessPlayback) {
+                            settings.gaplessSeconds * 1000L
+                        } else {
+                            0L
+                        }
 
                         var targetVolume = 1.0f
                         if (settings.volumeNormalizationEnabled && settings.replayGainMode != ReplayGainMode.OFF) {
