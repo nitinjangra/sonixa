@@ -294,9 +294,17 @@ class MusicPlayerManager @Inject constructor(
 
     fun removeItemFromQueue(index: Int, updatedQueue: List<SongEntity>) {
         val controller = mediaController
-        if (controller != null && index in 0 until controller.mediaItemCount) {
+        if (controller != null) {
             currentQueue = updatedQueue
-            controller.removeMediaItem(index)
+            if (index in 0 until controller.mediaItemCount && controller.mediaItemCount == updatedQueue.size + 1) {
+                // Timelines are synchronized, preserve native removal
+                controller.removeMediaItem(index)
+            } else {
+                // Timelines differ (e.g. additions held only in UI state), synchronize and rebuild queue
+                val currentIndex = controller.currentMediaItemIndex.coerceIn(0, (updatedQueue.size - 1).coerceAtLeast(0))
+                val currentPos = controller.currentPosition
+                playQueue(updatedQueue, currentIndex, currentPos, playWhenReady = controller.isPlaying)
+            }
         } else if (updatedQueue.isNotEmpty()) {
             val newIndex = index.coerceIn(0, updatedQueue.size - 1)
             playQueue(updatedQueue, newIndex)
