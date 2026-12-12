@@ -15,9 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 - **Paging 3 UI Performance**:
   - Room `PagingSource` (`getPagedSongs`) wired with `LazyPagingItems` (`SongsListPaging`) for bounded memory usage on the paged song list across massive libraries (50,000+ tracks).
 - **Automatic Scheduled Backup**:
-  - Background backup manager with configurable frequency (Daily, Weekly, Monthly) and selective content filters (Playlists, Settings, Pinned items).
+  - Background backup manager running on app startup and periodically while the process is alive, featuring configurable frequency (Daily, Weekly, Monthly) and selective content filters (Playlists, Settings, Pinned items).
 - **Configurable Update Check Frequency & Notifications**:
-  - Automatic background update checks with frequency settings (Daily, Weekly, Monthly, Manual Only) and notification support.
+  - Automatic background update checks running on app startup and periodically in the background with frequency settings (Daily, Weekly, Monthly, Manual Only) and notification support.
 - **Visual Slider Style Previews & Revolving CD Thumbnail**:
   - Live Canvas previews for all slider styles in selection sheets and settings rows, and revolving CD / Vinyl record disk thumbnail in the Now Playing mini player pill.
 - **Configurable Gapless Duration Slider & RTL Localization**:

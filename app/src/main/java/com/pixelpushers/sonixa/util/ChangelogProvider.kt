@@ -32,8 +32,8 @@ object ChangelogProvider {
                 FeatureCategory(
                     title = "📦 Backup & Auto-Updates",
                     items = listOf(
-                        "Automatic scheduled backup functionality with configurable frequency (Daily, Weekly, Monthly) and selective content filters.",
-                        "Configurable update check frequency (Daily, Weekly, Monthly, Manual Only) with background notification scheduler."
+                        "Automatic scheduled backup manager running on startup and periodically in the background, featuring configurable frequency (Daily, Weekly, Monthly) and content filters.",
+                        "Configurable update check frequency (Daily, Weekly, Monthly, Manual Only) running on startup and periodically in the background with notification support."
                     )
                 ),
                 FeatureCategory(
