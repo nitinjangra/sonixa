@@ -3382,16 +3382,20 @@ fun AlphabetFastScroller(
     val haptic = LocalHapticFeedback.current
     val alphabetList = remember { ('A'..'Z').toList() + '#' }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
+    val paddingPx = 4.dp
 
     Box(
         modifier = modifier
             .fillMaxHeight()
             .padding(vertical = 100.dp, horizontal = 4.dp)
             .pointerInput(alphabetList) {
+                val paddingPxFloat = paddingPx.toPx()
                 detectTapGestures(
                     onPress = { offset ->
-                        val itemHeight = size.height / alphabetList.size
-                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val effectiveHeight = (size.height - paddingPxFloat * 2f).coerceAtLeast(1f)
+                        val adjustedY = (offset.y - paddingPxFloat).coerceIn(0f, effectiveHeight)
+                        val itemHeight = effectiveHeight / alphabetList.size
+                        val index = (adjustedY / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         activeLetter = letter
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -3402,18 +3406,23 @@ fun AlphabetFastScroller(
                 )
             }
             .pointerInput(alphabetList) {
+                val paddingPxFloat = paddingPx.toPx()
                 detectVerticalDragGestures(
                     onDragStart = { offset ->
-                        val itemHeight = size.height / alphabetList.size
-                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val effectiveHeight = (size.height - paddingPxFloat * 2f).coerceAtLeast(1f)
+                        val adjustedY = (offset.y - paddingPxFloat).coerceIn(0f, effectiveHeight)
+                        val itemHeight = effectiveHeight / alphabetList.size
+                        val index = (adjustedY / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         activeLetter = letter
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLetterSelected(letter)
                     },
                     onVerticalDrag = { change, _ ->
-                        val itemHeight = size.height / alphabetList.size
-                        val index = (change.position.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val effectiveHeight = (size.height - paddingPxFloat * 2f).coerceAtLeast(1f)
+                        val adjustedY = (change.position.y - paddingPxFloat).coerceIn(0f, effectiveHeight)
+                        val itemHeight = effectiveHeight / alphabetList.size
+                        val index = (adjustedY / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         if (activeLetter != letter) {
                             activeLetter = letter
