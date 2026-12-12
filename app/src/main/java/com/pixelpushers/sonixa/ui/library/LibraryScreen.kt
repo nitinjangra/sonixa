@@ -3153,11 +3153,18 @@ fun NotificationsSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredNotifications, key = { it.id }) { notif ->
+                        val context = LocalContext.current
                         val isReleaseNote = notif.category == NotificationCategory.RELEASE_NOTES
-                        val clickModifier = if (isReleaseNote && onOpenChangelog != null) {
-                            Modifier.clickable { onOpenChangelog() }
-                        } else {
-                            Modifier
+                        val hasActionUrl = !notif.actionUrl.isNullOrBlank()
+                        val clickModifier = when {
+                            hasActionUrl -> Modifier.clickable {
+                                try {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(notif.actionUrl))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {}
+                            }
+                            isReleaseNote && onOpenChangelog != null -> Modifier.clickable { onOpenChangelog() }
+                            else -> Modifier
                         }
                         Column(
                             modifier = Modifier

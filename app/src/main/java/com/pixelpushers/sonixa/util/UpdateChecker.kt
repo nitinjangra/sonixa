@@ -106,7 +106,8 @@ object UpdateChecker {
                         notificationRepository.addNotification(
                             title = "Sonixa Update Available (v${res.latestVersionName}) 🚀",
                             message = "A new version of Sonixa is available on GitHub. Tap to view release notes.",
-                            category = com.pixelpushers.sonixa.data.repository.NotificationCategory.SYSTEM
+                            category = com.pixelpushers.sonixa.data.repository.NotificationCategory.SYSTEM,
+                            actionUrl = res.downloadUrl
                         )
                     }
                 }

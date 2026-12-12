@@ -25,6 +25,7 @@ data class AppNotification(
     val title: String,
     val message: String,
     val category: NotificationCategory,
+    val actionUrl: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -86,8 +87,8 @@ class NotificationRepository @Inject constructor(
         }
     }
 
-    fun addNotification(title: String, message: String, category: NotificationCategory) {
-        val notif = AppNotification(title = title, message = message, category = category)
+    fun addNotification(title: String, message: String, category: NotificationCategory, actionUrl: String? = null) {
+        val notif = AppNotification(title = title, message = message, category = category, actionUrl = actionUrl)
         _notifications.update { current ->
             listOf(notif) + current.filterNot { it.title == title }
         }
