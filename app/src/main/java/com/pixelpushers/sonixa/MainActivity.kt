@@ -609,6 +609,7 @@ fun MainAppContent(
                             onRescanMusic = { settingsViewModel.rescanLibrary() },
                             onSetFilterShortTracks = { settingsViewModel.setFilterShortTracks(it) },
                             onSetVibrationEnabled = { settingsViewModel.setVibrationEnabled(it) },
+                            onSetHapticIntensity = { settingsViewModel.setHapticIntensity(it) },
                             onChooseScanFolder = onChooseFolder,
                             onChooseSkippedFolder = onChooseSkippedFolder,
                             onSetMaterialDesignEnabled = { settingsViewModel.setMaterialDesignEnabled(it) },

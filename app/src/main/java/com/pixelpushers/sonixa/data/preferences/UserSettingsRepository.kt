@@ -56,6 +56,12 @@ enum class UpdateCheckFrequency(val title: String) {
     MANUAL_ONLY("Manual Only")
 }
 
+enum class HapticIntensity(val title: String) {
+    SUBTLE("Subtle (Gentle tick)"),
+    STANDARD("Standard (Default)"),
+    STRONG("Strong (Pronounced pulse)")
+}
+
 @Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
@@ -128,6 +134,7 @@ data class UserSettings(
     val updateNotificationsEnabled: Boolean = true,
     val updateCheckFrequency: UpdateCheckFrequency = UpdateCheckFrequency.WEEKLY,
     val lastUpdateCheckTimestamp: Long = 0L,
+    val hapticIntensity: HapticIntensity = HapticIntensity.STANDARD,
     val isLoaded: Boolean = false
 )
 
@@ -206,6 +213,7 @@ class UserSettingsRepository @Inject constructor(
         val UPDATE_NOTIFICATIONS_ENABLED = booleanPreferencesKey("update_notifications_enabled")
         val UPDATE_CHECK_FREQUENCY = stringPreferencesKey("update_check_frequency")
         val LAST_UPDATE_CHECK_TIMESTAMP = longPreferencesKey("last_update_check_timestamp")
+        val HAPTIC_INTENSITY = stringPreferencesKey("haptic_intensity")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -308,10 +316,16 @@ class UserSettingsRepository @Inject constructor(
                 UpdateCheckFrequency.WEEKLY
             },
             lastUpdateCheckTimestamp = prefs[Keys.LAST_UPDATE_CHECK_TIMESTAMP] ?: 0L,
+            hapticIntensity = try {
+                HapticIntensity.valueOf(prefs[Keys.HAPTIC_INTENSITY] ?: HapticIntensity.STANDARD.name)
+            } catch (_: Exception) {
+                HapticIntensity.STANDARD
+            },
             isLoaded = true
         )
     }
 
+    suspend fun setHapticIntensity(intensity: HapticIntensity) = updatePreference(Keys.HAPTIC_INTENSITY, intensity.name)
     suspend fun setUpdateNotificationsEnabled(enabled: Boolean) = updatePreference(Keys.UPDATE_NOTIFICATIONS_ENABLED, enabled)
     suspend fun setUpdateCheckFrequency(frequency: UpdateCheckFrequency) = updatePreference(Keys.UPDATE_CHECK_FREQUENCY, frequency.name)
     suspend fun setLastUpdateCheckTimestamp(timestamp: Long) = updatePreference(Keys.LAST_UPDATE_CHECK_TIMESTAMP, timestamp)

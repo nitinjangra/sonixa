@@ -159,6 +159,7 @@ fun SettingsScreen(
     onSetAutoBackupIncludePinned: (Boolean) -> Unit = {},
     onSetUpdateNotificationsEnabled: (Boolean) -> Unit = {},
     onSetUpdateCheckFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit = {},
+    onSetHapticIntensity: (com.pixelpushers.sonixa.data.preferences.HapticIntensity) -> Unit = {},
     onSetHandOrientation: (HandOrientation) -> Unit = {},
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
@@ -208,6 +209,7 @@ fun SettingsScreen(
     var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
     var showHandOrientationSheet by rememberSaveable { mutableStateOf(false) }
+    var showHapticIntensitySheet by rememberSaveable { mutableStateOf(false) }
     var showAdvancedAudioAccordion by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
@@ -680,6 +682,14 @@ fun SettingsScreen(
                                     checked = settings.vibrationEnabled,
                                     onCheckedChange = onSetVibrationEnabled
                                 )
+                                if (settings.vibrationEnabled) {
+                                    SettingsRowClickable(
+                                        title = "Haptic intensity",
+                                        subtitle = settings.hapticIntensity.title,
+                                        enabled = settings.vibrationEnabled,
+                                        onClick = { showHapticIntensitySheet = true }
+                                    )
+                                }
                             }
                             if (showSleepTimer) {
                                 SettingsRowClickable(
@@ -1109,6 +1119,17 @@ fun SettingsScreen(
                     showThemeSheet = false
                 },
                 onDismiss = { showThemeSheet = false }
+            )
+        }
+
+        if (showHapticIntensitySheet) {
+            HapticIntensitySelectionSheet(
+                currentIntensity = settings.hapticIntensity,
+                onSelectIntensity = {
+                    onSetHapticIntensity(it)
+                    showHapticIntensitySheet = false
+                },
+                onDismiss = { showHapticIntensitySheet = false }
             )
         }
 
@@ -4527,6 +4548,64 @@ fun SettingsExpandableAccordion(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                 Spacer(modifier = Modifier.height(12.dp))
                 content()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HapticIntensitySelectionSheet(
+    currentIntensity: com.pixelpushers.sonixa.data.preferences.HapticIntensity,
+    onSelectIntensity: (com.pixelpushers.sonixa.data.preferences.HapticIntensity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Haptic Intensity",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.HapticIntensity.entries.forEach { intensity ->
+                val isSelected = currentIntensity == intensity
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectIntensity(intensity)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = intensity.title,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }

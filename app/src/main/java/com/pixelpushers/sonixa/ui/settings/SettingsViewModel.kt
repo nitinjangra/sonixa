@@ -233,6 +233,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setUpdateCheckFrequency(frequency) }
     }
 
+    fun setHapticIntensity(intensity: com.pixelpushers.sonixa.data.preferences.HapticIntensity) {
+        viewModelScope.launch { settingsRepository.setHapticIntensity(intensity) }
+    }
+
     fun setCrossfadeSeconds(seconds: Int) {
         viewModelScope.launch { settingsRepository.setCrossfadeSeconds(seconds) }
     }
