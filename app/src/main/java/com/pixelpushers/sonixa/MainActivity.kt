@@ -428,6 +428,7 @@ fun MainAppContent(
             },
             onDeferSetup = {
                 isSetupBypassed = true
+                settingsViewModel.skipSetup()
             }
         )
     } else {
