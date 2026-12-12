@@ -258,6 +258,9 @@ class NowPlayingViewModel @Inject constructor(
 
     fun stopSleepTimer() {
         sleepTimerJob?.cancel()
+        try {
+            musicPlayerManager.mediaController?.volume = 1.0f
+        } catch (_: Exception) {}
         _playerState.value = _playerState.value.copy(
             isSleepTimerActive = false,
             sleepTimerRemainingMs = 0L
@@ -266,6 +269,10 @@ class NowPlayingViewModel @Inject constructor(
 
     fun startSleepTimer(minutes: Int) {
         sleepTimerJob?.cancel()
+        try {
+            musicPlayerManager.mediaController?.volume = 1.0f
+        } catch (_: Exception) {}
+
         if (minutes <= 0) {
             _playerState.value = _playerState.value.copy(
                 isSleepTimerActive = minutes == -1,
@@ -282,19 +289,34 @@ class NowPlayingViewModel @Inject constructor(
 
         sleepTimerJob = viewModelScope.launch {
             var remaining = totalMs
+            val fadeWindowMs = 30000L
             while (remaining > 0) {
                 delay(1000)
                 remaining -= 1000
                 _playerState.value = _playerState.value.copy(
                     sleepTimerRemainingMs = remaining.coerceAtLeast(0L)
                 )
+
+                // Soft Logarithmic Volume Fade-Out in final 30 seconds
+                if (remaining in 1..fadeWindowMs) {
+                    try {
+                        val fadeFraction = (remaining.toFloat() / fadeWindowMs.toFloat()).coerceIn(0f, 1f)
+                        val logVolume = Math.log10(1.0 + 9.0 * fadeFraction).toFloat().coerceIn(0f, 1f)
+                        musicPlayerManager.mediaController?.volume = logVolume
+                    } catch (_: Exception) {}
+                }
             }
+
+            try {
+                musicPlayerManager.mediaController?.pause()
+                musicPlayerManager.mediaController?.volume = 1.0f
+            } catch (_: Exception) {}
+
             _playerState.value = _playerState.value.copy(
                 isPlaying = false,
                 isSleepTimerActive = false,
                 sleepTimerRemainingMs = 0L
             )
-            musicPlayerManager.togglePlayPause()
         }
     }
 
