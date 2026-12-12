@@ -31,9 +31,13 @@ class SonixaApplication : Application(), ImageLoaderFactory {
     @Inject
     lateinit var songDao: com.pixelpushers.sonixa.data.local.dao.SongDao
 
+    @Inject
+    lateinit var analyticsEngine: com.pixelpushers.sonixa.util.AnalyticsEngine
+
     override fun onCreate() {
         super.onCreate()
         localLogger.log("App", "Sonixa Application created & local crash logger initialized.")
+        analyticsEngine.logEvent("AppStarted", "Sonixa v2.7.0 application initialized.")
 
         // Automatically prune app cache on startup if it exceeds 100MB
         com.pixelpushers.sonixa.util.CacheManager.autoPruneIfNeeded(this, 100L * 1024 * 1024)

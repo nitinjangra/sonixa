@@ -66,7 +66,8 @@ class MediaStoreScanner @Inject constructor(
     private val playlistDao: PlaylistDao,
     private val userSettingsRepository: UserSettingsRepository,
     private val localLogger: LocalLogger,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val analyticsEngine: com.pixelpushers.sonixa.util.AnalyticsEngine
 ) {
     private val _scanProgress = MutableStateFlow(ScanProgress())
     val scanProgress: StateFlow<ScanProgress> = _scanProgress.asStateFlow()
@@ -324,6 +325,7 @@ class MediaStoreScanner @Inject constructor(
                 message = "Successfully scanned $songCountText into your music library.",
                 category = NotificationCategory.SYSTEM
             )
+            analyticsEngine.logEvent("LibraryScanCompleted", "Indexed ${scannedSongs.size} tracks successfully.")
         } catch (e: Exception) {
             if (_scanProgress.value.isScanning) {
                 localLogger.log("MediaStoreScanner", "Scan failed: ${e.message}")
