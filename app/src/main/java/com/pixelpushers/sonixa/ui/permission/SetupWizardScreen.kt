@@ -273,7 +273,7 @@ fun SetupWizardScreen(
 
             Text(
                 text = when (step) {
-                    1 -> "Grant storage permissions to access your high-resolution local audio files."
+                    1 -> "100% offline & private — Sonixa requires audio storage access solely to scan and play your local high-resolution music collection with zero cloud tracking."
                     2 -> "Configure filters to exclude unwanted audio clips and short files."
                     3 -> "Manage hidden folders and select specific folders to skip."
                     4 -> "Select specific folders on your device where your music is stored."
