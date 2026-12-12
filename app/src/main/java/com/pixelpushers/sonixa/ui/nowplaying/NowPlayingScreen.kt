@@ -17,6 +17,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -78,6 +80,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -499,7 +502,10 @@ fun NowPlayingScreen(
                             }
                         } else {
                             val thumbShape = if (materialDesignEnabled) RoundedCornerShape(36.dp) else RoundedCornerShape(24.dp)
-                            var gestureText by remember { mutableStateOf<String?>(null) }
+                            var volumeHudText by remember { mutableStateOf<String?>(null) }
+                            var isVolumeHudVisible by remember { mutableStateOf(false) }
+                            val coroutineScope = rememberCoroutineScope()
+                            var volumeFadeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
                             val context = androidx.compose.ui.platform.LocalContext.current
                             val audioManager = remember(context) {
                                 context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -534,12 +540,30 @@ fun NowPlayingScreen(
                                                                 val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
                                                                 val newVol = (currentVol - steps).coerceIn(0, maxVol)
                                                                 audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
-                                                                gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
+                                                                volumeHudText = "Volume ${(newVol * 100 / maxVol)}%"
+                                                                isVolumeHudVisible = true
+                                                                volumeFadeJob?.cancel()
+                                                                volumeFadeJob = coroutineScope.launch {
+                                                                    kotlinx.coroutines.delay(1000L)
+                                                                    isVolumeHudVisible = false
+                                                                }
                                                             }
                                                         }
                                                     },
-                                                    onDragEnd = { gestureText = null },
-                                                    onDragCancel = { gestureText = null }
+                                                    onDragEnd = {
+                                                        volumeFadeJob?.cancel()
+                                                        volumeFadeJob = coroutineScope.launch {
+                                                            kotlinx.coroutines.delay(1000L)
+                                                            isVolumeHudVisible = false
+                                                        }
+                                                    },
+                                                    onDragCancel = {
+                                                        volumeFadeJob?.cancel()
+                                                        volumeFadeJob = coroutineScope.launch {
+                                                            kotlinx.coroutines.delay(1000L)
+                                                            isVolumeHudVisible = false
+                                                        }
+                                                    }
                                                 )
                                             }
                                         } else {
@@ -572,22 +596,43 @@ fun NowPlayingScreen(
                                     }
                                 }
 
-                                // Floating Glass Gesture Indicator Bubble
-                                gestureText?.let { text ->
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .background(Color.Black.copy(alpha = 0.75f))
-                                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = text,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        )
+                                // Floating Glass Volume HUD OSD Pill
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = isVolumeHudVisible && volumeHudText != null,
+                                    enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
+                                    exit = fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)),
+                                    modifier = Modifier.align(Alignment.Center)
+                                ) {
+                                    volumeHudText?.let { text ->
+                                        GlassPill(
+                                            cornerRadius = 24.dp,
+                                            glassmorphicLevel = glassmorphicLevel
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .background(Color.Black.copy(alpha = 0.75f))
+                                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                    Text(
+                                                        text = text,
+                                                        fontSize = 16.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
