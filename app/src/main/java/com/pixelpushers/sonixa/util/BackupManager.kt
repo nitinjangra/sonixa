@@ -314,4 +314,15 @@ class BackupManager @Inject constructor(
             false
         }
     }
+
+    suspend fun restoreAutoBackup(): Boolean = withContext(Dispatchers.IO) {
+        val autoBackupFile = java.io.File(context.filesDir, "sonixa_autobackup.json")
+        if (!autoBackupFile.exists()) return@withContext false
+        try {
+            val uri = Uri.fromFile(autoBackupFile)
+            restoreBackup(uri)
+        } catch (_: Exception) {
+            false
+        }
+    }
 }

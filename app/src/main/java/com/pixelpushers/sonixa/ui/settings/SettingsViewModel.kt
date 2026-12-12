@@ -13,10 +13,12 @@ import com.pixelpushers.sonixa.data.scanner.MediaStoreScanner
 import com.pixelpushers.sonixa.service.MusicPlayerManager
 import com.pixelpushers.sonixa.util.BackupManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.random.Random
 
@@ -235,6 +237,15 @@ class SettingsViewModel @Inject constructor(
 
     fun setHapticIntensity(intensity: com.pixelpushers.sonixa.data.preferences.HapticIntensity) {
         viewModelScope.launch { settingsRepository.setHapticIntensity(intensity) }
+    }
+
+    fun restoreAutoBackup(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val success = backupManager.restoreAutoBackup()
+            withContext(Dispatchers.Main) {
+                onResult(success)
+            }
+        }
     }
 
     fun setCrossfadeSeconds(seconds: Int) {

@@ -152,6 +152,7 @@ fun SettingsScreen(
     onSetMaterialYouEnabled: (Boolean) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onRestoreAutoBackup: () -> Unit = {},
     onSetAutoBackupEnabled: (Boolean) -> Unit = {},
     onSetAutoBackupFrequency: (com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) -> Unit = {},
     onSetAutoBackupIncludePlaylists: (Boolean) -> Unit = {},
@@ -945,6 +946,11 @@ fun SettingsScreen(
                                     title = "Import / Restore Backup",
                                     subtitle = "Restore playlists, settings, and pinned items from a backup file",
                                     onClick = onRestoreBackup
+                                )
+                                SettingsRowClickable(
+                                    title = "Restore Latest Auto Backup",
+                                    subtitle = "Quickly restore from the background scheduled auto-backup file",
+                                    onClick = onRestoreAutoBackup
                                 )
                             }
                             if (showAutoBackup) {

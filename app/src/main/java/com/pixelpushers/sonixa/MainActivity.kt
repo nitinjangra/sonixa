@@ -617,6 +617,12 @@ fun MainAppContent(
                             onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
                             onExportBackup = onExportBackup,
                             onRestoreBackup = onRestoreBackup,
+                            onRestoreAutoBackup = {
+                                settingsViewModel.restoreAutoBackup { success ->
+                                    val msg = if (success) "Auto backup restored successfully ✨" else "No auto backup found"
+                                    android.widget.Toast.makeText(activityContext, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             onSetAutoBackupEnabled = { settingsViewModel.setAutoBackupEnabled(it) },
                             onSetAutoBackupFrequency = { settingsViewModel.setAutoBackupFrequency(it) },
                             onSetAutoBackupIncludePlaylists = { settingsViewModel.setAutoBackupIncludePlaylists(it) },
