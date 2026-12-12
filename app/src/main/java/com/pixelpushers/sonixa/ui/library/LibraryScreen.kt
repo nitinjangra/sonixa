@@ -1656,7 +1656,42 @@ fun SongsListPaging(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = 160.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(isSelectable, pagedSongs) {
+                    if (isSelectable) {
+                        val visitedSongIds = HashSet<Long>()
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                visitedSongIds.clear()
+                                val y = offset.y
+                                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                                val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
+                                if (itemAtY != null) {
+                                    val song = pagedSongs[itemAtY.index]
+                                    if (song != null) {
+                                        visitedSongIds.add(song.id)
+                                        onSelectToggle(song.id)
+                                    }
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                val y = change.position.y
+                                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                                val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
+                                if (itemAtY != null) {
+                                    val song = pagedSongs[itemAtY.index]
+                                    if (song != null && !visitedSongIds.contains(song.id)) {
+                                        visitedSongIds.add(song.id)
+                                        onSelectToggle(song.id)
+                                    }
+                                }
+                            },
+                            onDragEnd = { visitedSongIds.clear() },
+                            onDragCancel = { visitedSongIds.clear() }
+                        )
+                    }
+                }
         ) {
             items(
                 count = pagedSongs.itemCount,
