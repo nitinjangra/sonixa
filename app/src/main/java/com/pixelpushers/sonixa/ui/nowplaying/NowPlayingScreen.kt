@@ -209,6 +209,7 @@ fun NowPlayingScreen(
 
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage != currentIndex) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onSongSelected(pagerState.currentPage)
         }
     }
