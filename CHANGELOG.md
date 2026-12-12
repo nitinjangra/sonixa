@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 - **Android Auto Support**:
   - Full Android Auto support via Media3 `MediaLibraryService` and `MediaLibrarySession` with automotive media browse tree.
 - **Paging 3 UI Performance**:
-  - Room `PagingSource` (`getPagedSongs`) wired with `LazyPagingItems` (`SongsListPaging`) for constant $O(1)$ memory usage across massive libraries (50,000+ tracks).
+  - Room `PagingSource` (`getPagedSongs`) wired with `LazyPagingItems` (`SongsListPaging`) for bounded memory usage on the paged song list across massive libraries (50,000+ tracks).
 - **Automatic Scheduled Backup**:
   - Background backup manager with configurable frequency (Daily, Weekly, Monthly) and selective content filters (Playlists, Settings, Pinned items).
 - **Configurable Update Check Frequency & Notifications**:

@@ -26,7 +26,7 @@ object ChangelogProvider {
                     title = "🚗 Android Auto & Performance",
                     items = listOf(
                         "Full Android Auto support via Media3 MediaLibraryService and MediaLibrarySession with automotive media browse tree.",
-                        "Paging 3 UI integration (LazyPagingItems) for constant O(1) memory usage across massive libraries (50,000+ tracks)."
+                        "Paging 3 UI integration (LazyPagingItems) for bounded memory usage on the paged song list across massive libraries (50,000+ tracks)."
                     )
                 ),
                 FeatureCategory(
