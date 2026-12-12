@@ -9,6 +9,7 @@ import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.util.LocalLogger
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -27,6 +28,9 @@ class SonixaApplication : Application(), ImageLoaderFactory {
     @Inject
     lateinit var userSettingsRepository: com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 
+    @Inject
+    lateinit var songDao: com.pixelpushers.sonixa.data.local.dao.SongDao
+
     override fun onCreate() {
         super.onCreate()
         localLogger.log("App", "Sonixa Application created & local crash logger initialized.")
@@ -34,8 +38,11 @@ class SonixaApplication : Application(), ImageLoaderFactory {
         // Automatically prune app cache on startup if it exceeds 100MB
         com.pixelpushers.sonixa.util.CacheManager.autoPruneIfNeeded(this, 100L * 1024 * 1024)
 
-        // Perform background auto backup and update checks if scheduled
+        // Pre-warm Room database queries and perform background tasks asynchronously
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            try {
+                songDao.getAllSongs().firstOrNull()
+            } catch (_: Exception) {}
             backupManager.performAutoBackupIfNeeded()
             com.pixelpushers.sonixa.util.UpdateChecker.performAutoUpdateCheckIfNeeded(
                 currentVersionName = "2.7.0",
