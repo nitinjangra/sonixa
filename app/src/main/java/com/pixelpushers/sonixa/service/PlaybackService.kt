@@ -279,35 +279,40 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     "songs" -> {
-                        val songs = runBlocking(Dispatchers.IO) {
+                        val allSongs = runBlocking(Dispatchers.IO) {
                             try {
                                 songDao.getAllSongsList()
                             } catch (_: Exception) {
                                 emptyList()
                             }
                         }
-                        songs.forEach { song ->
-                            val songUri = try {
-                                Uri.parse(song.uri)
-                            } catch (_: Exception) {
-                                Uri.fromFile(java.io.File(song.path))
+                        val validPageSize = pageSize.coerceIn(1, 256)
+                        val offset = page * validPageSize
+                        if (offset < allSongs.size) {
+                            val pagedSongs = allSongs.drop(offset).take(validPageSize)
+                            pagedSongs.forEach { song ->
+                                val songUri = try {
+                                    Uri.parse(song.uri)
+                                } catch (_: Exception) {
+                                    Uri.fromFile(java.io.File(song.path))
+                                }
+                                children.add(
+                                    MediaItem.Builder()
+                                        .setMediaId(song.id.toString())
+                                        .setUri(songUri)
+                                        .setMediaMetadata(
+                                            MediaMetadata.Builder()
+                                                .setTitle(song.title)
+                                                .setArtist(song.artist)
+                                                .setAlbumTitle(song.album)
+                                                .setIsPlayable(true)
+                                                .setFolderType(MediaMetadata.FOLDER_TYPE_NONE)
+                                                .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
+                                                .build()
+                                        )
+                                        .build()
+                                )
                             }
-                            children.add(
-                                MediaItem.Builder()
-                                    .setMediaId(song.id.toString())
-                                    .setUri(songUri)
-                                    .setMediaMetadata(
-                                        MediaMetadata.Builder()
-                                            .setTitle(song.title)
-                                            .setArtist(song.artist)
-                                            .setAlbumTitle(song.album)
-                                            .setIsPlayable(true)
-                                            .setFolderType(MediaMetadata.FOLDER_TYPE_NONE)
-                                            .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
-                                            .build()
-                                    )
-                                    .build()
-                            )
                         }
                     }
                 }
