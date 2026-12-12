@@ -377,7 +377,7 @@ fun SettingsScreen(
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
-            val showResumePlayback = matches("Resume playback on app opening", "Automatically resume last played song on startup")
+            val showResumePlayback = matches("Enhanced resume playback on app opening", "Automatically resume last played song on startup with a smooth 10-second gradual volume fade-in")
             val showPreventResume = matches("Prevent auto-resume if other audio is playing", "Do not resume music if another app is playing audio")
             val showPauseDisconnect = matches("Pause on headset/Bluetooth disconnect", "Pause playback when headphones or Bluetooth disconnect")
             val showPauseZeroVol = matches("Pause when media volume is zero", "Automatically pause playback when device volume is muted")
@@ -626,8 +626,8 @@ fun SettingsScreen(
                             }
                             if (showResumePlayback) {
                                 SettingsRowSwitch(
-                                    title = "Resume playback on app opening",
-                                    subtitle = "Automatically resume last played song on startup",
+                                    title = "Enhanced resume playback on app opening",
+                                    subtitle = "Automatically resume last played song on startup with a smooth 10-second gradual volume fade-in",
                                     checked = settings.resumePlaybackOnStart,
                                     onCheckedChange = onSetResumePlaybackOnStart
                                 )

@@ -102,6 +102,7 @@ class NowPlayingViewModel @Inject constructor(
                                     currentIndex = index
                                 )
                                 musicPlayerManager.playQueue(allSongs, index, settings.lastPlayedPositionMs)
+                                performSoftResumeVolumeFadeIn()
                             }
                         }
                     } catch (_: Exception) {}
@@ -317,6 +318,32 @@ class NowPlayingViewModel @Inject constructor(
                 isSleepTimerActive = false,
                 sleepTimerRemainingMs = 0L
             )
+        }
+    }
+
+    private fun performSoftResumeVolumeFadeIn() {
+        viewModelScope.launch {
+            try {
+                var controller = musicPlayerManager.mediaController
+                var attempts = 0
+                while (controller == null && attempts < 10) {
+                    delay(200)
+                    controller = musicPlayerManager.mediaController
+                    attempts++
+                }
+                if (controller != null) {
+                    controller.volume = 0.0f
+                    val totalDurationMs = 10000L
+                    val stepDelayMs = 200L
+                    val steps = (totalDurationMs / stepDelayMs).toInt()
+                    for (i in 1..steps) {
+                        delay(stepDelayMs)
+                        val fraction = (i.toFloat() / steps).coerceIn(0f, 1f)
+                        controller.volume = fraction
+                    }
+                    controller.volume = 1.0f
+                }
+            } catch (_: Exception) {}
         }
     }
 
