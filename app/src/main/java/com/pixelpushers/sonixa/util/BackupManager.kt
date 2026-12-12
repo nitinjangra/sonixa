@@ -301,7 +301,14 @@ class BackupManager @Inject constructor(
                 }
             }
 
-            autoBackupFile.writeText(json.toString(2), Charsets.UTF_8)
+            val tempFile = java.io.File(context.filesDir, "sonixa_autobackup_temp.json")
+            tempFile.writeText(json.toString(2), Charsets.UTF_8)
+            if (tempFile.exists() && tempFile.length() > 0) {
+                if (autoBackupFile.exists()) {
+                    autoBackupFile.delete()
+                }
+                tempFile.renameTo(autoBackupFile)
+            }
             settingsRepository.setLastAutoBackupTimestamp(now)
 
             notificationRepository.addNotification(
