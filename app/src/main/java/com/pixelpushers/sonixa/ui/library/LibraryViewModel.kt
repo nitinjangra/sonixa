@@ -62,7 +62,7 @@ class LibraryViewModel @Inject constructor(
     val pagedSongs: Flow<PagingData<SongEntity>> = Pager(
         config = PagingConfig(
             pageSize = 50,
-            enablePlaceholders = false,
+            enablePlaceholders = true,
             maxSize = 200
         ),
         pagingSourceFactory = { songDao.getPagedSongs() }
