@@ -610,6 +610,7 @@ fun PlaylistsScreen(
 @Composable
 fun PlaylistArtworkCollage(
     songs: List<SongEntity>,
+    playlistName: String = "Playlist",
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
@@ -617,11 +618,29 @@ fun PlaylistArtworkCollage(
         songs.mapNotNull { it.artworkUri }.distinct().take(4)
     }
 
+    val initial = playlistName.trim().take(1).uppercase().ifBlank { "P" }
+    val gradientColors = remember(playlistName) {
+        val hash = Math.abs(playlistName.hashCode())
+        when (hash % 5) {
+            0 -> listOf(Color(0xFF3B82F6), Color(0xFF1E40AF))
+            1 -> listOf(Color(0xFF10B981), Color(0xFF047857))
+            2 -> listOf(Color(0xFF8B5CF6), Color(0xFF5B21B6))
+            3 -> listOf(Color(0xFFEC4899), Color(0xFFBE185D))
+            else -> listOf(Color(0xFFF59E0B), Color(0xFFB45309))
+        }
+    }
+
+    val backgroundModifier = if (artworkUris.isEmpty()) {
+        Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(gradientColors))
+    } else {
+        Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+    }
+
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .then(backgroundModifier),
         contentAlignment = Alignment.Center
     ) {
         if (artworkUris.size >= 4) {
@@ -643,12 +662,17 @@ fun PlaylistArtworkCollage(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(size * 0.5f)
-            )
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initial,
+                    fontSize = (size.value * 0.4f).sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
+            }
         }
     }
 }
@@ -672,7 +696,7 @@ fun CustomPlaylistRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PlaylistArtworkCollage(songs = songs, size = 56.dp)
+        PlaylistArtworkCollage(songs = songs, playlistName = playlist.name, size = 56.dp)
 
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -719,7 +743,7 @@ fun CustomPlaylistCard(
                 .padding(16.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            PlaylistArtworkCollage(songs = songs, size = 56.dp)
+            PlaylistArtworkCollage(songs = songs, playlistName = playlist.name, size = 56.dp)
 
             Spacer(modifier = Modifier.height(14.dp))
 
