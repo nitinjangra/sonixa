@@ -2,6 +2,9 @@ package com.pixelpushers.sonixa.ui.lyrics
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +54,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -231,6 +237,7 @@ fun LyricsScreen(
                 ) {
                     itemsIndexed(uiState.lyricsLines) { index, line ->
                         val isCurrent = index == currentLineIndex
+                        val haptic = LocalHapticFeedback.current
 
                         val textColor by animateColorAsState(
                             targetValue = if (isCurrent) MaterialTheme.colorScheme.primary
@@ -238,12 +245,30 @@ fun LyricsScreen(
                             label = "lyric_text_color"
                         )
 
+                        val lineScale by animateFloatAsState(
+                            targetValue = if (isCurrent) 1.06f else 1.0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessLow
+                            ),
+                            label = "lyric_line_scale"
+                        )
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onSeekTo(line.timestampMs) }
-                                .padding(horizontal = 16.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onSeekTo(line.timestampMs)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .graphicsLayer {
+                                    scaleX = lineScale
+                                    scaleY = lineScale
+                                }
                         ) {
                             Text(
                                 text = line.text,
@@ -254,7 +279,7 @@ fun LyricsScreen(
                             )
                             if (!line.translation.isNullOrBlank()) {
                                 val subColor by animateColorAsState(
-                                    targetValue = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                    targetValue = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
                                     else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f),
                                     label = "lyric_sub_color"
                                 )
