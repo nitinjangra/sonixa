@@ -99,10 +99,9 @@ object UpdateChecker {
                 return@withContext
             }
 
-            userSettingsRepository.setLastUpdateCheckTimestamp(now)
-
             when (val res = checkForUpdates(currentVersionName)) {
                 is UpdateCheckResult.UpdateAvailable -> {
+                    userSettingsRepository.setLastUpdateCheckTimestamp(now)
                     if (settings.updateNotificationsEnabled) {
                         notificationRepository.addNotification(
                             title = "Sonixa Update Available (v${res.latestVersionName}) 🚀",
@@ -111,7 +110,12 @@ object UpdateChecker {
                         )
                     }
                 }
-                else -> {}
+                is UpdateCheckResult.UpToDate -> {
+                    userSettingsRepository.setLastUpdateCheckTimestamp(now)
+                }
+                is UpdateCheckResult.Error -> {
+                    // Do not record timestamp on network/fetch failure to allow prompt retry
+                }
             }
         } catch (_: Exception) {}
     }
