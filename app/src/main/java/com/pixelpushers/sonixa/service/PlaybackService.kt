@@ -195,6 +195,47 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         val librarySessionCallback = object : MediaLibrarySession.Callback {
+            override fun onAddMediaItems(
+                mediaSession: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                mediaItems: List<MediaItem>
+            ): ListenableFuture<List<MediaItem>> {
+                val resolvedItems = runBlocking(Dispatchers.IO) {
+                    mediaItems.map { mediaItem ->
+                        if (mediaItem.localConfiguration?.uri != null) {
+                            mediaItem
+                        } else {
+                            val mediaId = mediaItem.mediaId
+                            val songId = mediaId.toLongOrNull()
+                            val song = if (songId != null) songDao.getSongById(songId) else null
+                            if (song != null) {
+                                val songUri = try {
+                                    Uri.parse(song.uri)
+                                } catch (_: Exception) {
+                                    Uri.fromFile(java.io.File(song.path))
+                                }
+                                MediaItem.Builder()
+                                    .setMediaId(song.id.toString())
+                                    .setUri(songUri)
+                                    .setMediaMetadata(
+                                        MediaMetadata.Builder()
+                                            .setTitle(song.title)
+                                            .setArtist(song.artist)
+                                            .setAlbumTitle(song.album)
+                                            .setIsPlayable(true)
+                                            .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
+                                            .build()
+                                    )
+                                    .build()
+                            } else {
+                                mediaItem
+                            }
+                        }
+                    }
+                }
+                return Futures.immediateFuture(resolvedItems)
+            }
+
             override fun onGetLibraryRoot(
                 session: MediaLibrarySession,
                 browser: MediaSession.ControllerInfo,
