@@ -278,6 +278,11 @@ class BackupManager @Inject constructor(
                     put("filterShortTracks", settings.filterShortTracks)
                     put("vibrationEnabled", settings.vibrationEnabled)
                     put("materialDesignEnabled", settings.materialDesignEnabled)
+                    if (settings.customThemeColor != null) {
+                        put("customThemeColor", settings.customThemeColor)
+                    } else {
+                        put("customThemeColor", JSONObject.NULL)
+                    }
                 }
 
                 if (settings.autoBackupIncludePinned) {
