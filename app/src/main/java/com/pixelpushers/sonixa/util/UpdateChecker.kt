@@ -36,28 +36,29 @@ object UpdateChecker {
                 .header("Accept", "application/vnd.github.v3+json")
                 .build()
 
-            val response = client.newCall(request).execute()
-            if (!response.isSuccessful) {
-                if (response.code == 404) {
-                    return@withContext UpdateCheckResult.UpToDate(currentVersionName)
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    if (response.code == 404) {
+                        return@withContext UpdateCheckResult.UpToDate(currentVersionName)
+                    }
+                    return@withContext UpdateCheckResult.Error("Server returned HTTP code ${response.code}.")
                 }
-                return@withContext UpdateCheckResult.Error("Server returned HTTP code ${response.code}.")
-            }
 
-            val bodyString = response.body.string()
-            val json = JSONObject(bodyString)
-            val tag = json.optString("tag_name", "").removePrefix("v").trim()
-            val releaseNotes = json.optString("body", "No release notes specified.")
-            val htmlUrl = json.optString("html_url", "https://github.com/nitinjangra/sonixa/releases")
+                val bodyString = response.body.string()
+                val json = JSONObject(bodyString)
+                val tag = json.optString("tag_name", "").removePrefix("v").trim()
+                val releaseNotes = json.optString("body", "No release notes specified.")
+                val htmlUrl = json.optString("html_url", "https://github.com/nitinjangra/sonixa/releases")
 
-            if (tag.isNotBlank() && isVersionNewer(tag, currentVersionName)) {
-                UpdateCheckResult.UpdateAvailable(
-                    latestVersionName = tag,
-                    releaseNotes = releaseNotes,
-                    downloadUrl = htmlUrl
-                )
-            } else {
-                UpdateCheckResult.UpToDate(currentVersionName)
+                if (tag.isNotBlank() && isVersionNewer(tag, currentVersionName)) {
+                    UpdateCheckResult.UpdateAvailable(
+                        latestVersionName = tag,
+                        releaseNotes = releaseNotes,
+                        downloadUrl = htmlUrl
+                    )
+                } else {
+                    UpdateCheckResult.UpToDate(currentVersionName)
+                }
             }
         } catch (e: Exception) {
             UpdateCheckResult.Error("Network Error: ${e.localizedMessage ?: "Unable to connect to the internet. Please check your connection."}")
