@@ -160,7 +160,8 @@ fun SetupWizardScreen(
     onRemoveSkippedFolder: (String) -> Unit,
     onStartScan: () -> Unit,
     onCancelScan: () -> Unit,
-    onCompleteSetup: () -> Unit
+    onCompleteSetup: () -> Unit,
+    onDeferSetup: () -> Unit = {}
 ) {
     var step by remember { mutableIntStateOf(1) } // 1: Permissions, 2: Filters, 3: Hidden & Skipped Folders, 4: Music Folders, 5: Scanning
 
@@ -553,7 +554,7 @@ fun SetupWizardScreen(
             if (step < 5) {
                 Spacer(modifier = Modifier.height(16.dp))
                 androidx.compose.material3.TextButton(
-                    onClick = onCompleteSetup,
+                    onClick = onDeferSetup,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)

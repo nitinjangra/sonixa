@@ -6,7 +6,11 @@ import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import java.util.HashSet
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -188,6 +192,7 @@ fun LibraryScreen(
     customAlbumThumbnailUri: String? = null,
     defaultArtistThumbnailIndex: Int = 0,
     customArtistThumbnailUri: String? = null,
+    pagedSongsFlow: Flow<PagingData<SongEntity>> = emptyFlow(),
     onOpenChangelog: (() -> Unit)? = null
 ) {
     val visibleSections = remember(showAlbumsView, showArtistsView, showFoldersView) {
@@ -351,7 +356,7 @@ fun LibraryScreen(
                 )
             }
 
-            if (!isSetupCompleted && songs.isNotEmpty()) {
+            if (!isSetupCompleted) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
@@ -485,12 +490,24 @@ fun LibraryScreen(
                                         tint = pillTextColor,
                                         modifier = Modifier
                                             .size(iconSize)
-                                            .pointerInput(sectionName) {
-                                                detectTapGestures(
-                                                    onLongPress = {
-                                                        android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
-                                                    }
-                                                )
+                                            .pointerInput(sectionName, isSingleChip) {
+                                                if (!isSingleChip) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            selectedSection = section
+                                                            selectedAlbumName = null
+                                                            selectedArtistName = null
+                                                            selectedFolderPath = null
+                                                            if (section != LibrarySection.SONGS) {
+                                                                isBulkSelectActive = false
+                                                                selectedSongIds = emptySet()
+                                                            }
+                                                        },
+                                                        onLongPress = {
+                                                            android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    )
+                                                }
                                             }
                                     )
                                     if (showHomePillLabels) {
@@ -546,10 +563,31 @@ fun LibraryScreen(
                                     if (showHomePillLabels) {
                                         Text(sectionName)
                                     } else {
+                                        val context = LocalContext.current
                                         Icon(
                                             imageVector = sectionIcon,
                                             contentDescription = sectionName,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .pointerInput(sectionName) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            if (visibleSections.size > 1) {
+                                                                selectedSection = section
+                                                                selectedAlbumName = null
+                                                                selectedArtistName = null
+                                                                selectedFolderPath = null
+                                                                if (section != LibrarySection.SONGS) {
+                                                                    isBulkSelectActive = false
+                                                                    selectedSongIds = emptySet()
+                                                                }
+                                                            }
+                                                        },
+                                                        onLongPress = {
+                                                            android.widget.Toast.makeText(context, sectionName, android.widget.Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    )
+                                                }
                                         )
                                     }
                                 },
@@ -775,8 +813,9 @@ fun LibraryScreen(
             when (selectedSection) {
                 LibrarySection.SONGS -> {
                     if (libraryViewType == LibraryViewType.LIST) {
-                        SongsList(
-                            songs = songs,
+                        val pagedSongsItems = pagedSongsFlow.collectAsLazyPagingItems()
+                        SongsListPaging(
+                            pagedSongs = pagedSongsItems,
                             currentPlayingSongId = currentPlayingSongId,
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
@@ -784,6 +823,8 @@ fun LibraryScreen(
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
+                            defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                            customSongThumbnailUri = customSongThumbnailUri,
                             listState = songsListState
                         )
                     } else {
@@ -796,6 +837,8 @@ fun LibraryScreen(
                             onSongClick = onSongClick,
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
+                            defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                            customSongThumbnailUri = customSongThumbnailUri,
                             gridState = songsGridState
                         )
                     }
@@ -808,6 +851,8 @@ fun LibraryScreen(
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
                             onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            defaultAlbumThumbnailIndex = defaultAlbumThumbnailIndex,
+                            customAlbumThumbnailUri = customAlbumThumbnailUri,
                             gridState = albumsGridState,
                             albums = albums
                         )
@@ -817,6 +862,8 @@ fun LibraryScreen(
                             pinnedAlbums = pinnedAlbums,
                             onTogglePin = onTogglePinAlbum,
                             onAlbumClick = { albumName -> selectedAlbumName = albumName },
+                            defaultAlbumThumbnailIndex = defaultAlbumThumbnailIndex,
+                            customAlbumThumbnailUri = customAlbumThumbnailUri,
                             listState = albumsListState,
                             albums = albums
                         )
@@ -831,6 +878,8 @@ fun LibraryScreen(
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
                             materialDesignEnabled = materialDesignEnabled,
+                            defaultArtistThumbnailIndex = defaultArtistThumbnailIndex,
+                            customArtistThumbnailUri = customArtistThumbnailUri,
                             listState = artistsListState,
                             artists = artists
                         )
@@ -841,6 +890,8 @@ fun LibraryScreen(
                             onTogglePin = onTogglePinArtist,
                             onArtistClick = { selectedArtistName = it },
                             materialDesignEnabled = materialDesignEnabled,
+                            defaultArtistThumbnailIndex = defaultArtistThumbnailIndex,
+                            customArtistThumbnailUri = customArtistThumbnailUri,
                             gridState = artistsGridState,
                             artists = artists
                         )
@@ -1000,15 +1051,28 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(
-                                model = firstSong?.artworkUri,
-                                contentDescription = albumName,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(100.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
+                            var isError by remember(firstSong?.artworkUri) { mutableStateOf(false) }
+                            if (!firstSong?.artworkUri.isNullOrBlank() && !isError) {
+                                AsyncImage(
+                                    model = firstSong?.artworkUri,
+                                    contentDescription = albumName,
+                                    contentScale = ContentScale.Crop,
+                                    onError = { isError = true },
+                                    modifier = Modifier
+                                        .size(100.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            } else {
+                                DefaultAlbumArtPlaceholder(
+                                    styleIndex = defaultAlbumThumbnailIndex,
+                                    customUri = customAlbumThumbnailUri,
+                                    modifier = Modifier
+                                        .size(100.dp)
+                                        .clip(RoundedCornerShape(16.dp)),
+                                    iconSize = 40.dp
+                                )
+                            }
 
                             Spacer(modifier = Modifier.width(16.dp))
 
@@ -1067,6 +1131,8 @@ fun LibraryScreen(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
+                                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                    customSongThumbnailUri = customSongThumbnailUri,
                                     onClick = { onSongClick(song) }
                                 )
                             }
@@ -1113,18 +1179,27 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
+                            val artistSong = artistSongs.firstOrNull { !it.artworkUri.isNullOrBlank() } ?: artistSongs.firstOrNull()
+                            var isError by remember(artistSong?.artworkUri) { mutableStateOf(false) }
+                            if (!artistSong?.artworkUri.isNullOrBlank() && !isError) {
+                                AsyncImage(
+                                    model = artistSong?.artworkUri,
                                     contentDescription = artistName,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(40.dp)
+                                    contentScale = ContentScale.Crop,
+                                    onError = { isError = true },
+                                    modifier = Modifier
+                                        .size(80.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            } else {
+                                DefaultArtistPlaceholder(
+                                    styleIndex = defaultArtistThumbnailIndex,
+                                    customUri = customArtistThumbnailUri,
+                                    modifier = Modifier
+                                        .size(80.dp)
+                                        .clip(CircleShape),
+                                    iconSize = 36.dp
                                 )
                             }
 
@@ -1180,6 +1255,8 @@ fun LibraryScreen(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
+                                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                                    customSongThumbnailUri = customSongThumbnailUri,
                                     onClick = { onSongClick(song) }
                                 )
                             }
@@ -1555,6 +1632,53 @@ fun LibraryScreen(
 }
 
 @Composable
+fun SongsListPaging(
+    pagedSongs: androidx.paging.compose.LazyPagingItems<SongEntity>,
+    currentPlayingSongId: Long?,
+    isSelectable: Boolean = false,
+    selectedSongIds: Set<Long> = emptySet(),
+    onSelectToggle: (Long) -> Unit = {},
+    onSongClick: (SongEntity) -> Unit,
+    onRescanMusic: () -> Unit = {},
+    onChooseFolders: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
+    listState: LazyListState = rememberLazyListState()
+) {
+    if (pagedSongs.itemCount == 0 && pagedSongs.loadState.refresh is androidx.paging.LoadState.NotLoading) {
+        EmptyLibraryState(
+            onRescanMusic = onRescanMusic,
+            onChooseFolders = onChooseFolders
+        )
+    } else {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 160.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(
+                count = pagedSongs.itemCount,
+                key = { index -> pagedSongs[index]?.id ?: index.toLong() }
+            ) { index ->
+                val song = pagedSongs[index]
+                if (song != null) {
+                    SongRowItem(
+                        song = song,
+                        isPlaying = song.id == currentPlayingSongId,
+                        isSelectable = isSelectable,
+                        isSelected = selectedSongIds.contains(song.id),
+                        onSelectToggle = { onSelectToggle(song.id) },
+                        defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                        customSongThumbnailUri = customSongThumbnailUri,
+                        onClick = { onSongClick(song) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SongsList(
     songs: List<SongEntity>,
     currentPlayingSongId: Long?,
@@ -1564,6 +1688,8 @@ fun SongsList(
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
     onChooseFolders: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
     if (songs.isEmpty()) {
@@ -1621,6 +1747,8 @@ fun SongsList(
                     isSelectable = isSelectable,
                     isSelected = selectedSongIds.contains(song.id),
                     onSelectToggle = { onSelectToggle(song.id) },
+                    defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                    customSongThumbnailUri = customSongThumbnailUri,
                     onClick = { onSongClick(song) }
                 )
             }
@@ -1638,6 +1766,8 @@ fun SongsGrid(
     onSongClick: (SongEntity) -> Unit,
     onRescanMusic: () -> Unit = {},
     onChooseFolders: () -> Unit = {},
+    defaultSongThumbnailIndex: Int = 0,
+    customSongThumbnailUri: String? = null,
     gridState: LazyGridState = rememberLazyGridState()
 ) {
     if (songs.isEmpty()) {
@@ -1670,18 +1800,30 @@ fun SongsGrid(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Box(modifier = Modifier.fillMaxWidth()) {
-                            AsyncImage(
-                                model = song.artworkUri,
-                                fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                contentDescription = song.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
+                            var isError by remember(song.artworkUri) { mutableStateOf(false) }
+                            if (!song.artworkUri.isNullOrBlank() && !isError) {
+                                AsyncImage(
+                                    model = song.artworkUri,
+                                    contentDescription = song.title,
+                                    contentScale = ContentScale.Crop,
+                                    onError = { isError = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            } else {
+                                DefaultSongPlaceholder(
+                                    styleIndex = defaultSongThumbnailIndex,
+                                    customUri = customSongThumbnailUri,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    iconSize = 36.dp
+                                )
+                            }
 
                             if (isSelectable) {
                                 Checkbox(
@@ -2078,6 +2220,8 @@ fun AlbumsList(
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null,
     listState: LazyListState = rememberLazyListState(),
     albums: List<AlbumItem>? = null
 ) {
@@ -2113,17 +2257,28 @@ fun AlbumsList(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else RoundedCornerShape(12.dp)
-                AsyncImage(
-                    model = album.artworkUri,
-                    fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                    error = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                    contentDescription = album.albumName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(thumbShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                )
+                var isError by remember(album.artworkUri) { mutableStateOf(false) }
+                if (!album.artworkUri.isNullOrBlank() && !isError) {
+                    AsyncImage(
+                        model = album.artworkUri,
+                        contentDescription = album.albumName,
+                        contentScale = ContentScale.Crop,
+                        onError = { isError = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(thumbShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    )
+                } else {
+                    DefaultAlbumArtPlaceholder(
+                        styleIndex = defaultAlbumThumbnailIndex,
+                        customUri = customAlbumThumbnailUri,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(thumbShape),
+                        iconSize = 20.dp
+                    )
+                }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -2177,6 +2332,8 @@ fun AlbumsGrid(
     pinnedAlbums: Set<String> = emptySet(),
     onTogglePin: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit,
+    defaultAlbumThumbnailIndex: Int = 0,
+    customAlbumThumbnailUri: String? = null,
     gridState: LazyGridState = rememberLazyGridState(),
     albums: List<AlbumItem>? = null
 ) {
@@ -2214,18 +2371,30 @@ fun AlbumsGrid(
             ) {
                 val thumbShape = if (isPinned) RoundedCornerShape(topStart = 36.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 36.dp) else RoundedCornerShape(16.dp)
                 Box {
-                    AsyncImage(
-                        model = album.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.album_placeholder),
-                        contentDescription = album.albumName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(thumbShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    )
+                    var isError by remember(album.artworkUri) { mutableStateOf(false) }
+                    if (!album.artworkUri.isNullOrBlank() && !isError) {
+                        AsyncImage(
+                            model = album.artworkUri,
+                            contentDescription = album.albumName,
+                            contentScale = ContentScale.Crop,
+                            onError = { isError = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(thumbShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        )
+                    } else {
+                        DefaultAlbumArtPlaceholder(
+                            styleIndex = defaultAlbumThumbnailIndex,
+                            customUri = customAlbumThumbnailUri,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(thumbShape),
+                            iconSize = 36.dp
+                        )
+                    }
 
                     IconButton(
                         onClick = { onTogglePin(album.albumName) },
@@ -2274,6 +2443,8 @@ fun ArtistsList(
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
     materialDesignEnabled: Boolean = true,
+    defaultArtistThumbnailIndex: Int = 0,
+    customArtistThumbnailUri: String? = null,
     listState: LazyListState = rememberLazyListState(),
     artists: List<ArtistItem>? = null
 ) {
@@ -2324,16 +2495,29 @@ fun ArtistsList(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val thumbShape = if (isPinned) RoundedCornerShape(topStart = 32.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 32.dp) else CircleShape
-                    AsyncImage(
-                        model = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }?.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        contentDescription = artist.artistName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(thumbShape)
-                    )
+                    val artistSong = songs.firstOrNull { it.artist.equals(artist.artistName, ignoreCase = true) }
+                    var isError by remember(artistSong?.artworkUri) { mutableStateOf(false) }
+                    if (!artistSong?.artworkUri.isNullOrBlank() && !isError) {
+                        AsyncImage(
+                            model = artistSong?.artworkUri,
+                            contentDescription = artist.artistName,
+                            contentScale = ContentScale.Crop,
+                            onError = { isError = true },
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(thumbShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        )
+                    } else {
+                        DefaultArtistPlaceholder(
+                            styleIndex = defaultArtistThumbnailIndex,
+                            customUri = customArtistThumbnailUri,
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(thumbShape),
+                            iconSize = 22.dp
+                        )
+                    }
 
                     Spacer(modifier = Modifier.width(16.dp))
 
@@ -2388,6 +2572,8 @@ fun ArtistsGrid(
     onTogglePin: (String) -> Unit = {},
     onArtistClick: (String) -> Unit,
     materialDesignEnabled: Boolean = true,
+    defaultArtistThumbnailIndex: Int = 0,
+    customArtistThumbnailUri: String? = null,
     gridState: LazyGridState = rememberLazyGridState(),
     artists: List<ArtistItem>? = null
 ) {
@@ -2437,14 +2623,23 @@ fun ArtistsGrid(
                         .clip(cardShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    AsyncImage(
-                        model = firstSong?.artworkUri,
-                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        error = painterResource(com.pixelpushers.sonixa.R.drawable.artist_placeholder),
-                        contentDescription = artist.artistName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    var isError by remember(firstSong?.artworkUri) { mutableStateOf(false) }
+                    if (!firstSong?.artworkUri.isNullOrBlank() && !isError) {
+                        AsyncImage(
+                            model = firstSong?.artworkUri,
+                            contentDescription = artist.artistName,
+                            contentScale = ContentScale.Crop,
+                            onError = { isError = true },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        DefaultArtistPlaceholder(
+                            styleIndex = defaultArtistThumbnailIndex,
+                            customUri = customArtistThumbnailUri,
+                            modifier = Modifier.fillMaxSize(),
+                            iconSize = 36.dp
+                        )
+                    }
 
                     IconButton(
                         onClick = { onTogglePin(artist.artistName) },
@@ -3130,6 +3325,19 @@ fun AlphabetFastScroller(
             .fillMaxHeight()
             .padding(vertical = 100.dp, horizontal = 4.dp)
             .pointerInput(alphabetList) {
+                detectTapGestures(
+                    onPress = { offset ->
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val letter = alphabetList[index]
+                        activeLetter = letter
+                        onLetterSelected(letter)
+                        tryAwaitRelease()
+                        activeLetter = null
+                    }
+                )
+            }
+            .pointerInput(alphabetList) {
                 detectVerticalDragGestures(
                     onDragStart = { offset ->
                         val itemHeight = size.height / alphabetList.size
@@ -3156,7 +3364,6 @@ fun AlphabetFastScroller(
         // Track Background Container
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier
                 .fillMaxHeight()
                 .width(24.dp)
@@ -3173,23 +3380,31 @@ fun AlphabetFastScroller(
                     BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
                     RoundedCornerShape(12.dp)
                 )
-                .padding(vertical = 6.dp)
+                .padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
             alphabetList.forEach { char ->
                 val isActive = activeLetter == char
                 Box(
                     modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent),
+                        .weight(1f)
+                        .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = char.toString(),
-                        fontSize = if (isActive) 11.sp else 9.sp,
-                        fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold,
-                        color = if (isActive) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = char.toString(),
+                            fontSize = if (isActive) 11.sp else 9.sp,
+                            fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Bold,
+                            color = if (isActive) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                        )
+                    }
                 }
             }
         }

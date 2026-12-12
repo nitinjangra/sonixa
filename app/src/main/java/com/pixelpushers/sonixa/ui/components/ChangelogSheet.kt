@@ -69,9 +69,9 @@ fun ChangelogSheet(
                 .padding(horizontal = 24.dp, vertical = 12.dp)
         ) {
             // Version Selector Chips
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)

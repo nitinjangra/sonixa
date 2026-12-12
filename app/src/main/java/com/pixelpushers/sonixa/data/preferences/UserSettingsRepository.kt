@@ -43,11 +43,25 @@ enum class SliderStyle(val title: String, val subtitle: String) {
     CLASSIC_DOT_LINE("Classic Material Line", "Standard Material 3 progress bar with thumb dot")
 }
 
+enum class AutoBackupFrequency(val title: String) {
+    DAILY("Daily"),
+    WEEKLY("Weekly"),
+    MONTHLY("Monthly")
+}
+
+enum class UpdateCheckFrequency(val title: String) {
+    DAILY("Daily"),
+    WEEKLY("Weekly"),
+    MONTHLY("Monthly"),
+    MANUAL_ONLY("Manual Only")
+}
+
 @Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
     val matchAlbumColors: Boolean = true,
     val gaplessPlayback: Boolean = true,
+    val gaplessSeconds: Int = 2,
     val crossfadeSeconds: Int = 0,
     val highResOutput: Boolean = true,
     val showFormatBadges: Boolean = true,
@@ -105,6 +119,15 @@ data class UserSettings(
     val showHomePillLabels: Boolean = true,
     val sliderStyle: SliderStyle = SliderStyle.WAVEFORM_AMPLITUDE,
     val volumeGesturesEnabled: Boolean = true,
+    val autoBackupEnabled: Boolean = false,
+    val autoBackupFrequency: AutoBackupFrequency = AutoBackupFrequency.WEEKLY,
+    val autoBackupIncludePlaylists: Boolean = true,
+    val autoBackupIncludeSettings: Boolean = true,
+    val autoBackupIncludePinned: Boolean = true,
+    val lastAutoBackupTimestamp: Long = 0L,
+    val updateNotificationsEnabled: Boolean = true,
+    val updateCheckFrequency: UpdateCheckFrequency = UpdateCheckFrequency.WEEKLY,
+    val lastUpdateCheckTimestamp: Long = 0L,
     val isLoaded: Boolean = false
 )
 
@@ -173,6 +196,16 @@ class UserSettingsRepository @Inject constructor(
         val SHOW_HOME_PILL_LABELS = booleanPreferencesKey("show_home_pill_labels")
         val SLIDER_STYLE = stringPreferencesKey("slider_style")
         val VOLUME_GESTURES_ENABLED = booleanPreferencesKey("volume_gestures_enabled")
+        val GAPLESS_SECONDS = intPreferencesKey("gapless_seconds")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
+        val AUTO_BACKUP_INCLUDE_PLAYLISTS = booleanPreferencesKey("auto_backup_include_playlists")
+        val AUTO_BACKUP_INCLUDE_SETTINGS = booleanPreferencesKey("auto_backup_include_settings")
+        val AUTO_BACKUP_INCLUDE_PINNED = booleanPreferencesKey("auto_backup_include_pinned")
+        val LAST_AUTO_BACKUP_TIMESTAMP = longPreferencesKey("last_auto_backup_timestamp")
+        val UPDATE_NOTIFICATIONS_ENABLED = booleanPreferencesKey("update_notifications_enabled")
+        val UPDATE_CHECK_FREQUENCY = stringPreferencesKey("update_check_frequency")
+        val LAST_UPDATE_CHECK_TIMESTAMP = longPreferencesKey("last_update_check_timestamp")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -184,6 +217,7 @@ class UserSettingsRepository @Inject constructor(
             },
             matchAlbumColors = prefs[Keys.MATCH_ALBUM_COLORS] ?: true,
             gaplessPlayback = prefs[Keys.GAPLESS_PLAYBACK] ?: true,
+            gaplessSeconds = prefs[Keys.GAPLESS_SECONDS] ?: 2,
             crossfadeSeconds = prefs[Keys.CROSSFADE_SECONDS] ?: 0,
             highResOutput = prefs[Keys.HIGH_RES_OUTPUT] ?: true,
             showFormatBadges = prefs[Keys.SHOW_FORMAT_BADGES] ?: true,
@@ -257,9 +291,37 @@ class UserSettingsRepository @Inject constructor(
                 SliderStyle.WAVEFORM_AMPLITUDE
             },
             volumeGesturesEnabled = prefs[Keys.VOLUME_GESTURES_ENABLED] ?: true,
+            autoBackupEnabled = prefs[Keys.AUTO_BACKUP_ENABLED] ?: false,
+            autoBackupFrequency = try {
+                AutoBackupFrequency.valueOf(prefs[Keys.AUTO_BACKUP_FREQUENCY] ?: AutoBackupFrequency.WEEKLY.name)
+            } catch (_: Exception) {
+                AutoBackupFrequency.WEEKLY
+            },
+            autoBackupIncludePlaylists = prefs[Keys.AUTO_BACKUP_INCLUDE_PLAYLISTS] ?: true,
+            autoBackupIncludeSettings = prefs[Keys.AUTO_BACKUP_INCLUDE_SETTINGS] ?: true,
+            autoBackupIncludePinned = prefs[Keys.AUTO_BACKUP_INCLUDE_PINNED] ?: true,
+            lastAutoBackupTimestamp = prefs[Keys.LAST_AUTO_BACKUP_TIMESTAMP] ?: 0L,
+            updateNotificationsEnabled = prefs[Keys.UPDATE_NOTIFICATIONS_ENABLED] ?: true,
+            updateCheckFrequency = try {
+                UpdateCheckFrequency.valueOf(prefs[Keys.UPDATE_CHECK_FREQUENCY] ?: UpdateCheckFrequency.WEEKLY.name)
+            } catch (_: Exception) {
+                UpdateCheckFrequency.WEEKLY
+            },
+            lastUpdateCheckTimestamp = prefs[Keys.LAST_UPDATE_CHECK_TIMESTAMP] ?: 0L,
             isLoaded = true
         )
     }
+
+    suspend fun setUpdateNotificationsEnabled(enabled: Boolean) = updatePreference(Keys.UPDATE_NOTIFICATIONS_ENABLED, enabled)
+    suspend fun setUpdateCheckFrequency(frequency: UpdateCheckFrequency) = updatePreference(Keys.UPDATE_CHECK_FREQUENCY, frequency.name)
+    suspend fun setLastUpdateCheckTimestamp(timestamp: Long) = updatePreference(Keys.LAST_UPDATE_CHECK_TIMESTAMP, timestamp)
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) = updatePreference(Keys.AUTO_BACKUP_ENABLED, enabled)
+    suspend fun setAutoBackupFrequency(frequency: AutoBackupFrequency) = updatePreference(Keys.AUTO_BACKUP_FREQUENCY, frequency.name)
+    suspend fun setAutoBackupIncludePlaylists(include: Boolean) = updatePreference(Keys.AUTO_BACKUP_INCLUDE_PLAYLISTS, include)
+    suspend fun setAutoBackupIncludeSettings(include: Boolean) = updatePreference(Keys.AUTO_BACKUP_INCLUDE_SETTINGS, include)
+    suspend fun setAutoBackupIncludePinned(include: Boolean) = updatePreference(Keys.AUTO_BACKUP_INCLUDE_PINNED, include)
+    suspend fun setLastAutoBackupTimestamp(timestamp: Long) = updatePreference(Keys.LAST_AUTO_BACKUP_TIMESTAMP, timestamp)
 
     suspend fun setVolumeGesturesEnabled(enabled: Boolean) = updatePreference(Keys.VOLUME_GESTURES_ENABLED, enabled)
 
@@ -412,6 +474,7 @@ class UserSettingsRepository @Inject constructor(
     suspend fun setTheme(theme: AppTheme) = updatePreference(Keys.THEME, theme.name)
     suspend fun setMatchAlbumColors(enabled: Boolean) = updatePreference(Keys.MATCH_ALBUM_COLORS, enabled)
     suspend fun setGaplessPlayback(enabled: Boolean) = updatePreference(Keys.GAPLESS_PLAYBACK, enabled)
+    suspend fun setGaplessSeconds(seconds: Int) = updatePreference(Keys.GAPLESS_SECONDS, seconds)
     suspend fun setCrossfadeSeconds(seconds: Int) = updatePreference(Keys.CROSSFADE_SECONDS, seconds)
     suspend fun setHighResOutput(enabled: Boolean) = updatePreference(Keys.HIGH_RES_OUTPUT, enabled)
     suspend fun setShowFormatBadges(enabled: Boolean) = updatePreference(Keys.SHOW_FORMAT_BADGES, enabled)

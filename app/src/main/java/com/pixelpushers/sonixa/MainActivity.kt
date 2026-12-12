@@ -406,6 +406,9 @@ fun MainAppContent(
                 isSetupBypassed = true
                 settingsViewModel.completeSetup()
                 showCongratulationBanner = true
+            },
+            onDeferSetup = {
+                isSetupBypassed = true
             }
         )
     } else {
@@ -488,6 +491,7 @@ fun MainAppContent(
                             customAlbumThumbnailUri = settings.customAlbumThumbnailUri,
                             defaultArtistThumbnailIndex = settings.defaultArtistThumbnailIndex,
                             customArtistThumbnailUri = settings.customArtistThumbnailUri,
+                            pagedSongsFlow = libraryViewModel.pagedSongs,
                             onOpenChangelog = { showChangelogSheet = true }
                         )
 
@@ -567,6 +571,7 @@ fun MainAppContent(
                             onSetTheme = { settingsViewModel.setTheme(it) },
                             onSetMatchAlbumColors = { settingsViewModel.setMatchAlbumColors(it) },
                             onSetGaplessPlayback = { settingsViewModel.setGaplessPlayback(it) },
+                            onSetGaplessSeconds = { settingsViewModel.setGaplessSeconds(it) },
                             onSetHighResOutput = { settingsViewModel.setHighResOutput(it) },
                             onSetShowFormatBadges = { settingsViewModel.setShowFormatBadges(it) },
                             onSetExcludeHiddenFolders = { settingsViewModel.setExcludeHiddenFolders(it) },
@@ -591,6 +596,13 @@ fun MainAppContent(
                             onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
                             onExportBackup = onExportBackup,
                             onRestoreBackup = onRestoreBackup,
+                            onSetAutoBackupEnabled = { settingsViewModel.setAutoBackupEnabled(it) },
+                            onSetAutoBackupFrequency = { settingsViewModel.setAutoBackupFrequency(it) },
+                            onSetAutoBackupIncludePlaylists = { settingsViewModel.setAutoBackupIncludePlaylists(it) },
+                            onSetAutoBackupIncludeSettings = { settingsViewModel.setAutoBackupIncludeSettings(it) },
+                            onSetAutoBackupIncludePinned = { settingsViewModel.setAutoBackupIncludePinned(it) },
+                            onSetUpdateNotificationsEnabled = { settingsViewModel.setUpdateNotificationsEnabled(it) },
+                            onSetUpdateCheckFrequency = { settingsViewModel.setUpdateCheckFrequency(it) },
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
                             onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },

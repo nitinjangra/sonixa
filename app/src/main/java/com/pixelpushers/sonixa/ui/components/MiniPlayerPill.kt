@@ -4,6 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -16,6 +19,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,11 +50,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -148,65 +155,53 @@ fun MiniPlayerPill(
             modifier = pillModifier,
             cornerRadius = 36.dp
         ) {
+            val heartScale by animateFloatAsState(
+                targetValue = if (song?.isFavorite == true) 1.25f else 1.0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                ),
+                label = "mini_player_heart_scale"
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Album Artwork Thumbnail
+                // Album Artwork CD Thumbnail
                 AnimatedContent(
-                    targetState = song,
+                    targetState = song?.id to song?.artworkUri,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
                             .togetherWith(fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.15f, animationSpec = tween(300)))
                     },
                     label = "mini_player_art_transition"
-                ) { targetSong ->
-                    val imageModifier = if (materialDesignEnabled) {
-                        Modifier
-                            .size(48.dp)
-                            .graphicsLayer {
-                                rotationZ = if (isPlaying) rotationAngle else 0f
-                            }
-                            .clip(currentThumbnailShape)
-                    } else {
-                        Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                    }
-
-                    if (!targetSong?.artworkUri.isNullOrBlank()) {
-                        AsyncImage(
-                            model = targetSong?.artworkUri,
-                            fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                            error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                            contentDescription = "Album cover",
-                            contentScale = ContentScale.Crop,
-                            modifier = imageModifier
-                        )
-                    } else {
-                        DefaultSongPlaceholder(
-                            styleIndex = defaultSongThumbnailIndex,
-                            customUri = customSongThumbnailUri,
-                            modifier = imageModifier,
-                            iconSize = 20.dp
-                        )
-                    }
+                ) { _ ->
+                    MiniPlayerCdThumbnail(
+                        song = song,
+                        isPlaying = isPlaying,
+                        rotationAngle = rotationAngle,
+                        defaultSongThumbnailIndex = defaultSongThumbnailIndex,
+                        customSongThumbnailUri = customSongThumbnailUri,
+                        modifier = Modifier.size(48.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
                 // Animated Title & Artist
                 AnimatedContent(
-                    targetState = song,
+                    targetState = song?.id to song?.title,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { it / 2 })
                             .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically(animationSpec = tween(300)) { -it / 2 })
                     },
                     modifier = Modifier.weight(1f),
                     label = "mini_player_text_transition"
-                ) { targetSong ->
+                ) { _ ->
+                    val targetSong = song ?: return@AnimatedContent
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -296,7 +291,9 @@ fun MiniPlayerPill(
                                 imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Favorite",
                                 tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer(scaleX = heartScale, scaleY = heartScale)
                             )
                         }
 
@@ -364,7 +361,9 @@ fun MiniPlayerPill(
                             imageVector = if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favorite",
                             tint = if (song.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer(scaleX = heartScale, scaleY = heartScale)
                         )
                     }
 
@@ -421,5 +420,80 @@ fun MiniPlayerPill(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun MiniPlayerCdThumbnail(
+    song: SongEntity?,
+    isPlaying: Boolean,
+    rotationAngle: Float,
+    defaultSongThumbnailIndex: Int,
+    customSongThumbnailUri: String?,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                rotationZ = if (isPlaying) rotationAngle else 0f
+            }
+            .clip(CircleShape)
+            .background(Color(0xFF141414))
+            .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        // Outer CD Grooves Surface
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+            val centerPt = Offset(size.width / 2f, size.height / 2f)
+            val maxRadius = size.minDimension / 2f
+
+            drawCircle(
+                color = Color.White.copy(alpha = 0.12f),
+                radius = maxRadius * 0.90f,
+                center = centerPt,
+                style = Stroke(width = 1.dp.toPx())
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.08f),
+                radius = maxRadius * 0.80f,
+                center = centerPt,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+
+        // Song Thumbnail Artwork Center Sticker
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.68f)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            var isError by remember(song?.artworkUri) { mutableStateOf(false) }
+            if (!song?.artworkUri.isNullOrBlank() && !isError) {
+                AsyncImage(
+                    model = song?.artworkUri,
+                    contentDescription = "Album cover",
+                    contentScale = ContentScale.Crop,
+                    onError = { isError = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                DefaultSongPlaceholder(
+                    styleIndex = defaultSongThumbnailIndex,
+                    customUri = customSongThumbnailUri,
+                    modifier = Modifier.fillMaxSize(),
+                    iconSize = 12.dp
+                )
+            }
+        }
+
+        // Center Spindle Hole with Silver Ring
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF0F1115))
+                .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+        )
     }
 }

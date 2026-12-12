@@ -85,7 +85,20 @@ class LocalLogger @Inject constructor(
 
     fun analyzeLogs(): LogDiagnosticResult {
         val rawLogs = getLogs()
-        if (rawLogs.isBlank() || rawLogs.startsWith("No logs recorded yet.") || rawLogs.startsWith("Error reading logs:")) {
+        if (rawLogs.startsWith("Error reading logs:")) {
+            return LogDiagnosticResult(
+                category = IssueCategory.NEEDS_DEVELOPER_ATTENTION,
+                headline = "Log Analysis Unavailable ⚠️",
+                summary = rawLogs,
+                userActionRecommendation = "Unable to read the log file due to a file system or read error.",
+                developerShareRecommendation = "Report this log reading error to the developer if the issue persists.",
+                errorCount = 1,
+                crashCount = 0,
+                recentErrorDetails = listOf(rawLogs)
+            )
+        }
+
+        if (rawLogs.isBlank() || rawLogs.startsWith("No logs recorded yet.")) {
             return LogDiagnosticResult(
                 category = IssueCategory.ALL_SYSTEMS_NORMAL,
                 headline = "No Logs Recorded Yet",
@@ -99,9 +112,30 @@ class LocalLogger @Inject constructor(
         }
 
         val lines = rawLogs.lines()
-        val crashLines = lines.filter { it.contains("--- CRASH at", ignoreCase = true) || it.contains("UncaughtException", ignoreCase = true) }
-        val playbackErrorLines = lines.filter { it.contains("Playback Error", ignoreCase = true) || it.contains("Scan failed", ignoreCase = true) || it.contains("Exception in playQueue", ignoreCase = true) }
-        val permissionIoErrorLines = lines.filter { it.contains("Permission denied", ignoreCase = true) || it.contains("FILE_NOT_FOUND", ignoreCase = true) || it.contains("ENOENT", ignoreCase = true) }
+        val crashLines = lines.filter { 
+            val msg = it.substringAfter("]: ", it)
+            msg.startsWith("--- CRASH at") || msg.startsWith("UncaughtException")
+        }
+        val playbackErrorLines = lines.filter { 
+            val msg = it.substringAfter("]: ", it)
+            msg.startsWith("Playback Error") || msg.startsWith("Scan failed") || msg.startsWith("Exception in playQueue")
+        }
+        val permissionIoErrorLines = lines.filter { 
+            val msg = it.substringAfter("]: ", it)
+            msg.startsWith("Permission denied") || msg.startsWith("FILE_NOT_FOUND") || msg.startsWith("ENOENT")
+        }
+
+        val recentErrorDetails = lines.filter { line ->
+            val msg = line.substringAfter("]: ", line)
+            msg.startsWith("--- CRASH at") || 
+            msg.startsWith("UncaughtException") || 
+            msg.startsWith("Playback Error") || 
+            msg.startsWith("Scan failed") || 
+            msg.startsWith("Exception in playQueue") || 
+            msg.startsWith("Permission denied") || 
+            msg.startsWith("FILE_NOT_FOUND") || 
+            msg.startsWith("ENOENT")
+        }.takeLast(4)
 
         val crashCount = crashLines.size
         val errorCount = playbackErrorLines.size
@@ -115,7 +149,7 @@ class LocalLogger @Inject constructor(
                 developerShareRecommendation = "Yes, please share this log report with the developer so the unhandled exception can be fixed.",
                 errorCount = errorCount,
                 crashCount = crashCount,
-                recentErrorDetails = (crashLines + playbackErrorLines).takeLast(4)
+                recentErrorDetails = recentErrorDetails
             )
         }
 
@@ -128,7 +162,7 @@ class LocalLogger @Inject constructor(
                 developerShareRecommendation = "Needs your attention first. Share with developer only if files exist in storage and permissions are granted.",
                 errorCount = errorCount,
                 crashCount = 0,
-                recentErrorDetails = permissionIoErrorLines.takeLast(4)
+                recentErrorDetails = recentErrorDetails
             )
         }
 
@@ -141,7 +175,7 @@ class LocalLogger @Inject constructor(
                 developerShareRecommendation = "Yes, share this report with the developer if playback continues to fail after rescanning.",
                 errorCount = errorCount,
                 crashCount = 0,
-                recentErrorDetails = playbackErrorLines.takeLast(4)
+                recentErrorDetails = recentErrorDetails
             )
         }
 

@@ -33,7 +33,8 @@ class MusicPlayerManager @Inject constructor(
     @ApplicationContext private val context: Context,
     val visualizerController: VisualizerController,
     private val settingsRepository: UserSettingsRepository,
-    private val localLogger: LocalLogger
+    private val localLogger: LocalLogger,
+    private val audioDspPipelineController: AudioDspPipelineController
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -152,13 +153,19 @@ class MusicPlayerManager @Inject constructor(
                         val crossfadeMs = settings.crossfadeSeconds * 1000L
 
                         var targetVolume = 1.0f
-                        if (settings.volumeNormalizationEnabled && settings.replayGainMode != ReplayGainMode.OFF) {
-                            val currentSong = currentQueue.getOrNull(controller.currentMediaItemIndex)
-                            if (currentSong != null) {
-                                val gainDb = if (settings.replayGainMode == ReplayGainMode.ALBUM) currentSong.albumGain else currentSong.trackGain
-                                val rawMultiplier = ReplayGainCalculator.dbToMultiplier(gainDb)
-                                targetVolume = ReplayGainCalculator.applySoftKneeLimiter(rawMultiplier).coerceIn(0.1f, 1.0f)
-                            }
+                        val currentSong = currentQueue.getOrNull(controller.currentMediaItemIndex)
+                        if (currentSong != null) {
+                            audioDspPipelineController.applyDspChain(
+                                audioSessionId = 0,
+                                enabled = true,
+                                volumeNormalizationEnabled = settings.volumeNormalizationEnabled,
+                                replayGainMode = settings.replayGainMode,
+                                trackGain = currentSong.trackGain,
+                                albumGain = currentSong.albumGain,
+                                bassBoostPercent = 0,
+                                virtualizerPercent = 0
+                            )
+                            targetVolume = audioDspPipelineController.getReplayGainMultiplier()
                         }
 
                         if (controller.isPlaying && crossfadeMs > 0 && dur > crossfadeMs * 2) {
@@ -289,6 +296,17 @@ class MusicPlayerManager @Inject constructor(
             } catch (e: Exception) {
                 localLogger.log("MusicPlayerManager", "Exception in playQueue: ${e.message}")
             }
+        }
+    }
+
+    fun removeItemFromQueue(index: Int, updatedQueue: List<SongEntity>) {
+        val controller = mediaController
+        if (controller != null && index in 0 until controller.mediaItemCount) {
+            currentQueue = updatedQueue
+            controller.removeMediaItem(index)
+        } else if (updatedQueue.isNotEmpty()) {
+            val newIndex = index.coerceIn(0, updatedQueue.size - 1)
+            playQueue(updatedQueue, newIndex)
         }
     }
 

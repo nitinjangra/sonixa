@@ -245,4 +245,73 @@ class BackupManager @Inject constructor(
             false
         }
     }
+
+    suspend fun performAutoBackupIfNeeded(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val settings = settingsRepository.userSettingsFlow.first()
+            if (!settings.autoBackupEnabled) return@withContext false
+
+            val intervalMs = when (settings.autoBackupFrequency) {
+                com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency.DAILY -> 24 * 60 * 60 * 1000L
+                com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency.WEEKLY -> 7 * 24 * 60 * 60 * 1000L
+                com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency.MONTHLY -> 30 * 24 * 60 * 60 * 1000L
+            }
+
+            val now = System.currentTimeMillis()
+            if (now - settings.lastAutoBackupTimestamp < intervalMs) {
+                return@withContext false
+            }
+
+            val autoBackupFile = java.io.File(context.filesDir, "sonixa_autobackup.json")
+            val json = JSONObject().apply {
+                put("version", 1)
+                put("timestamp", now)
+
+                if (settings.autoBackupIncludeSettings) {
+                    put("theme", settings.theme.name)
+                    put("matchAlbumColors", settings.matchAlbumColors)
+                    put("gaplessPlayback", settings.gaplessPlayback)
+                    put("gaplessSeconds", settings.gaplessSeconds)
+                    put("highResOutput", settings.highResOutput)
+                    put("showFormatBadges", settings.showFormatBadges)
+                    put("excludeHiddenFolders", settings.excludeHiddenFolders)
+                    put("filterShortTracks", settings.filterShortTracks)
+                    put("vibrationEnabled", settings.vibrationEnabled)
+                    put("materialDesignEnabled", settings.materialDesignEnabled)
+                }
+
+                if (settings.autoBackupIncludePinned) {
+                    put("pinnedFolders", JSONArray(settings.pinnedFolders))
+                    put("pinnedArtists", JSONArray(settings.pinnedArtists))
+                    put("pinnedAlbums", JSONArray(settings.pinnedAlbums))
+                }
+
+                if (settings.autoBackupIncludePlaylists) {
+                    val playlists = playlistDao.getAllPlaylists().first()
+                    val playlistsArray = JSONArray()
+                    for (playlist in playlists) {
+                        val songs = playlistDao.getSongsForPlaylist(playlist.id).first()
+                        val playlistJson = JSONObject().apply {
+                            put("name", playlist.name)
+                            put("songIds", JSONArray(songs.map { it.id }))
+                        }
+                        playlistsArray.put(playlistJson)
+                    }
+                    put("playlists", playlistsArray)
+                }
+            }
+
+            autoBackupFile.writeText(json.toString(2), Charsets.UTF_8)
+            settingsRepository.setLastAutoBackupTimestamp(now)
+
+            notificationRepository.addNotification(
+                title = "Auto Backup Created 📦",
+                message = "Automatic scheduled backup saved successfully (${settings.autoBackupFrequency.title}).",
+                category = NotificationCategory.SYSTEM
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
