@@ -244,12 +244,18 @@ fun MiniPlayerPill(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Box(
                                     modifier = Modifier
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
+                                    val minutes = (sleepTimerRemainingMs / 1000) / 60
+                                    val seconds = (sleepTimerRemainingMs / 1000) % 60
+                                    val timeStr = if (sleepTimerRemainingMs == -1L) "End of track" else if (minutes > 0) "${minutes}m" else "${seconds}s"
                                     Text(
-                                        text = if (sleepTimerRemainingMs == -1L) "⏱️ End" else "⏱️ ${(sleepTimerRemainingMs / 1000) / 60}m",
-                                        fontSize = 10.sp,
+                                        text = "⏱️ $timeStr",
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
