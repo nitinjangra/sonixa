@@ -484,7 +484,7 @@ fun LibraryScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    val iconSize = if (showHomePillLabels) 14.dp else 20.dp
+                                    val iconSize = if (showHomePillLabels) 14.dp else 24.dp
                                     val context = LocalContext.current
                                     Icon(
                                         imageVector = sectionIcon,
@@ -570,7 +570,7 @@ fun LibraryScreen(
                                             imageVector = sectionIcon,
                                             contentDescription = sectionName,
                                             modifier = Modifier
-                                                .size(20.dp)
+                                                .size(24.dp)
                                                 .pointerInput(sectionName) {
                                                     detectTapGestures(
                                                         onTap = {
