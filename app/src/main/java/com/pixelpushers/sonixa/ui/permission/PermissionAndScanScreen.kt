@@ -220,26 +220,43 @@ fun PermissionAndScanScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                val scanPercentage = if (scanProgress.scannedCount > 0) {
+                    (100 * (1.0 - 1.0 / (1.0 + scanProgress.scannedCount / 40.0))).toInt().coerceIn(1, 99)
+                } else {
+                    0
+                }
+
                 Text(
-                    text = scanProgress.currentFolder.ifEmpty { "/Music/Library" },
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = "$scanPercentage% complete",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                // Progress indicator
-                LinearProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(CircleShape)
-                )
+                // Material 3 Progress indicator with percent
+                if (scanProgress.scannedCount == 0) {
+                    LinearProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        progress = { scanPercentage / 100f },
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(CircleShape)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 

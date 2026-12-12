@@ -499,10 +499,16 @@ fun SetupWizardScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         if (scanProgress.isScanning) {
+                            val scanPercentage = if (scanProgress.scannedCount > 0) {
+                                (100 * (1.0 - 1.0 / (1.0 + scanProgress.scannedCount / 40.0))).toInt().coerceIn(1, 99)
+                            } else {
+                                0
+                            }
+
                             Text(
-                                text = "${scanProgress.scannedCount} high-resolution tracks indexed",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = "$scanPercentage% complete (${scanProgress.scannedCount} tracks indexed)",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
@@ -510,14 +516,26 @@ fun SetupWizardScreen(
 
                             Spacer(modifier = Modifier.height(24.dp))
 
-                            androidx.compose.material3.LinearProgressIndicator(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp)),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
+                            if (scanProgress.scannedCount == 0) {
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(4.dp)),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            } else {
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    progress = { scanPercentage / 100f },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(4.dp)),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            }
 
                             Spacer(modifier = Modifier.height(32.dp))
 
