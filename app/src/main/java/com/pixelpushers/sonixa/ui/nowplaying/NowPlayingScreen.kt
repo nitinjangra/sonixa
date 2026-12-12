@@ -577,29 +577,22 @@ fun NowPlayingScreen(
                                         }
                                     )
                             ) {
-                                if (!song.artworkUri.isNullOrBlank()) {
+                                var isError by remember(song.artworkUri) { mutableStateOf(false) }
+                                if (!song.artworkUri.isNullOrBlank() && !isError) {
                                     AsyncImage(
                                         model = song.artworkUri,
-                                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
-                                        error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                                         contentDescription = song.title,
                                         contentScale = ContentScale.Crop,
+                                        onError = { isError = true },
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        DefaultSongPlaceholder(
-                                            styleIndex = defaultSongThumbnailIndex,
-                                            customUri = customSongThumbnailUri,
-                                            modifier = Modifier.fillMaxSize(),
-                                            iconSize = 64.dp
-                                        )
-                                    }
+                                    DefaultSongPlaceholder(
+                                        styleIndex = defaultSongThumbnailIndex,
+                                        customUri = customSongThumbnailUri,
+                                        modifier = Modifier.fillMaxSize(),
+                                        iconSize = 64.dp
+                                    )
                                 }
 
                                 // Floating Glass Volume HUD OSD Pill
