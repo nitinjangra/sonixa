@@ -38,7 +38,7 @@ class SonixaApplication : Application(), ImageLoaderFactory {
         // Automatically prune app cache on startup if it exceeds 100MB
         com.pixelpushers.sonixa.util.CacheManager.autoPruneIfNeeded(this, 100L * 1024 * 1024)
 
-        // Pre-warm Room database queries and perform background tasks asynchronously
+        // Pre-warm Room database queries and perform background tasks asynchronously with hourly periodic checks
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             try {
                 songDao.getAllSongs().firstOrNull()
@@ -49,6 +49,12 @@ class SonixaApplication : Application(), ImageLoaderFactory {
                 userSettingsRepository = userSettingsRepository,
                 notificationRepository = notificationRepository
             )
+            while (true) {
+                kotlinx.coroutines.delay(60 * 60 * 1000L)
+                try {
+                    backupManager.performAutoBackupIfNeeded()
+                } catch (_: Exception) {}
+            }
         }
     }
 
