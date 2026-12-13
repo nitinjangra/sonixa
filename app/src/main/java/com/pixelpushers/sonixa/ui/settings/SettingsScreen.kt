@@ -48,7 +48,6 @@ import com.pixelpushers.sonixa.ui.components.DefaultSongThumbnailStyle
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistPlaceholder
 import com.pixelpushers.sonixa.ui.components.DefaultArtistThumbnailStyle
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -57,16 +56,15 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
@@ -109,13 +107,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelpushers.sonixa.data.preferences.AppTheme
-import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
 import com.pixelpushers.sonixa.ui.components.DefaultAlbumArtPlaceholder
@@ -142,7 +136,7 @@ fun SettingsScreen(
     onRemoveSkippedFolder: (String) -> Unit,
     onRemoveIncludedFolder: (String) -> Unit = {},
     onOpenEqualizer: () -> Unit,
-    onRescanMusic: () -> Unit,
+    onRescanMusic: (com.pixelpushers.sonixa.data.scanner.ScanType) -> Unit = {},
     onSetFilterShortTracks: (Boolean) -> Unit,
     onSetVibrationEnabled: (Boolean) -> Unit,
     onSetPauseOnZeroVolume: (Boolean) -> Unit = {},
@@ -152,7 +146,6 @@ fun SettingsScreen(
     onSetMaterialYouEnabled: (Boolean) -> Unit,
     onExportBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
-    onRestoreAutoBackup: () -> Unit = {},
     onSetAutoBackupEnabled: (Boolean) -> Unit = {},
     onSetAutoBackupFrequency: (com.pixelpushers.sonixa.data.preferences.AutoBackupFrequency) -> Unit = {},
     onSetAutoBackupIncludePlaylists: (Boolean) -> Unit = {},
@@ -160,8 +153,8 @@ fun SettingsScreen(
     onSetAutoBackupIncludePinned: (Boolean) -> Unit = {},
     onSetUpdateNotificationsEnabled: (Boolean) -> Unit = {},
     onSetUpdateCheckFrequency: (com.pixelpushers.sonixa.data.preferences.UpdateCheckFrequency) -> Unit = {},
-    onSetHapticIntensity: (com.pixelpushers.sonixa.data.preferences.HapticIntensity) -> Unit = {},
-    onSetHandOrientation: (HandOrientation) -> Unit = {},
+    onSetHighContrastTextEnabled: (Boolean) -> Unit = {},
+    onSetCustomGradientColors: (Long?, Long?) -> Unit = { _, _ -> },
     onSetGlassmorphicLevel: (Int) -> Unit = {},
     onSetIgnoreTracksSmallerThan1Mb: (Boolean) -> Unit = {},
     onSetDefaultSleepTimerMinutes: (Int) -> Unit = {},
@@ -187,10 +180,15 @@ fun SettingsScreen(
     onSetDefaultSongThumbnailIndex: (Int) -> Unit = {},
     songs: List<SongEntity> = emptyList(),
     onDeleteSongs: (List<Long>) -> Unit = {},
+    onResetSettingsToDefaults: () -> Unit = {},
+    onPurgeLibrary: () -> Unit = {},
     isMiniPlayerVisible: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    var showCustomGradientSheet by rememberSaveable { mutableStateOf(false) }
+    var showResetDefaultsDialog by rememberSaveable { mutableStateOf(false) }
+    var showPurgeConfirmDialog by rememberSaveable { mutableStateOf(false) }
     var showSongClickSheet by rememberSaveable { mutableStateOf(false) }
     var showSkippedFoldersSheet by rememberSaveable { mutableStateOf(false) }
     var showThumbnailSheet by rememberSaveable { mutableStateOf(false) }
@@ -209,9 +207,6 @@ fun SettingsScreen(
     var showUpdateFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupFrequencySheet by rememberSaveable { mutableStateOf(false) }
     var showAutoBackupContentsSheet by rememberSaveable { mutableStateOf(false) }
-    var showHandOrientationSheet by rememberSaveable { mutableStateOf(false) }
-    var showHapticIntensitySheet by rememberSaveable { mutableStateOf(false) }
-    var showAdvancedAudioAccordion by rememberSaveable { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Box(
@@ -258,8 +253,8 @@ fun SettingsScreen(
                 onRemoveSkippedFolder = onRemoveSkippedFolder,
                 onOpenDiagnostics = { showDiagnosticsDialog = true },
                 onOpenLogDiagnostics = { showLogDiagnosticsDialog = true },
-                onScanNow = {
-                    onRescanMusic()
+                onScanNow = { scanType ->
+                    onRescanMusic(scanType)
                     showMusicScanPage = false
                 },
                 onBack = { showMusicScanPage = false }
@@ -300,12 +295,45 @@ fun SettingsScreen(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Settings",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Text(
+                        text = "Settings",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+
+                IconButton(onClick = { showResetDefaultsDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.RestartAlt,
+                        contentDescription = "Reset Settings to Default",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -372,15 +400,14 @@ fun SettingsScreen(
             val showMaterialYou = matches("Material You dynamic color", "Use wallpaper-based dynamic theming")
             val showGlassmorphic = matches("Glassmorphic effect level", glassLevelSub)
             val show120Hz = supports120Hz && matches("120Hz High Refresh Rate Mode", "Force ultra-smooth 120Hz display refresh rate (Default: Off)")
-            val showHomePillLabelsSetting = matches("Show home pill text labels", "Display text labels alongside icons on Music Library section pills")
-            val handOrientationSub = if (settings.handOrientation == HandOrientation.LEFT) "Left-Handed (Ambidextrous)" else "Right-Handed (Default)"
-            val showHandOrientation = matches("Hand orientation", handOrientationSub)
+            val showHighContrast = matches("High contrast text", "Boost text contrast ratios over Liquid Glass cards to ≥ 7:1 for low vision legibility")
+            val showCustomGradient = matches("Custom gradient stops", "Craft bespoke primary and secondary color stops for Liquid Glass")
 
-            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showSliderStyle || showHandOrientation || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz || showHomePillLabelsSetting
+            val showAppearanceSection = showTheme || showRandomTheme || showThumbnailSection || showSliderStyle || showCustomGradient || showHighContrast || showMatchAlbum || showMaterialDesign || showMaterialYou || showGlassmorphic || show120Hz
 
             val showEqualizer = matches("Equalizer", "Adjust frequency bands and bass boost")
             val showSongClick = matches("On song click behavior", songClickSub)
-            val showResumePlayback = matches("Enhanced resume playback on app opening", "Automatically resume last played song on startup with a smooth 10-second gradual volume fade-in")
+            val showResumePlayback = matches("Resume playback on app opening", "Automatically resume last played song on startup")
             val showPreventResume = matches("Prevent auto-resume if other audio is playing", "Do not resume music if another app is playing audio")
             val showPauseDisconnect = matches("Pause on headset/Bluetooth disconnect", "Pause playback when headphones or Bluetooth disconnect")
             val showPauseZeroVol = matches("Pause when media volume is zero", "Automatically pause playback when device volume is muted")
@@ -417,7 +444,12 @@ fun SettingsScreen(
 
             val showBackupSection = showExport || showImport || showAutoBackup
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.7.0")
+            val flacPercentage = if (songs.isNotEmpty()) (songs.count { it.isFlac || it.path.endsWith(".flac", true) || it.mimeType.contains("flac", true) } * 100 / songs.size) else 0
+            val listeningHours = (settings.totalListeningMs / (1000 * 60 * 60)).coerceAtLeast(0)
+            val statsSubtitle = "${listeningHours}h total listening • $flacPercentage% FLAC Lossless (${songs.size} tracks)"
+            val showListeningStats = matches("Listening Statistics", statsSubtitle)
+
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.8.0")
             val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
             val showUpdateNotifications = matches("Update notifications", "Receive notifications when new app releases are found")
             val showUpdateFrequency = matches("Update check frequency", "Frequency: ${settings.updateCheckFrequency.title}")
@@ -425,7 +457,7 @@ fun SettingsScreen(
             val showPrivacy = matches("Privacy in mind, no ads, no bloatware", "100% offline & private — Just pure audio experience")
             val showMadeWithLove = matches("Made with ❤️ in Bharat for Audiophiles", "Crafted for high-resolution offline music enjoyment")
 
-            val showAboutSection = showSonixaAbout || showCheckUpdates || showUpdateNotifications || showUpdateFrequency || showVersionHistory || showPrivacy || showMadeWithLove
+            val showAboutSection = showSonixaAbout || showListeningStats || showCheckUpdates || showUpdateNotifications || showUpdateFrequency || showVersionHistory || showPrivacy || showMadeWithLove
 
             val showFeedback = matches("Send Feedback", "Share your thoughts, suggestions, or report bugs")
             val showStarRepo = matches("Star the repo", "Show your support by starring Sonixa on GitHub")
@@ -503,6 +535,30 @@ fun SettingsScreen(
                                     onClick = onGenerateRandomTheme
                                 )
                             }
+                            if (showCustomGradient) {
+                                val customGradientSub = if (settings.customPrimaryColor != null) "Custom gradient active" else "Default Liquid Glass preset"
+                                SettingsRowClickable(
+                                    title = "Custom gradient stops",
+                                    subtitle = customGradientSub,
+                                    trailingContent = {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(
+                                                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                                        colors = listOf(
+                                                            settings.customPrimaryColor?.let { Color(it.toULong()) } ?: MaterialTheme.colorScheme.primary,
+                                                            settings.customSecondaryColor?.let { Color(it.toULong()) } ?: MaterialTheme.colorScheme.secondary
+                                                        )
+                                                    )
+                                                )
+                                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                        )
+                                    },
+                                    onClick = { showCustomGradientSheet = true }
+                                )
+                            }
                             if (showThumbnailSection) {
                                 SettingsRowClickable(
                                     title = "Thumbnail section",
@@ -524,13 +580,6 @@ fun SettingsScreen(
                                         )
                                     },
                                     onClick = { showSliderStyleSheet = true }
-                                )
-                            }
-                            if (showHandOrientation) {
-                                SettingsRowClickable(
-                                    title = "Hand orientation",
-                                    subtitle = handOrientationSub,
-                                    onClick = { showHandOrientationSheet = true }
                                 )
                             }
                             if (showMatchAlbum) {
@@ -583,24 +632,14 @@ fun SettingsScreen(
                                 )
                             }
 
-                            if (showHomePillLabelsSetting) {
+                            if (showHighContrast) {
                                 SettingsRowSwitch(
-                                    title = "Show home pill text labels",
-                                    subtitle = "Display text labels alongside icons on Music Library section pills",
-                                    checked = settings.showHomePillLabels,
+                                    title = "High contrast text",
+                                    subtitle = "Boost text contrast ratios over Liquid Glass cards to ≥ 7:1 for low vision legibility",
+                                    checked = settings.highContrastTextEnabled,
                                     vibrationEnabled = settings.vibrationEnabled,
-                                    onCheckedChange = onSetShowHomePillLabels
+                                    onCheckedChange = onSetHighContrastTextEnabled
                                 )
-                            }
-
-                            ResetSectionButton(title = "Appearance") {
-                                onSetTheme(AppTheme.SYSTEM)
-                                onSetMatchAlbumColors(true)
-                                onSetMaterialDesignEnabled(true)
-                                onSetMaterialYouEnabled(true)
-                                onSetGlassmorphicLevel(3)
-                                onSetShowHomePillLabels(true)
-                                onSetHandOrientation(HandOrientation.RIGHT)
                             }
                         }
                     }
@@ -629,8 +668,8 @@ fun SettingsScreen(
                             }
                             if (showResumePlayback) {
                                 SettingsRowSwitch(
-                                    title = "Enhanced resume playback on app opening",
-                                    subtitle = "Automatically resume last played song on startup with a smooth 10-second gradual volume fade-in",
+                                    title = "Resume playback on app opening",
+                                    subtitle = "Automatically resume last played song on startup",
                                     checked = settings.resumePlaybackOnStart,
                                     onCheckedChange = onSetResumePlaybackOnStart
                                 )
@@ -683,14 +722,6 @@ fun SettingsScreen(
                                     checked = settings.vibrationEnabled,
                                     onCheckedChange = onSetVibrationEnabled
                                 )
-                                if (settings.vibrationEnabled) {
-                                    SettingsRowClickable(
-                                        title = "Haptic intensity",
-                                        subtitle = settings.hapticIntensity.title,
-                                        enabled = settings.vibrationEnabled,
-                                        onClick = { showHapticIntensitySheet = true }
-                                    )
-                                }
                             }
                             if (showSleepTimer) {
                                 SettingsRowClickable(
@@ -754,45 +785,28 @@ fun SettingsScreen(
                                     onCheckedChange = onSetShowFormatBadges
                                 )
                             }
-                            if (showVolNorm || showReplayGain) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                SettingsExpandableAccordion(
-                                    title = "Advanced ReplayGain & DSP Tuning",
-                                    subtitle = "Configure loudness normalization mode and advanced curves",
-                                    expanded = showAdvancedAudioAccordion,
-                                    onToggle = { showAdvancedAudioAccordion = !showAdvancedAudioAccordion }
-                                ) {
-                                    if (showVolNorm) {
-                                        SettingsRowSwitch(
-                                            title = "Volume normalization",
-                                            subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
-                                            checked = settings.volumeNormalizationEnabled,
-                                            vibrationEnabled = settings.vibrationEnabled,
-                                            onCheckedChange = onSetVolumeNormalizationEnabled
-                                        )
-                                    }
-                                    if (showReplayGain) {
-                                        val isNormEnabled = settings.volumeNormalizationEnabled
-                                        SettingsRowClickable(
-                                            title = "ReplayGain Mode",
-                                            subtitle = if (isNormEnabled) "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)" else "Enable volume normalization to activate ReplayGain mode",
-                                            enabled = isNormEnabled,
-                                            onClick = {
-                                                if (isNormEnabled) {
-                                                    val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
-                                                    onSetReplayGainMode(nextMode)
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
+                            if (showVolNorm) {
+                                SettingsRowSwitch(
+                                    title = "Volume normalization",
+                                    subtitle = "Normalize playback volume across tracks to prevent sudden volume spikes",
+                                    checked = settings.volumeNormalizationEnabled,
+                                    vibrationEnabled = settings.vibrationEnabled,
+                                    onCheckedChange = onSetVolumeNormalizationEnabled
+                                )
                             }
-
-                            ResetSectionButton(title = "Audio") {
-                                onSetHighResOutput(true)
-                                onSetShowFormatBadges(true)
-                                onSetVolumeNormalizationEnabled(false)
-                                onSetReplayGainMode(ReplayGainMode.TRACK)
+                            if (showReplayGain) {
+                                val isNormEnabled = settings.volumeNormalizationEnabled
+                                SettingsRowClickable(
+                                    title = "ReplayGain Mode",
+                                    subtitle = if (isNormEnabled) "Current: ${settings.replayGainMode.name} (Tap to toggle Track / Album)" else "Enable volume normalization to activate ReplayGain mode",
+                                    enabled = isNormEnabled,
+                                    onClick = {
+                                        if (isNormEnabled) {
+                                            val nextMode = if (settings.replayGainMode == ReplayGainMode.TRACK) ReplayGainMode.ALBUM else ReplayGainMode.TRACK
+                                            onSetReplayGainMode(nextMode)
+                                        }
+                                    }
+                                )
                             }
                         }
                     }
@@ -921,6 +935,35 @@ fun SettingsScreen(
                                             }
                                         }
                                     )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    SettingsRowClickable(
+                                        title = "Export Debug Logs 📤",
+                                        subtitle = "Share Sonixa_Debug_Log.txt report via external share sheet",
+                                        onClick = {
+                                            try {
+                                                val logFile = java.io.File(context.filesDir, "Sonixa_Debug_Log.txt")
+                                                val logText = if (logFile.exists()) logFile.readText() else "No debug logs recorded yet."
+                                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Debug Logs Report")
+                                                    putExtra(android.content.Intent.EXTRA_TEXT, logText)
+                                                }
+                                                context.startActivity(android.content.Intent.createChooser(intent, "Share Debug Logs"))
+                                            } catch (e: Exception) {
+                                                android.widget.Toast.makeText(context, "Could not export logs: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    SettingsRowClickable(
+                                        title = "Purge Library & Playlist 🧹",
+                                        subtitle = "Clean up and remove missing tracks from library database, all playlists, and active playback queue. Note: This may take more time if there are a huge library or huge no of song to be updated.",
+                                        onClick = { showPurgeConfirmDialog = true }
+                                    )
                                 }
                             }
                         }
@@ -946,11 +989,6 @@ fun SettingsScreen(
                                     title = "Import / Restore Backup",
                                     subtitle = "Restore playlists, settings, and pinned items from a backup file",
                                     onClick = onRestoreBackup
-                                )
-                                SettingsRowClickable(
-                                    title = "Restore Latest Auto Backup",
-                                    subtitle = "Quickly restore from the background scheduled auto-backup file",
-                                    onClick = onRestoreAutoBackup
                                 )
                             }
                             if (showAutoBackup) {
@@ -988,7 +1026,14 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.7.0",
+                                    subtitle = "Hi-Res Music Player\nv2.8.0",
+                                    onClick = { }
+                                )
+                            }
+                            if (showListeningStats) {
+                                SettingsRowClickable(
+                                    title = "Listening Statistics 📊",
+                                    subtitle = statsSubtitle,
                                     onClick = { }
                                 )
                             }
@@ -1061,7 +1106,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.7.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.8.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)
@@ -1128,14 +1173,63 @@ fun SettingsScreen(
             )
         }
 
-        if (showHapticIntensitySheet) {
-            HapticIntensitySelectionSheet(
-                currentIntensity = settings.hapticIntensity,
-                onSelectIntensity = {
-                    onSetHapticIntensity(it)
-                    showHapticIntensitySheet = false
+        if (showResetDefaultsDialog) {
+            AlertDialog(
+                onDismissRequest = { showResetDefaultsDialog = false },
+                title = { Text("Reset All Settings?") },
+                text = { Text("This will restore all app preferences, theme colors, and audio options to their default values.") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onResetSettingsToDefaults()
+                            showResetDefaultsDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text("Reset", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 },
-                onDismiss = { showHapticIntensitySheet = false }
+                dismissButton = {
+                    TextButton(onClick = { showResetDefaultsDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        if (showPurgeConfirmDialog) {
+            AlertDialog(
+                onDismissRequest = { showPurgeConfirmDialog = false },
+                title = { Text("Purge Library & Playlists?") },
+                text = { Text("This will verify file existence on disk, remove deleted songs from the database, all playlists, and the active playback queue. Note: This may take more time if there are a huge library or huge no of song to be updated.") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onPurgeLibrary()
+                            showPurgeConfirmDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text("Purge", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showPurgeConfirmDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        if (showCustomGradientSheet) {
+            CustomGradientBuilderSheet(
+                currentPrimary = settings.customPrimaryColor,
+                currentSecondary = settings.customSecondaryColor,
+                onSaveGradient = { primary, secondary ->
+                    onSetCustomGradientColors(primary, secondary)
+                    showCustomGradientSheet = false
+                },
+                onDismiss = { showCustomGradientSheet = false }
             )
         }
 
@@ -1153,17 +1247,6 @@ fun SettingsScreen(
                     showUpdateFrequencySheet = false
                 },
                 onDismiss = { showUpdateFrequencySheet = false }
-            )
-        }
-
-        if (showHandOrientationSheet) {
-            HandOrientationSelectionSheet(
-                currentOrientation = settings.handOrientation,
-                onSelectOrientation = {
-                    onSetHandOrientation(it)
-                    showHandOrientationSheet = false
-                },
-                onDismiss = { showHandOrientationSheet = false }
             )
         }
 
@@ -1450,29 +1533,15 @@ fun StorageLegendRow(color: Color, label: String, sizeStr: String) {
 
 @Composable
 fun SettingsSectionHeader(title: String) {
-    val upper = title.uppercase()
-    val icon = when {
-        upper.contains("APPEARANCE") -> Icons.Default.Palette
-        upper.contains("PLAYBACK") -> Icons.Default.PlayArrow
-        upper.contains("AUDIO") -> Icons.Default.GraphicEq
-        upper.contains("LIBRARY") -> Icons.Default.LibraryMusic
-        upper.contains("STORAGE") -> Icons.Default.Storage
-        upper.contains("BACKUP") -> Icons.Default.Backup
-        upper.contains("ABOUT") -> Icons.Default.Info
-        upper.contains("SUPPORT") -> Icons.Default.Favorite
-        else -> null
-    }
-
-    val badgeColor = when {
-        upper.contains("APPEARANCE") -> MaterialTheme.colorScheme.primary
-        upper.contains("PLAYBACK") -> Color(0xFF3B82F6)
-        upper.contains("AUDIO") -> Color(0xFF10B981)
-        upper.contains("LIBRARY") -> Color(0xFFF59E0B)
-        upper.contains("STORAGE") -> Color(0xFF8B5CF6)
-        upper.contains("BACKUP") -> Color(0xFFEC4899)
-        upper.contains("ABOUT") -> Color(0xFF6366F1)
-        upper.contains("SUPPORT") -> Color(0xFFEF4444)
-        else -> MaterialTheme.colorScheme.primary
+    val (icon, badgeColor) = when (title.uppercase()) {
+        "APPEARANCE", "APPEARANCE & THEME" -> Icons.Default.Palette to MaterialTheme.colorScheme.primary
+        "PLAYBACK & CONTROLS", "PLAYBACK" -> Icons.Default.PlayArrow to Color(0xFF3B82F6)
+        "AUDIO & ENGINE", "AUDIO & QUALITY" -> Icons.Default.GraphicEq to Color(0xFF10B981)
+        "LIBRARY & SCANNING", "LIBRARY" -> Icons.Default.LibraryMusic to Color(0xFFF59E0B)
+        "STORAGE & CACHE" -> Icons.Default.Storage to Color(0xFF8B5CF6)
+        "BACKUP & RESTORE" -> Icons.Default.Backup to Color(0xFFEC4899)
+        "ABOUT & SUPPORT", "ABOUT" -> Icons.Default.Info to Color(0xFF6366F1)
+        else -> null to MaterialTheme.colorScheme.primary
     }
 
     Row(
@@ -2045,7 +2114,6 @@ fun SettingsCard(materialDesignEnabled: Boolean = true, content: @Composable Col
 fun SettingsRowClickable(
     title: String,
     subtitle: String,
-    searchQuery: String = "",
     materialDesignEnabled: Boolean = true,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null,
@@ -2074,16 +2142,14 @@ fun SettingsRowClickable(
         verticalAlignment = Alignment.Top
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            HighlightedText(
+            Text(
                 text = title,
-                query = searchQuery,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
             )
-            HighlightedText(
+            Text(
                 text = subtitle,
-                query = searchQuery,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
             )
@@ -2100,7 +2166,6 @@ fun SettingsRowSwitch(
     title: String,
     subtitle: String,
     checked: Boolean,
-    searchQuery: String = "",
     enabled: Boolean = true,
     materialDesignEnabled: Boolean = true,
     vibrationEnabled: Boolean = true,
@@ -2133,18 +2198,16 @@ fun SettingsRowSwitch(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            HighlightedText(
+            Text(
                 text = title,
-                query = searchQuery,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
+                color = MaterialTheme.colorScheme.onBackground
             )
-            HighlightedText(
+            Text(
                 text = subtitle,
-                query = searchQuery,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -2375,13 +2438,14 @@ fun MusicScanSettingsPage(
     onRemoveSkippedFolder: (String) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onOpenLogDiagnostics: () -> Unit = {},
-    onScanNow: () -> Unit,
+    onScanNow: (com.pixelpushers.sonixa.data.scanner.ScanType) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
 
     var showIncludedFoldersSheet by rememberSaveable { mutableStateOf(false) }
     var showSkippedFoldersSheet by rememberSaveable { mutableStateOf(false) }
+    var selectedScanType by rememberSaveable { mutableStateOf(com.pixelpushers.sonixa.data.scanner.ScanType.FULL) }
     val fabBottomPadding = if (isMiniPlayerVisible) 152.dp else 84.dp
 
     Box(
@@ -2425,6 +2489,13 @@ fun MusicScanSettingsPage(
             ) {
                 item {
                     SettingsCard {
+                        SettingsRowClickable(
+                            title = "Scan Mode",
+                            subtitle = if (selectedScanType == com.pixelpushers.sonixa.data.scanner.ScanType.FULL) "Full Scan (Re-index all tracks & metadata)" else "Incremental Scan (Fast scan for new songs only)",
+                            onClick = {
+                                selectedScanType = if (selectedScanType == com.pixelpushers.sonixa.data.scanner.ScanType.FULL) com.pixelpushers.sonixa.data.scanner.ScanType.INCREMENTAL else com.pixelpushers.sonixa.data.scanner.ScanType.FULL
+                            }
+                        )
                         SettingsRowSwitch(
                             title = "Filter tracks under 30 seconds",
                             subtitle = "Exclude ringtones and audio clips shorter than 30 seconds",
@@ -2473,7 +2544,7 @@ fun MusicScanSettingsPage(
 
         val scanInteractionSource = remember { MutableInteractionSource() }
         ExtendedFloatingActionButton(
-            onClick = onScanNow,
+            onClick = { onScanNow(selectedScanType) },
             interactionSource = scanInteractionSource,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = Color.Black,
@@ -3384,7 +3455,7 @@ fun MusicLibraryViewSettingsPage(
                         onCheckedChange = onSetShowFoldersView
                     )
                     SettingsRowSwitch(
-                        title = "Show home pill text labels",
+                        title = "Show music library header text labels",
                         subtitle = "Display text labels alongside icons on Music Library section pills",
                         checked = settings.showHomePillLabels,
                         vibrationEnabled = settings.vibrationEnabled,
@@ -3929,7 +4000,7 @@ fun UpdateCheckDialog(
 
     LaunchedEffect(checkCount) {
         isChecking = true
-        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.7.0")
+        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.8.0")
         isChecking = false
     }
 
@@ -4202,133 +4273,6 @@ fun AutoBackupFrequencySheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HandOrientationSelectionSheet(
-    currentOrientation: HandOrientation,
-    onSelectOrientation: (HandOrientation) -> Unit,
-    onDismiss: () -> Unit
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-        ) {
-            Text(
-                text = "Hand Orientation",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            HandOrientationPreviewBox(orientation = currentOrientation)
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            HandOrientation.entries.forEach { orientation ->
-                val isSelected = currentOrientation == orientation
-                val label = if (orientation == HandOrientation.RIGHT) "Right-Handed (Default - FABs & Fast Scroller on right)" else "Left-Handed (Ambidextrous - FABs & Fast Scroller on left)"
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                        .clickable {
-                            onSelectOrientation(orientation)
-                            onDismiss()
-                        }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (orientation == HandOrientation.RIGHT) "Right-Handed" else "Left-Handed",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = label,
-                            fontSize = 12.sp,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (isSelected) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Selected",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-@Composable
-fun HandOrientationPreviewBox(
-    orientation: HandOrientation,
-    modifier: Modifier = Modifier
-) {
-    val isLeft = orientation == HandOrientation.LEFT
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(130.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
-            .padding(12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        // Mini Device Frame
-        Box(
-            modifier = Modifier
-                .width(72.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                .padding(6.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(modifier = Modifier.fillMaxWidth(0.7f).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)))
-                Box(modifier = Modifier.fillMaxWidth(0.9f).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)))
-                Box(modifier = Modifier.fillMaxWidth(0.5f).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)))
-            }
-
-            // Fast Scroller Strip
-            Box(
-                modifier = Modifier
-                    .align(if (isLeft) Alignment.CenterStart else Alignment.CenterEnd)
-                    .width(4.dp)
-                    .fillMaxHeight(0.55f)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            )
-
-            // Floating Action Button / Search Button
-            Box(
-                modifier = Modifier
-                    .align(if (isLeft) Alignment.BottomStart else Alignment.BottomEnd)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun AutoBackupContentsSheet(
     includePlaylists: Boolean,
     includeSettings: Boolean,
@@ -4444,128 +4388,22 @@ fun UpdateCheckFrequencySheet(
     }
 }
 
-@Composable
-fun HighlightedText(
-    text: String,
-    query: String,
-    fontSize: androidx.compose.ui.unit.TextUnit,
-    fontWeight: FontWeight = FontWeight.Normal,
-    color: Color,
-    maxLines: Int = Int.MAX_VALUE,
-    overflow: TextOverflow = TextOverflow.Clip
-) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-
-    val annotatedString = remember(text, query, primaryColor) {
-        if (query.isBlank()) {
-            AnnotatedString(text)
-        } else {
-            buildAnnotatedString {
-                val lowerText = text.lowercase()
-                val lowerQuery = query.lowercase().trim()
-                var startIndex = 0
-                var index = lowerText.indexOf(lowerQuery, startIndex)
-
-                if (index == -1) {
-                    append(text)
-                } else {
-                    while (index != -1) {
-                        if (index > startIndex) {
-                            append(text.substring(startIndex, index))
-                        }
-                        pushStyle(
-                            androidx.compose.ui.text.SpanStyle(
-                                color = primaryColor,
-                                fontWeight = FontWeight.Bold,
-                                background = primaryColor.copy(alpha = 0.15f)
-                            )
-                        )
-                        append(text.substring(index, index + lowerQuery.length))
-                        pop()
-                        startIndex = index + lowerQuery.length
-                        index = lowerText.indexOf(lowerQuery, startIndex)
-                    }
-                    if (startIndex < text.length) {
-                        append(text.substring(startIndex))
-                    }
-                }
-            }
-        }
-    }
-
-    Text(
-        text = annotatedString,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        color = color,
-        maxLines = maxLines,
-        overflow = overflow
-    )
-}
-
-@Composable
-fun SettingsExpandableAccordion(
-    title: String,
-    subtitle: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-            .clickable { onToggle() }
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = if (expanded) "Collapse" else "Expand",
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        AnimatedVisibility(visible = expanded) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-            ) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                Spacer(modifier = Modifier.height(12.dp))
-                content()
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HapticIntensitySelectionSheet(
-    currentIntensity: com.pixelpushers.sonixa.data.preferences.HapticIntensity,
-    onSelectIntensity: (com.pixelpushers.sonixa.data.preferences.HapticIntensity) -> Unit,
+fun CustomGradientBuilderSheet(
+    currentPrimary: Long?,
+    currentSecondary: Long?,
+    onSaveGradient: (Long?, Long?) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val presets = listOf(
+        Triple("Neon Cyberpunk", 0xFF00F2FE.toLong(), 0xFF4FACFE.toLong()),
+        Triple("Sunset Horizon", 0xFFFA709A.toLong(), 0xFFFEE140.toLong()),
+        Triple("Emerald Ocean", 0xFF0BA360.toLong(), 0xFF3CBA92.toLong()),
+        Triple("Deep Amethyst", 0xFF8A2387.toLong(), 0xFFE94057.toLong()),
+        Triple("Midnight Gold", 0xFF232526.toLong(), 0xFF414345.toLong())
+    )
+
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -4573,31 +4411,47 @@ fun HapticIntensitySelectionSheet(
                 .padding(24.dp)
         ) {
             Text(
-                text = "Haptic Intensity",
+                text = "Custom Gradient Presets",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Choose a curated color stop gradient to craft your bespoke Liquid Glass aesthetic.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(20.dp))
 
-            com.pixelpushers.sonixa.data.preferences.HapticIntensity.entries.forEach { intensity ->
-                val isSelected = currentIntensity == intensity
+            presets.forEach { (name, primary, secondary) ->
+                val isSelected = currentPrimary == primary && currentSecondary == secondary
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                         .clickable {
-                            onSelectIntensity(intensity)
-                            onDismiss()
+                            onSaveGradient(primary, secondary)
                         }
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                        colors = listOf(Color(primary.toULong()), Color(secondary.toULong()))
+                                    )
+                                )
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
+                        )
                         Text(
-                            text = intensity.title,
+                            text = name,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
@@ -4613,31 +4467,26 @@ fun HapticIntensitySelectionSheet(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = {
+                    onSaveGradient(null, null)
+                },
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Reset to Default Theme",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
-
-@Composable
-fun ResetSectionButton(
-    title: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        TextButton(onClick = onClick) {
-            Text(
-                text = "Reset $title to defaults",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            )
-        }
-    }
-}
-
-

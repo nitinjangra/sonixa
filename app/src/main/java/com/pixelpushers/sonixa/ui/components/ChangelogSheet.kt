@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,7 +67,6 @@ fun ChangelogSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 12.dp)
-                .navigationBarsPadding()
         ) {
             // Version Selector Chips
             FlowRow(
@@ -167,8 +164,8 @@ fun ChangelogSheet(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 260.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .height(300.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(selectedNotes.categories) { category ->
                     Surface(
@@ -176,30 +173,30 @@ fun ChangelogSheet(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 text = category.title,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             category.items.forEach { item ->
                                 Row(
-                                    modifier = Modifier.padding(vertical = 2.dp),
+                                    modifier = Modifier.padding(vertical = 3.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
                                         text = "• ",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = item,
-                                        fontSize = 12.sp,
+                                        fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        lineHeight = 16.sp
+                                        lineHeight = 18.sp
                                     )
                                 }
                             }
@@ -208,7 +205,7 @@ fun ChangelogSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Get Started Button
             Button(
@@ -227,7 +224,7 @@ fun ChangelogSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

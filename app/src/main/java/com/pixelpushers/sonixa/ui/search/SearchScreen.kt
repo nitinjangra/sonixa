@@ -3,8 +3,6 @@ package com.pixelpushers.sonixa.ui.search
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.pixelpushers.sonixa.ui.components.FileInfoDialog
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import androidx.compose.animation.AnimatedVisibility
@@ -100,9 +98,8 @@ import kotlinx.coroutines.launch
 enum class SearchFilterCategory(val label: String) {
     ALL("All"),
     SONGS("Songs"),
-    ALBUMS("Albums"),
     ARTISTS("Artists"),
-    LYRICS("Synced Lyrics")
+    ALBUMS("Albums")
 }
 
 @Composable
@@ -165,7 +162,7 @@ fun SearchScreen(
 
     val showSearchBar = isSearchExpanded && !isScrolled && !userInteractedWithResults
     var searchFilter by remember { mutableStateOf(SearchFilterCategory.ALL) }
-    val filteredResults: List<SongEntity> = remember(searchResults, searchFilter, query, lyricSnippetMap) {
+    val filteredResults = remember(searchResults, searchFilter, query) {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isBlank()) {
             emptyList()
@@ -174,9 +171,6 @@ fun SearchScreen(
                 SearchFilterCategory.SONGS -> searchResults.filter { it.title.contains(trimmedQuery, ignoreCase = true) }
                 SearchFilterCategory.ARTISTS -> searchResults.filter { it.artist.contains(trimmedQuery, ignoreCase = true) }
                 SearchFilterCategory.ALBUMS -> searchResults.filter { it.album.contains(trimmedQuery, ignoreCase = true) }
-                SearchFilterCategory.LYRICS -> searchResults.filter { song ->
-                    lyricSnippetMap[song.id]?.isNotBlank() == true
-                }
                 SearchFilterCategory.ALL -> searchResults
             }
         }
@@ -331,7 +325,7 @@ fun SearchScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (query.isNotBlank() || searchFilter != SearchFilterCategory.ALL) {
+                    if (query.isNotBlank()) {
                         SearchFilterChipsRow(
                             selectedFilter = searchFilter,
                             onSelectFilter = { searchFilter = it }
@@ -548,8 +542,6 @@ fun SearchFilterChipsRow(
     onSelectFilter: (SearchFilterCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -561,10 +553,7 @@ fun SearchFilterChipsRow(
             val isSelected = selectedFilter == filter
             FilterChip(
                 selected = isSelected,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelectFilter(filter)
-                },
+                onClick = { onSelectFilter(filter) },
                 label = { Text(filter.label) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,

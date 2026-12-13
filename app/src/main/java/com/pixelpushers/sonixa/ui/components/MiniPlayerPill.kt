@@ -22,7 +22,6 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.Box
@@ -90,7 +89,6 @@ fun MiniPlayerPill(
     isSleepTimerActive: Boolean = false,
     sleepTimerRemainingMs: Long = 0L,
     onClick: () -> Unit,
-    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier,
     onToggleFavorite: () -> Unit = {}
 ) {
@@ -120,27 +118,9 @@ fun MiniPlayerPill(
         }
     }
 
-    var verticalDragY by remember { mutableFloatStateOf(0f) }
-
     val pillModifier = if (swipeGesturesEnabled) {
         Modifier
             .fillMaxSize()
-            .pointerInput(song) {
-                detectVerticalDragGestures(
-                    onVerticalDrag = { _, dragAmount ->
-                        if (dragAmount > 0) {
-                            verticalDragY += dragAmount
-                        }
-                    },
-                    onDragEnd = {
-                        if (verticalDragY > 70f) {
-                            if (vibrationEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDismiss()
-                        }
-                        verticalDragY = 0f
-                    }
-                )
-            }
             .pointerInput(song) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
@@ -192,16 +172,15 @@ fun MiniPlayerPill(
             ) {
                 // Album Artwork CD Thumbnail
                 AnimatedContent(
-                    targetState = song,
-                    contentKey = { it?.id to it?.artworkUri },
+                    targetState = song?.id to song?.artworkUri,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
                             .togetherWith(fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.15f, animationSpec = tween(300)))
                     },
                     label = "mini_player_art_transition"
-                ) { animatedSong ->
+                ) { _ ->
                     MiniPlayerCdThumbnail(
-                        song = animatedSong,
+                        song = song,
                         isPlaying = isPlaying,
                         rotationAngle = rotationAngle,
                         defaultSongThumbnailIndex = defaultSongThumbnailIndex,
@@ -214,16 +193,15 @@ fun MiniPlayerPill(
 
                 // Animated Title & Artist
                 AnimatedContent(
-                    targetState = song,
-                    contentKey = { it?.id to it?.title },
+                    targetState = song?.id to song?.title,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { it / 2 })
                             .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically(animationSpec = tween(300)) { -it / 2 })
                     },
                     modifier = Modifier.weight(1f),
                     label = "mini_player_text_transition"
-                ) { animatedSong ->
-                    val targetSong = animatedSong ?: return@AnimatedContent
+                ) { _ ->
+                    val targetSong = song ?: return@AnimatedContent
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -246,18 +224,12 @@ fun MiniPlayerPill(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
-                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                    contentAlignment = Alignment.Center
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
                                 ) {
-                                    val minutes = (sleepTimerRemainingMs / 1000) / 60
-                                    val seconds = (sleepTimerRemainingMs / 1000) % 60
-                                    val timeStr = if (sleepTimerRemainingMs == -1L) "End of track" else if (minutes > 0) "${minutes}m" else "${seconds}s"
                                     Text(
-                                        text = "⏱️ $timeStr",
-                                        fontSize = 11.sp,
+                                        text = if (sleepTimerRemainingMs == -1L) "⏱️ End" else "⏱️ ${(sleepTimerRemainingMs / 1000) / 60}m",
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )

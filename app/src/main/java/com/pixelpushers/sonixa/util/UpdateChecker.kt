@@ -36,29 +36,28 @@ object UpdateChecker {
                 .header("Accept", "application/vnd.github.v3+json")
                 .build()
 
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    if (response.code == 404) {
-                        return@withContext UpdateCheckResult.UpToDate(currentVersionName)
-                    }
-                    return@withContext UpdateCheckResult.Error("Server returned HTTP code ${response.code}.")
+            val response = client.newCall(request).execute()
+            if (!response.isSuccessful) {
+                if (response.code == 404) {
+                    return@withContext UpdateCheckResult.UpToDate(currentVersionName)
                 }
+                return@withContext UpdateCheckResult.Error("Server returned HTTP code ${response.code}.")
+            }
 
-                val bodyString = response.body.string()
-                val json = JSONObject(bodyString)
-                val tag = json.optString("tag_name", "").removePrefix("v").trim()
-                val releaseNotes = json.optString("body", "No release notes specified.")
-                val htmlUrl = json.optString("html_url", "https://github.com/nitinjangra/sonixa/releases")
+            val bodyString = response.body.string()
+            val json = JSONObject(bodyString)
+            val tag = json.optString("tag_name", "").removePrefix("v").trim()
+            val releaseNotes = json.optString("body", "No release notes specified.")
+            val htmlUrl = json.optString("html_url", "https://github.com/nitinjangra/sonixa/releases")
 
-                if (tag.isNotBlank() && isVersionNewer(tag, currentVersionName)) {
-                    UpdateCheckResult.UpdateAvailable(
-                        latestVersionName = tag,
-                        releaseNotes = releaseNotes,
-                        downloadUrl = htmlUrl
-                    )
-                } else {
-                    UpdateCheckResult.UpToDate(currentVersionName)
-                }
+            if (tag.isNotBlank() && isVersionNewer(tag, currentVersionName)) {
+                UpdateCheckResult.UpdateAvailable(
+                    latestVersionName = tag,
+                    releaseNotes = releaseNotes,
+                    downloadUrl = htmlUrl
+                )
+            } else {
+                UpdateCheckResult.UpToDate(currentVersionName)
             }
         } catch (e: Exception) {
             UpdateCheckResult.Error("Network Error: ${e.localizedMessage ?: "Unable to connect to the internet. Please check your connection."}")
@@ -99,24 +98,19 @@ object UpdateChecker {
                 return@withContext
             }
 
+            userSettingsRepository.setLastUpdateCheckTimestamp(now)
+
             when (val res = checkForUpdates(currentVersionName)) {
                 is UpdateCheckResult.UpdateAvailable -> {
-                    userSettingsRepository.setLastUpdateCheckTimestamp(now)
                     if (settings.updateNotificationsEnabled) {
                         notificationRepository.addNotification(
                             title = "Sonixa Update Available (v${res.latestVersionName}) 🚀",
                             message = "A new version of Sonixa is available on GitHub. Tap to view release notes.",
-                            category = com.pixelpushers.sonixa.data.repository.NotificationCategory.SYSTEM,
-                            actionUrl = res.downloadUrl
+                            category = com.pixelpushers.sonixa.data.repository.NotificationCategory.SYSTEM
                         )
                     }
                 }
-                is UpdateCheckResult.UpToDate -> {
-                    userSettingsRepository.setLastUpdateCheckTimestamp(now)
-                }
-                is UpdateCheckResult.Error -> {
-                    // Do not record timestamp on network/fetch failure to allow prompt retry
-                }
+                else -> {}
             }
         } catch (_: Exception) {}
     }

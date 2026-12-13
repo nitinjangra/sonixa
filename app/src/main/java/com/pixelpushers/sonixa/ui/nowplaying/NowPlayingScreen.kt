@@ -17,8 +17,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -80,11 +78,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
@@ -124,6 +120,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -193,7 +190,6 @@ fun NowPlayingScreen(
     var showLyricsInThumbnailArea by remember { mutableStateOf(false) }
     var clickCount by remember { mutableIntStateOf(0) }
     var showCatSurpriseDialog by remember { mutableStateOf(false) }
-    val song = queue.getOrNull(currentIndex)
 
     val pagerState = rememberPagerState(initialPage = currentIndex) { queue.size }
 
@@ -209,7 +205,6 @@ fun NowPlayingScreen(
 
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage != currentIndex) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onSongSelected(pagerState.currentPage)
         }
     }
@@ -264,39 +259,6 @@ fun NowPlayingScreen(
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(32.dp)
                     )
-                }
-
-                // Real-Time Audiophile Output Quality Badge
-                if (song != null) {
-                    val qualityText = when {
-                        song.isFlac -> "FLAC ${if (song.bitDepth > 0) song.bitDepth else 24}-bit / 96kHz"
-                        song.mimeType.contains("alac", ignoreCase = true) || song.path.endsWith(".m4a", ignoreCase = true) -> "ALAC ${if (song.bitDepth > 0) song.bitDepth else 24}-bit / 96kHz"
-                        song.mimeType.contains("wav", ignoreCase = true) -> "WAV 24-bit / 96kHz"
-                        else -> "MP3 320 kbps"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(
-                                imageVector = Icons.Default.GraphicEq,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = qualityText,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
                 }
 
                 Row(
@@ -354,10 +316,17 @@ fun NowPlayingScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // 1. Thumbnail area / Lyrics View area first
+                    val primaryColor = MaterialTheme.colorScheme.primary
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
+                            .shadow(
+                                elevation = if (isPlaying) 28.dp else 12.dp,
+                                shape = RoundedCornerShape(24.dp),
+                                spotColor = primaryColor.copy(alpha = if (isPlaying) 0.85f else 0.35f),
+                                ambientColor = primaryColor.copy(alpha = 0.5f)
+                            )
                             .clip(RoundedCornerShape(24.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                             .pointerInput(Unit) {
@@ -377,6 +346,19 @@ fun NowPlayingScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
+                        // Ambient Chromatic Bleed Backlight Radial Glow
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            primaryColor.copy(alpha = if (isPlaying) 0.32f else 0.12f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                        )
                         if (showLyricsInThumbnailArea) {
                             Box(
                                 modifier = Modifier
@@ -503,10 +485,7 @@ fun NowPlayingScreen(
                             }
                         } else {
                             val thumbShape = if (materialDesignEnabled) RoundedCornerShape(36.dp) else RoundedCornerShape(24.dp)
-                            var volumeHudText by remember { mutableStateOf<String?>(null) }
-                            var isVolumeHudVisible by remember { mutableStateOf(false) }
-                            val coroutineScope = rememberCoroutineScope()
-                            var volumeFadeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+                            var gestureText by remember { mutableStateOf<String?>(null) }
                             val context = androidx.compose.ui.platform.LocalContext.current
                             val audioManager = remember(context) {
                                 context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -541,35 +520,12 @@ fun NowPlayingScreen(
                                                                 val currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
                                                                 val newVol = (currentVol - steps).coerceIn(0, maxVol)
                                                                 audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
-
-                                                                if (vibrationEnabled && (newVol == 0 || newVol == maxVol || newVol == maxVol / 2)) {
-                                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                }
-
-                                                                volumeHudText = "Volume ${(newVol * 100 / maxVol)}%"
-                                                                isVolumeHudVisible = true
-                                                                volumeFadeJob?.cancel()
-                                                                volumeFadeJob = coroutineScope.launch {
-                                                                    kotlinx.coroutines.delay(1000L)
-                                                                    isVolumeHudVisible = false
-                                                                }
+                                                                gestureText = "🔊 Volume ${(newVol * 100 / maxVol)}%"
                                                             }
                                                         }
                                                     },
-                                                    onDragEnd = {
-                                                        volumeFadeJob?.cancel()
-                                                        volumeFadeJob = coroutineScope.launch {
-                                                            kotlinx.coroutines.delay(1000L)
-                                                            isVolumeHudVisible = false
-                                                        }
-                                                    },
-                                                    onDragCancel = {
-                                                        volumeFadeJob?.cancel()
-                                                        volumeFadeJob = coroutineScope.launch {
-                                                            kotlinx.coroutines.delay(1000L)
-                                                            isVolumeHudVisible = false
-                                                        }
-                                                    }
+                                                    onDragEnd = { gestureText = null },
+                                                    onDragCancel = { gestureText = null }
                                                 )
                                             }
                                         } else {
@@ -577,61 +533,47 @@ fun NowPlayingScreen(
                                         }
                                     )
                             ) {
-                                var isError by remember(song.artworkUri) { mutableStateOf(false) }
-                                if (!song.artworkUri.isNullOrBlank() && !isError) {
+                                if (!song.artworkUri.isNullOrBlank()) {
                                     AsyncImage(
                                         model = song.artworkUri,
+                                        fallback = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
+                                        error = painterResource(com.pixelpushers.sonixa.R.drawable.placeholder),
                                         contentDescription = song.title,
                                         contentScale = ContentScale.Crop,
-                                        onError = { isError = true },
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
-                                    DefaultSongPlaceholder(
-                                        styleIndex = defaultSongThumbnailIndex,
-                                        customUri = customSongThumbnailUri,
-                                        modifier = Modifier.fillMaxSize(),
-                                        iconSize = 64.dp
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        DefaultSongPlaceholder(
+                                            styleIndex = defaultSongThumbnailIndex,
+                                            customUri = customSongThumbnailUri,
+                                            modifier = Modifier.fillMaxSize(),
+                                            iconSize = 64.dp
+                                        )
+                                    }
                                 }
 
-                                // Floating Glass Volume HUD OSD Pill
-                                androidx.compose.animation.AnimatedVisibility(
-                                    visible = isVolumeHudVisible && volumeHudText != null,
-                                    enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
-                                    exit = fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)),
-                                    modifier = Modifier.align(Alignment.Center)
-                                ) {
-                                    volumeHudText?.let { text ->
-                                        GlassPill(
-                                            cornerRadius = 24.dp,
-                                            glassmorphicLevel = glassmorphicLevel
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .background(Color.Black.copy(alpha = 0.75f))
-                                                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                    Text(
-                                                        text = text,
-                                                        fontSize = 16.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color.White
-                                                    )
-                                                }
-                                            }
-                                        }
+                                // Floating Glass Gesture Indicator Bubble
+                                gestureText?.let { text ->
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(Color.Black.copy(alpha = 0.75f))
+                                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = text,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
                                     }
                                 }
                             }

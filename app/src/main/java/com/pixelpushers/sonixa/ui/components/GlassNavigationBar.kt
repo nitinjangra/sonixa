@@ -123,12 +123,11 @@ fun GlassNavigationBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    val iconSize = if (showHomePillLabels) 20.dp else 26.dp
                     Icon(
                         imageVector = tab.icon,
                         contentDescription = tab.accessibilityName,
                         tint = contentColor,
-                        modifier = Modifier.size(iconSize)
+                        modifier = Modifier.size(20.dp)
                     )
                     if (showHomePillLabels) {
                         Spacer(modifier = Modifier.height(2.dp))

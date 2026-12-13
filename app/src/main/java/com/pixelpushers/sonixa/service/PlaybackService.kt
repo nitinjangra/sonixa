@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
@@ -33,7 +34,6 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import kotlinx.coroutines.cancel
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
@@ -41,11 +41,13 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
+import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.util.LocalLogger
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -57,6 +59,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var audioFxController: AudioFxController
     @Inject lateinit var visualizerController: VisualizerController
     @Inject lateinit var userSettingsRepository: UserSettingsRepository
+    @Inject lateinit var notificationRepository: com.pixelpushers.sonixa.data.repository.NotificationRepository
     @Inject lateinit var localLogger: LocalLogger
     @Inject lateinit var songDao: SongDao
 
@@ -118,18 +121,33 @@ class PlaybackService : MediaLibraryService() {
         val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
             .setDataSourceFactory(dataSourceFactory)
 
+        val isHighResEnabled = try {
+            runBlocking { userSettingsRepository.userSettingsFlow.first().highResOutput }
+        } catch (_: Exception) {
+            true
+        }
+
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
-                return DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(false) // Use 16-bit PCM for 100% distortion-free hardware compatibility across all HALs/devices
-                    .setEnableAudioTrackPlaybackParams(true)
-                    .build()
+                val useFloat = isHighResEnabled && (enableFloatOutput || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
+                return try {
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(useFloat)
+                        .setEnableAudioTrackPlaybackParams(true)
+                        .build()
+                } catch (_: Exception) {
+                    // Fallback to 16-bit PCM AudioSink if float output fails on hardware
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(false)
+                        .setEnableAudioTrackPlaybackParams(true)
+                        .build()
+                }
             }
-        }.setEnableAudioFloatOutput(false)
+        }.setEnableAudioFloatOutput(isHighResEnabled)
 
         val player = ExoPlayer.Builder(this, renderersFactory, mediaSourceFactory)
             .setLoadControl(loadControl)
@@ -158,12 +176,18 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 val currentItem = player.currentMediaItem
-                val itemTitle = currentItem?.mediaMetadata?.title ?: "Unknown"
+                val itemTitle = currentItem?.mediaMetadata?.title ?: "the track"
                 val itemUri = currentItem?.localConfiguration?.uri?.toString() ?: "Unknown URI"
-                localLogger.log(
-                    "PlaybackService",
-                    "Playback Error [${error.errorCodeName} / ${error.errorCode}]: ${error.message} | Song: '$itemTitle' | URI: $itemUri | Cause: ${error.cause?.message}"
+                val errorDetails = "Playback Error [${error.errorCodeName} / ${error.errorCode}]: ${error.message} | Song: '$itemTitle' | URI: $itemUri | Cause: ${error.cause?.message}"
+
+                localLogger.log("PlaybackService", errorDetails)
+
+                notificationRepository.addNotification(
+                    title = "⚠️ Playback Failure",
+                    message = errorDetails,
+                    category = NotificationCategory.PLAYBACK_ISSUES
                 )
+                notificationRepository.showOsd("⚠️ Playback failure for $itemTitle")
             }
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
@@ -174,6 +198,40 @@ class PlaybackService : MediaLibraryService() {
         })
 
         exoPlayer = player
+
+        // Smart Notification Ducking (Audio Focus Listener)
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioManager != null) {
+            val focusRequest = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setOnAudioFocusChangeListener { focusChange ->
+                    serviceScope.launch {
+                        when (focusChange) {
+                            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                                player.pause()
+                            }
+                            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                                fadeVolume(player, 1.0f, 0.3f, 400L)
+                            }
+                            AudioManager.AUDIOFOCUS_GAIN -> {
+                                if (!player.isPlaying) {
+                                    player.play()
+                                }
+                                fadeVolume(player, 0.3f, 1.0f, 400L)
+                            }
+                        }
+                    }
+                }
+                .build()
+            try {
+                audioManager.requestAudioFocus(focusRequest)
+            } catch (_: Exception) {}
+        }
 
         serviceScope.launch {
             userSettingsRepository.userSettingsFlow.collect { settings ->
@@ -196,47 +254,6 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         val librarySessionCallback = object : MediaLibrarySession.Callback {
-            override fun onAddMediaItems(
-                mediaSession: MediaSession,
-                controller: MediaSession.ControllerInfo,
-                mediaItems: List<MediaItem>
-            ): ListenableFuture<List<MediaItem>> {
-                val resolvedItems = runBlocking(Dispatchers.IO) {
-                    mediaItems.map { mediaItem ->
-                        if (mediaItem.localConfiguration?.uri != null) {
-                            mediaItem
-                        } else {
-                            val mediaId = mediaItem.mediaId
-                            val songId = mediaId.toLongOrNull()
-                            val song = if (songId != null) songDao.getSongById(songId) else null
-                            if (song != null) {
-                                val songUri = try {
-                                    Uri.parse(song.uri)
-                                } catch (_: Exception) {
-                                    Uri.fromFile(java.io.File(song.path))
-                                }
-                                MediaItem.Builder()
-                                    .setMediaId(song.id.toString())
-                                    .setUri(songUri)
-                                    .setMediaMetadata(
-                                        MediaMetadata.Builder()
-                                            .setTitle(song.title)
-                                            .setArtist(song.artist)
-                                            .setAlbumTitle(song.album)
-                                            .setIsPlayable(true)
-                                            .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
-                                            .build()
-                                    )
-                                    .build()
-                            } else {
-                                mediaItem
-                            }
-                        }
-                    }
-                }
-                return Futures.immediateFuture(resolvedItems)
-            }
-
             override fun onGetLibraryRoot(
                 session: MediaLibrarySession,
                 browser: MediaSession.ControllerInfo,
@@ -280,40 +297,35 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     "songs" -> {
-                        val allSongs = runBlocking(Dispatchers.IO) {
+                        val songs = runBlocking(Dispatchers.IO) {
                             try {
                                 songDao.getAllSongsList()
                             } catch (_: Exception) {
                                 emptyList()
                             }
                         }
-                        val validPageSize = pageSize.coerceIn(1, 256)
-                        val offset = page * validPageSize
-                        if (offset < allSongs.size) {
-                            val pagedSongs = allSongs.drop(offset).take(validPageSize)
-                            pagedSongs.forEach { song ->
-                                val songUri = try {
-                                    Uri.parse(song.uri)
-                                } catch (_: Exception) {
-                                    Uri.fromFile(java.io.File(song.path))
-                                }
-                                children.add(
-                                    MediaItem.Builder()
-                                        .setMediaId(song.id.toString())
-                                        .setUri(songUri)
-                                        .setMediaMetadata(
-                                            MediaMetadata.Builder()
-                                                .setTitle(song.title)
-                                                .setArtist(song.artist)
-                                                .setAlbumTitle(song.album)
-                                                .setIsPlayable(true)
-                                                .setFolderType(MediaMetadata.FOLDER_TYPE_NONE)
-                                                .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
-                                                .build()
-                                        )
-                                        .build()
-                                )
+                        songs.forEach { song ->
+                            val songUri = try {
+                                Uri.parse(song.uri)
+                            } catch (_: Exception) {
+                                Uri.fromFile(java.io.File(song.path))
                             }
+                            children.add(
+                                MediaItem.Builder()
+                                    .setMediaId(song.id.toString())
+                                    .setUri(songUri)
+                                    .setMediaMetadata(
+                                        MediaMetadata.Builder()
+                                            .setTitle(song.title)
+                                            .setArtist(song.artist)
+                                            .setAlbumTitle(song.album)
+                                            .setIsPlayable(true)
+                                            .setFolderType(MediaMetadata.FOLDER_TYPE_NONE)
+                                            .setArtworkUri(if (!song.artworkUri.isNullOrEmpty()) Uri.parse(song.artworkUri) else null)
+                                            .build()
+                                    )
+                                    .build()
+                            )
                         }
                     }
                 }
@@ -386,7 +398,6 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
-        serviceScope.cancel()
         try {
             unregisterReceiver(bluetoothReceiver)
         } catch (_: Exception) {}
@@ -399,5 +410,21 @@ class PlaybackService : MediaLibraryService() {
         visualizerController.release()
         MediaCacheManager.releaseCache()
         super.onDestroy()
+    }
+
+    private fun fadeVolume(player: ExoPlayer, start: Float, end: Float, durationMs: Long) {
+        serviceScope.launch {
+            try {
+                val steps = 15
+                val stepDelay = durationMs / steps
+                for (i in 1..steps) {
+                    delay(stepDelay)
+                    val fraction = i.toFloat() / steps
+                    val currentVol = start + (end - start) * fraction
+                    player.volume = currentVol.coerceIn(0f, 1f)
+                }
+                player.volume = end.coerceIn(0f, 1f)
+            } catch (_: Exception) {}
+        }
     }
 }

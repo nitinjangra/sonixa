@@ -7,17 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.8.0] - 2026-12-07
+
+### Added
+- **Ambient Chromatic Bleed & Color Stop Editor**:
+  - Dynamic album accent color cross-fades over 800ms to background radial backlights and card shadow spot colors, paired with an in-app Visual Color Stop Editor for bespoke Liquid Glass themes.
+- **Power-Aware Rendering Engine & Library Purge**:
+  - Automatically scales down 120Hz refresh rates and pauses background visualizers during Android system Battery Saver mode, plus a standalone "Purge Library & Playlist" action.
+- **Accessibility & Ergonomics Polish**:
+  - Accessible High Contrast Text toggle ($\ge 7:1$), Universal Hand Orientation layout mirroring in Equalizer and Queue, and a redesigned Settings header with 1-tap reset-to-defaults confirmation.
+- **Audiophile UX Enhancements**:
+  - Interactive Equalizer Spline Curve node dragging, A/B Comparison toggle between Flat and Custom DSP profiles, Listening Statistics & Codec Breakdown card, "Recently Added" auto playlist, and global Glassmorphic OSD feedback pills.
+
+---
+
 ## [2.7.0] - 2026-12-07
 
 ### Added
 - **Android Auto Support**:
   - Full Android Auto support via Media3 `MediaLibraryService` and `MediaLibrarySession` with automotive media browse tree.
 - **Paging 3 UI Performance**:
-  - Room `PagingSource` (`getPagedSongs`) wired with `LazyPagingItems` (`SongsListPaging`) for bounded memory usage on the paged song list across massive libraries (50,000+ tracks).
+  - Room `PagingSource` (`getPagedSongs`) wired with `LazyPagingItems` (`SongsListPaging`) for constant $O(1)$ memory usage across massive libraries (50,000+ tracks).
 - **Automatic Scheduled Backup**:
-  - Background backup manager running on app startup and periodically while the process is alive, featuring configurable frequency (Daily, Weekly, Monthly) and selective content filters (Playlists, Settings, Pinned items).
+  - Background backup manager with configurable frequency (Daily, Weekly, Monthly) and selective content filters (Playlists, Settings, Pinned items).
 - **Configurable Update Check Frequency & Notifications**:
-  - Automatic background update checks running on app startup and periodically in the background with frequency settings (Daily, Weekly, Monthly, Manual Only) and notification support.
+  - Automatic background update checks with frequency settings (Daily, Weekly, Monthly, Manual Only) and notification support.
 - **Visual Slider Style Previews & Revolving CD Thumbnail**:
   - Live Canvas previews for all slider styles in selection sheets and settings rows, and revolving CD / Vinyl record disk thumbnail in the Now Playing mini player pill.
 - **Configurable Gapless Duration Slider & RTL Localization**:

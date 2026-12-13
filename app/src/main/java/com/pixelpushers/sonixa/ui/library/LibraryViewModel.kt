@@ -62,7 +62,7 @@ class LibraryViewModel @Inject constructor(
     val pagedSongs: Flow<PagingData<SongEntity>> = Pager(
         config = PagingConfig(
             pageSize = 50,
-            enablePlaceholders = true,
+            enablePlaceholders = false,
             maxSize = 200
         ),
         pagingSourceFactory = { songDao.getPagedSongs() }
@@ -70,6 +70,7 @@ class LibraryViewModel @Inject constructor(
 
     val scanProgress = scanner.scanProgress
     val notifications: StateFlow<List<AppNotification>> = notificationRepository.notifications
+    val osdEvent = notificationRepository.osdEvent
 
     fun scanMusicOnFirstRunIfEmpty() {
         viewModelScope.launch(ioDispatcher) {

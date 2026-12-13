@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -158,12 +159,13 @@ fun SetupWizardScreen(
     onAddIncludedFolder: (String) -> Unit,
     onAddSkippedFolder: (String) -> Unit,
     onRemoveSkippedFolder: (String) -> Unit,
-    onStartScan: () -> Unit,
+    onStartScan: (com.pixelpushers.sonixa.data.scanner.ScanType) -> Unit,
     onCancelScan: () -> Unit,
     onCompleteSetup: () -> Unit,
     onDeferSetup: () -> Unit = {}
 ) {
     var step by remember { mutableIntStateOf(1) } // 1: Permissions, 2: Filters, 3: Hidden & Skipped Folders, 4: Music Folders, 5: Scanning
+    var selectedScanType by remember { mutableStateOf(com.pixelpushers.sonixa.data.scanner.ScanType.FULL) }
 
     val includeFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -273,7 +275,7 @@ fun SetupWizardScreen(
 
             Text(
                 text = when (step) {
-                    1 -> "100% offline & private — Sonixa requires audio storage access solely to scan and play your local high-resolution music collection with zero cloud tracking."
+                    1 -> "Grant storage permissions to access your high-resolution local audio files."
                     2 -> "Configure filters to exclude unwanted audio clips and short files."
                     3 -> "Manage hidden folders and select specific folders to skip."
                     4 -> "Select specific folders on your device where your music is stored."
@@ -478,7 +480,7 @@ fun SetupWizardScreen(
                     Button(
                         onClick = {
                             step = 5
-                            onStartScan()
+                            onStartScan(selectedScanType)
                         },
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
@@ -499,16 +501,10 @@ fun SetupWizardScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         if (scanProgress.isScanning) {
-                            val scanPercentage = if (scanProgress.scannedCount > 0) {
-                                (100 * (1.0 - 1.0 / (1.0 + scanProgress.scannedCount / 40.0))).toInt().coerceIn(1, 99)
-                            } else {
-                                0
-                            }
-
                             Text(
-                                text = "$scanPercentage% complete (${scanProgress.scannedCount} tracks indexed)",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
+                                text = "${scanProgress.scannedCount} high-resolution tracks indexed",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
@@ -516,26 +512,14 @@ fun SetupWizardScreen(
 
                             Spacer(modifier = Modifier.height(24.dp))
 
-                            if (scanProgress.scannedCount == 0) {
-                                androidx.compose.material3.LinearProgressIndicator(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                                )
-                            } else {
-                                androidx.compose.material3.LinearProgressIndicator(
-                                    progress = { scanPercentage / 100f },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                                )
-                            }
+                            androidx.compose.material3.LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
 
                             Spacer(modifier = Modifier.height(32.dp))
 

@@ -20,8 +20,30 @@ import kotlin.math.sin
 fun VisualizerSpectrumCanvas(
     waveform: ByteArray?,
     modifier: Modifier = Modifier,
-    color: Color = Color.Cyan
+    color: Color = Color.Cyan,
+    isPaused: Boolean = false
 ) {
+    if (isPaused) {
+        Canvas(modifier = modifier) {
+            val width = size.width
+            val height = size.height
+            val barCount = 36
+            val barWidth = width / barCount * 0.7f
+            val centerY = height / 2f
+
+            for (i in 0 until barCount) {
+                val x = i * (width / barCount) + barWidth / 2f
+                drawLine(
+                    color = color.copy(alpha = 0.4f),
+                    start = Offset(x, centerY - 2f),
+                    end = Offset(x, centerY + 2f),
+                    strokeWidth = barWidth,
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+        return
+    }
     val infiniteTransition = rememberInfiniteTransition(label = "visualizer")
     val phase by infiniteTransition.animateFloat(
         initialValue = 0f,

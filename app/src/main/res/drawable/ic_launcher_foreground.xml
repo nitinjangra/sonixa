@@ -1,48 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- Outer Translucent Glass Vinyl Body -->
-    <path
-        android:fillColor="#22FFFFFF"
-        android:pathData="M54,12a42,42 0 1,1 0,84a42,42 0 1,1 0,-84" />
-    <path
-        android:fillColor="#14FFFFFF"
-        android:pathData="M54,18a36,36 0 1,1 0,72a36,36 0 1,1 0,-72" />
-
-    <!-- Concentric Glass Vinyl Groove Rings -->
-    <path
-        android:strokeColor="#33FFFFFF"
-        android:strokeWidth="1.5"
-        android:pathData="M54,24a30,30 0 1,1 0,60a30,30 0 1,1 0,-60" />
-    <path
-        android:strokeColor="#26FFFFFF"
-        android:strokeWidth="1.5"
-        android:pathData="M54,30a24,24 0 1,1 0,48a24,24 0 1,1 0,-48" />
-    <path
-        android:strokeColor="#33FFFFFF"
-        android:strokeWidth="1.5"
-        android:pathData="M54,36a18,18 0 1,1 0,36a18,18 0 1,1 0,-36" />
-    <path
-        android:strokeColor="#1FFFFFFF"
-        android:strokeWidth="1.5"
-        android:pathData="M54,42a12,12 0 1,1 0,24a12,12 0 1,1 0,-24" />
-
-    <!-- Vibrant Emerald/Mint Center Spindle -->
-    <path
-        android:fillColor="#5BE0B3"
-        android:pathData="M54,45a9,9 0 1,1 0,18a9,9 0 1,1 0,-18" />
-
-    <!-- Spindle Center Hole (Obsidian core) -->
-    <path
-        android:fillColor="#0F1115"
-        android:pathData="M54,50a4,4 0 1,1 0,8a4,4 0 1,1 0,-8" />
-
-    <!-- Glossy Specular Highlight on Spindle -->
-    <path
-        android:fillColor="#80FFFFFF"
-        android:pathData="M51,47c2,-1 5,-1 6,0c-1,-1 -4,-1 -6,0z" />
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="72dp"
+        android:height="72dp"
+        android:gravity="center"
+        android:drawable="@drawable/app_logo" />
+</layer-list>

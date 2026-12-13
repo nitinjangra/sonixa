@@ -122,7 +122,7 @@ class LocalLogger @Inject constructor(
         }
         val permissionIoErrorLines = lines.filter { 
             val msg = it.substringAfter("]: ", it)
-            msg.startsWith("Permission denied") || msg.startsWith("FILE_NOT_FOUND") || msg.startsWith("ENOENT") || (msg.startsWith("Playback Error") && msg.contains("ERROR_CODE_IO_FILE_NOT_FOUND"))
+            msg.startsWith("Permission denied") || msg.startsWith("FILE_NOT_FOUND") || msg.startsWith("ENOENT")
         }
 
         val recentErrorDetails = lines.filter { line ->
@@ -134,8 +134,7 @@ class LocalLogger @Inject constructor(
             msg.startsWith("Exception in playQueue") || 
             msg.startsWith("Permission denied") || 
             msg.startsWith("FILE_NOT_FOUND") || 
-            msg.startsWith("ENOENT") || 
-            (msg.startsWith("Playback Error") && msg.contains("ERROR_CODE_IO_FILE_NOT_FOUND"))
+            msg.startsWith("ENOENT")
         }.takeLast(4)
 
         val crashCount = crashLines.size

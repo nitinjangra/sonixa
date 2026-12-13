@@ -4,8 +4,11 @@ import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.util.ChangelogProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,7 +28,6 @@ data class AppNotification(
     val title: String,
     val message: String,
     val category: NotificationCategory,
-    val actionUrl: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -59,20 +61,22 @@ class NotificationRepository @Inject constructor(
         )
     }
 
+    private val _osdEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val osdEvent: SharedFlow<String> = _osdEvent.asSharedFlow()
+
+    fun showOsd(message: String) {
+        _osdEvent.tryEmit(message)
+    }
+
     private val initialNotifications = listOf(
         AppNotification(
             title = "Welcome to Sonixa v${ChangelogProvider.getLatest().versionName}",
             message = "Sonixa v${ChangelogProvider.getLatest().versionName} installed successfully. Enjoy high-resolution offline FLAC playback! Check out app preferences and library diagnostics in Settings.",
             category = NotificationCategory.RELEASE_NOTES
-        ),
-        AppNotification(
-            title = "Sleep Timer Reminder",
-            message = "Use the Sleep Timer shortcut in Now Playing to automatically pause music when falling asleep.",
-            category = NotificationCategory.REMINDERS
         )
     )
 
-    private val _notifications = MutableStateFlow<List<AppNotification>>(initialNotifications)
+    private val _notifications = MutableStateFlow<List<AppNotification>>(emptyList())
     val notifications: StateFlow<List<AppNotification>> = _notifications.asStateFlow()
 
     init {
@@ -80,15 +84,19 @@ class NotificationRepository @Inject constructor(
             settingsRepository.userSettingsFlow.collect { settings ->
                 val dismissed = settings.dismissedNotificationTitles
                 val filteredInitial = initialNotifications.filter { !dismissed.contains(it.title) }
-                if (_notifications.value.isEmpty() || _notifications.value == initialNotifications) {
-                    _notifications.value = filteredInitial
+                _notifications.update { current ->
+                    if (current.isEmpty()) {
+                        filteredInitial
+                    } else {
+                        current.filter { !dismissed.contains(it.title) }
+                    }
                 }
             }
         }
     }
 
-    fun addNotification(title: String, message: String, category: NotificationCategory, actionUrl: String? = null) {
-        val notif = AppNotification(title = title, message = message, category = category, actionUrl = actionUrl)
+    fun addNotification(title: String, message: String, category: NotificationCategory) {
+        val notif = AppNotification(title = title, message = message, category = category)
         _notifications.update { current ->
             listOf(notif) + current.filterNot { it.title == title }
         }

@@ -102,7 +102,6 @@ class NowPlayingViewModel @Inject constructor(
                                     currentIndex = index
                                 )
                                 musicPlayerManager.playQueue(allSongs, index, settings.lastPlayedPositionMs)
-                                performSoftResumeVolumeFadeIn()
                             }
                         }
                     } catch (_: Exception) {}
@@ -238,30 +237,8 @@ class NowPlayingViewModel @Inject constructor(
         )
     }
 
-    fun reorderQueue(fromIndex: Int, toIndex: Int) {
-        val state = _playerState.value
-        if (fromIndex !in state.queue.indices || toIndex !in state.queue.indices || fromIndex == toIndex) return
-
-        val mutableQueue = state.queue.toMutableList()
-        val movedItem = mutableQueue.removeAt(fromIndex)
-        mutableQueue.add(toIndex, movedItem)
-
-        val newCurrentIndex = if (state.currentSong != null) {
-            mutableQueue.indexOf(state.currentSong).coerceAtLeast(0)
-        } else state.currentIndex
-
-        _playerState.value = state.copy(
-            queue = mutableQueue,
-            currentIndex = newCurrentIndex
-        )
-        musicPlayerManager.playQueue(mutableQueue, newCurrentIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
-    }
-
     fun stopSleepTimer() {
         sleepTimerJob?.cancel()
-        try {
-            musicPlayerManager.mediaController?.volume = 1.0f
-        } catch (_: Exception) {}
         _playerState.value = _playerState.value.copy(
             isSleepTimerActive = false,
             sleepTimerRemainingMs = 0L
@@ -270,10 +247,6 @@ class NowPlayingViewModel @Inject constructor(
 
     fun startSleepTimer(minutes: Int) {
         sleepTimerJob?.cancel()
-        try {
-            musicPlayerManager.mediaController?.volume = 1.0f
-        } catch (_: Exception) {}
-
         if (minutes <= 0) {
             _playerState.value = _playerState.value.copy(
                 isSleepTimerActive = minutes == -1,
@@ -290,60 +263,19 @@ class NowPlayingViewModel @Inject constructor(
 
         sleepTimerJob = viewModelScope.launch {
             var remaining = totalMs
-            val fadeWindowMs = 30000L
             while (remaining > 0) {
                 delay(1000)
                 remaining -= 1000
                 _playerState.value = _playerState.value.copy(
                     sleepTimerRemainingMs = remaining.coerceAtLeast(0L)
                 )
-
-                // Soft Logarithmic Volume Fade-Out in final 30 seconds
-                if (remaining in 1..fadeWindowMs) {
-                    try {
-                        val fadeFraction = (remaining.toFloat() / fadeWindowMs.toFloat()).coerceIn(0f, 1f)
-                        val logVolume = Math.log10(1.0 + 9.0 * fadeFraction).toFloat().coerceIn(0f, 1f)
-                        musicPlayerManager.mediaController?.volume = logVolume
-                    } catch (_: Exception) {}
-                }
             }
-
-            try {
-                musicPlayerManager.mediaController?.pause()
-                musicPlayerManager.mediaController?.volume = 1.0f
-            } catch (_: Exception) {}
-
             _playerState.value = _playerState.value.copy(
                 isPlaying = false,
                 isSleepTimerActive = false,
                 sleepTimerRemainingMs = 0L
             )
-        }
-    }
-
-    private fun performSoftResumeVolumeFadeIn() {
-        viewModelScope.launch {
-            try {
-                var controller = musicPlayerManager.mediaController
-                var attempts = 0
-                while (controller == null && attempts < 10) {
-                    delay(200)
-                    controller = musicPlayerManager.mediaController
-                    attempts++
-                }
-                if (controller != null) {
-                    controller.volume = 0.0f
-                    val totalDurationMs = 10000L
-                    val stepDelayMs = 200L
-                    val steps = (totalDurationMs / stepDelayMs).toInt()
-                    for (i in 1..steps) {
-                        delay(stepDelayMs)
-                        val fraction = (i.toFloat() / steps).coerceIn(0f, 1f)
-                        controller.volume = fraction
-                    }
-                    controller.volume = 1.0f
-                }
-            } catch (_: Exception) {}
+            musicPlayerManager.togglePlayPause()
         }
     }
 

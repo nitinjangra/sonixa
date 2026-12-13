@@ -77,6 +77,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -117,13 +118,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -188,6 +188,8 @@ fun LibraryScreen(
     showArtistsView: Boolean = true,
     showFoldersView: Boolean = true,
     showHomePillLabels: Boolean = true,
+    songSortOption: com.pixelpushers.sonixa.data.preferences.SongSortOption = com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC,
+    onSetSongSortOption: (com.pixelpushers.sonixa.data.preferences.SongSortOption) -> Unit = {},
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     defaultAlbumThumbnailIndex: Int = 0,
@@ -229,6 +231,17 @@ fun LibraryScreen(
     }
     if (selectedFolderPath != null) {
         BackHandler { selectedFolderPath = null }
+    }
+
+    var showSortOptionSheet by rememberSaveable { mutableStateOf(false) }
+
+    val sortedSongs = remember(songs, songSortOption) {
+        when (songSortOption) {
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC -> songs.sortedBy { it.title.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ARTIST_ASC -> songs.sortedBy { it.artist.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ALBUM_ASC -> songs.sortedBy { it.album.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.DATE_ADDED_DESC -> songs.sortedByDescending { it.id }
+        }
     }
 
     val libraryViewType = viewType
@@ -352,10 +365,29 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
-                NotificationBell(
-                    unreadCount = notifications.size,
-                    onClick = { showNotificationsSheet = true }
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = true,
+                        onClick = { showSortOptionSheet = true },
+                        label = {
+                            Text(
+                                text = "${songSortOption.badge} ${songSortOption.title}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+
+                    NotificationBell(
+                        unreadCount = notifications.size,
+                        onClick = { showNotificationsSheet = true }
+                    )
+                }
             }
 
             if (!isSetupCompleted) {
@@ -484,7 +516,7 @@ fun LibraryScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    val iconSize = if (showHomePillLabels) 14.dp else 24.dp
+                                    val iconSize = if (showHomePillLabels) 14.dp else 20.dp
                                     val context = LocalContext.current
                                     Icon(
                                         imageVector = sectionIcon,
@@ -570,7 +602,7 @@ fun LibraryScreen(
                                             imageVector = sectionIcon,
                                             contentDescription = sectionName,
                                             modifier = Modifier
-                                                .size(24.dp)
+                                                .size(20.dp)
                                                 .pointerInput(sectionName) {
                                                     detectTapGestures(
                                                         onTap = {
@@ -831,7 +863,7 @@ fun LibraryScreen(
                         )
                     } else {
                         SongsGrid(
-                            songs = songs,
+                            songs = sortedSongs,
                             currentPlayingSongId = currentPlayingSongId,
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
@@ -1630,6 +1662,17 @@ fun LibraryScreen(
                 modifier = Modifier.align(alphabetAlignment)
             )
         }
+
+        if (showSortOptionSheet) {
+            SongSortSelectionSheet(
+                currentOption = songSortOption,
+                onSelectOption = {
+                    onSetSongSortOption(it)
+                    showSortOptionSheet = false
+                },
+                onDismiss = { showSortOptionSheet = false }
+            )
+        }
     }
 }
 
@@ -1656,42 +1699,7 @@ fun SongsListPaging(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = 160.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(isSelectable, pagedSongs) {
-                    if (isSelectable) {
-                        val visitedSongIds = HashSet<Long>()
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { offset ->
-                                visitedSongIds.clear()
-                                val y = offset.y
-                                val visibleItems = listState.layoutInfo.visibleItemsInfo
-                                val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
-                                if (itemAtY != null) {
-                                    val song = pagedSongs[itemAtY.index]
-                                    if (song != null) {
-                                        visitedSongIds.add(song.id)
-                                        onSelectToggle(song.id)
-                                    }
-                                }
-                            },
-                            onDrag = { change, _ ->
-                                val y = change.position.y
-                                val visibleItems = listState.layoutInfo.visibleItemsInfo
-                                val itemAtY = visibleItems.firstOrNull { y >= it.offset && y <= it.offset + it.size }
-                                if (itemAtY != null) {
-                                    val song = pagedSongs[itemAtY.index]
-                                    if (song != null && !visitedSongIds.contains(song.id)) {
-                                        visitedSongIds.add(song.id)
-                                        onSelectToggle(song.id)
-                                    }
-                                }
-                            },
-                            onDragEnd = { visitedSongIds.clear() },
-                            onDragCancel = { visitedSongIds.clear() }
-                        )
-                    }
-                }
+            modifier = Modifier.fillMaxSize()
         ) {
             items(
                 count = pagedSongs.itemCount,
@@ -2126,36 +2134,11 @@ fun SongRowItem(
     onSelectToggle: () -> Unit = {},
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
-    onAddToQueue: () -> Unit = {},
-    onToggleFavorite: () -> Unit = {},
     onClick: () -> Unit
 ) {
-    val haptic = LocalHapticFeedback.current
-    var swipeOffsetX by remember { mutableFloatStateOf(0f) }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(isSelectable, song.id) {
-                if (!isSelectable) {
-                    detectHorizontalDragGestures(
-                        onHorizontalDrag = { _, dragAmount ->
-                            swipeOffsetX = (swipeOffsetX + dragAmount).coerceIn(-120f, 120f)
-                        },
-                        onDragEnd = {
-                            if (swipeOffsetX > 70f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onAddToQueue()
-                            } else if (swipeOffsetX < -70f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onToggleFavorite()
-                            }
-                            swipeOffsetX = 0f
-                        },
-                        onDragCancel = { swipeOffsetX = 0f }
-                    )
-                }
-            }
             .clickable {
                 if (isSelectable) onSelectToggle()
                 else onClick()
@@ -3153,18 +3136,11 @@ fun NotificationsSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredNotifications, key = { it.id }) { notif ->
-                        val context = LocalContext.current
                         val isReleaseNote = notif.category == NotificationCategory.RELEASE_NOTES
-                        val hasActionUrl = !notif.actionUrl.isNullOrBlank()
-                        val clickModifier = when {
-                            hasActionUrl -> Modifier.clickable {
-                                try {
-                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(notif.actionUrl))
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
-                            }
-                            isReleaseNote && onOpenChangelog != null -> Modifier.clickable { onOpenChangelog() }
-                            else -> Modifier
+                        val clickModifier = if (isReleaseNote && onOpenChangelog != null) {
+                            Modifier.clickable { onOpenChangelog() }
+                        } else {
+                            Modifier
                         }
                         Column(
                             modifier = Modifier
@@ -3386,26 +3362,20 @@ fun AlphabetFastScroller(
     onLetterSelected: (Char) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
     val alphabetList = remember { ('A'..'Z').toList() + '#' }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
-    val paddingPx = 4.dp
 
     Box(
         modifier = modifier
             .fillMaxHeight()
             .padding(vertical = 100.dp, horizontal = 4.dp)
             .pointerInput(alphabetList) {
-                val paddingPxFloat = paddingPx.toPx()
                 detectTapGestures(
                     onPress = { offset ->
-                        val effectiveHeight = (size.height - paddingPxFloat * 2f).coerceAtLeast(1f)
-                        val adjustedY = (offset.y - paddingPxFloat).coerceIn(0f, effectiveHeight)
-                        val itemHeight = effectiveHeight / alphabetList.size
-                        val index = (adjustedY / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         activeLetter = letter
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLetterSelected(letter)
                         tryAwaitRelease()
                         activeLetter = null
@@ -3413,27 +3383,20 @@ fun AlphabetFastScroller(
                 )
             }
             .pointerInput(alphabetList) {
-                val paddingPxFloat = paddingPx.toPx()
                 detectVerticalDragGestures(
                     onDragStart = { offset ->
-                        val effectiveHeight = (size.height - paddingPxFloat * 2f).coerceAtLeast(1f)
-                        val adjustedY = (offset.y - paddingPxFloat).coerceIn(0f, effectiveHeight)
-                        val itemHeight = effectiveHeight / alphabetList.size
-                        val index = (adjustedY / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (offset.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         activeLetter = letter
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLetterSelected(letter)
                     },
                     onVerticalDrag = { change, _ ->
-                        val effectiveHeight = (size.height - paddingPxFloat * 2f).coerceAtLeast(1f)
-                        val adjustedY = (change.position.y - paddingPxFloat).coerceIn(0f, effectiveHeight)
-                        val itemHeight = effectiveHeight / alphabetList.size
-                        val index = (adjustedY / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
+                        val itemHeight = size.height / alphabetList.size
+                        val index = (change.position.y / itemHeight).toInt().coerceIn(0, alphabetList.size - 1)
                         val letter = alphabetList[index]
                         if (activeLetter != letter) {
                             activeLetter = letter
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onLetterSelected(letter)
                         }
                     },
@@ -3578,5 +3541,64 @@ fun LibraryScreenPreview() {
             onShuffleAll = {},
             onClearNotifications = {}
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SongSortSelectionSheet(
+    currentOption: com.pixelpushers.sonixa.data.preferences.SongSortOption,
+    onSelectOption: (com.pixelpushers.sonixa.data.preferences.SongSortOption) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Library Sort Order",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.entries.forEach { option ->
+                val isSelected = currentOption == option
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectOption(option)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(option.badge, fontSize = 16.sp)
+                        Text(
+                            text = option.title,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
     }
 }

@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -37,20 +36,39 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -188,7 +206,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by settingsViewModel.settings.collectAsState()
-            val playerState by nowPlayingViewModel.playerState.collectAsState()
 
             LaunchedEffect(hasAudioPermissionState.value) {
                 if (hasAudioPermissionState.value) {
@@ -196,28 +213,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val currentSong = playerState.currentSong
-            val targetAlbumAccentColor = remember(currentSong?.id, currentSong?.artworkUri, settings.matchAlbumColors, settings.customThemeColor) {
-                if (settings.matchAlbumColors && currentSong != null) {
-                    val hash = (currentSong.album + currentSong.artist).hashCode()
-                    val hue = (Math.abs(hash) % 360).toFloat()
-                    Color.hsv(hue, 0.65f, 0.90f)
-                } else {
-                    settings.customThemeColor?.let { Color(it.toULong()) }
-                }
-            }
-
-            val animatedAccentColor by animateColorAsState(
-                targetValue = targetAlbumAccentColor ?: Color(0xFF5BE0B3),
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-                label = "dynamic_album_accent_crossfade"
-            )
-
             SonixaTheme(
                 appTheme = settings.theme,
                 materialDesignEnabled = settings.materialDesignEnabled,
                 materialYouEnabled = settings.materialYouEnabled,
-                dynamicAccentColor = if ((settings.matchAlbumColors && currentSong != null) || settings.customThemeColor != null) animatedAccentColor else null
+                dynamicAccentColor = settings.customPrimaryColor?.let { Color(it.toULong()) } ?: settings.customThemeColor?.let { Color(it.toULong()) },
+                secondaryAccentColor = settings.customSecondaryColor?.let { Color(it.toULong()) }
             ) {
                 MainAppContent(
                     hasPermission = hasAudioPermissionState.value,
@@ -298,6 +299,7 @@ fun MainAppContent(
     val favorites by playlistsViewModel.favorites.collectAsState()
     val recentlyPlayed by playlistsViewModel.recentlyPlayed.collectAsState()
     val mostPlayed by playlistsViewModel.mostPlayed.collectAsState()
+    val recentlyAdded by playlistsViewModel.recentlyAdded.collectAsState()
 
     val searchQuery by searchViewModel.query.collectAsState()
     val searchResults by searchViewModel.searchResults.collectAsState()
@@ -307,6 +309,25 @@ fun MainAppContent(
     var activeOverlay by remember { mutableStateOf(ScreenOverlay.NONE) }
     var showSleepTimerSheet by remember { mutableStateOf(false) }
     var showAddToPlaylistSheet by remember { mutableStateOf(false) }
+
+    var osdMessage by remember { mutableStateOf<String?>(null) }
+    var osdJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+
+    val showOsd: (String) -> Unit = { msg ->
+        osdMessage = msg
+        osdJob?.cancel()
+        osdJob = coroutineScope.launch {
+            kotlinx.coroutines.delay(1200L)
+            osdMessage = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        libraryViewModel.osdEvent.collect { msg ->
+            showOsd(msg)
+        }
+    }
 
     var isPillVisibleByScroll by remember { mutableStateOf(true) }
 
@@ -351,10 +372,36 @@ fun MainAppContent(
         }
     }
 
-    LaunchedEffect(settings.highRefreshRate120HzEnabled) {
+    val powerManager = remember(activityContext) {
+        activityContext.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+    }
+
+    var isPowerSaveMode by remember {
+        mutableStateOf(powerManager?.isPowerSaveMode == true)
+    }
+
+    DisposableEffect(activityContext) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                isPowerSaveMode = powerManager?.isPowerSaveMode == true
+            }
+        }
+        val filter = android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        try {
+            activityContext.registerReceiver(receiver, filter)
+        } catch (_: Exception) {}
+        onDispose {
+            try {
+                activityContext.unregisterReceiver(receiver)
+            } catch (_: Exception) {}
+        }
+    }
+
+    LaunchedEffect(settings.highRefreshRate120HzEnabled, isPowerSaveMode) {
         val window = (activityContext as? android.app.Activity)?.window
         if (window != null) {
-            apply120HzMode(window, settings.highRefreshRate120HzEnabled)
+            val shouldEnable120Hz = settings.highRefreshRate120HzEnabled && !isPowerSaveMode
+            apply120HzMode(window, shouldEnable120Hz)
         }
     }
 
@@ -390,8 +437,8 @@ fun MainAppContent(
             showChangelogSheet = true
             val versionName = ChangelogProvider.getLatest().versionName
             libraryViewModel.replaceReleaseNotesNotification(
-                "Sonixa v$versionName Updated Successfully 🎉",
-                "Sonixa v$versionName is ready. Tap to view What's New & Changelogs!"
+                "Sonixa v$versionName is updated successfully",
+                "Enjoy the new features and improvements"
             )
             settingsViewModel.setLastSeenVersionCode(currentVersionCode)
         } else if (settings.lastSeenVersionCode == 0) {
@@ -419,7 +466,7 @@ fun MainAppContent(
             onAddIncludedFolder = { settingsViewModel.addIncludedFolder(it) },
             onAddSkippedFolder = { settingsViewModel.addSkippedFolder(it) },
             onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
-            onStartScan = { settingsViewModel.rescanLibrary() },
+            onStartScan = { scanType -> settingsViewModel.rescanLibrary(scanType) },
             onCancelScan = { libraryViewModel.cancelScan() },
             onCompleteSetup = {
                 isSetupBypassed = true
@@ -428,7 +475,6 @@ fun MainAppContent(
             },
             onDeferSetup = {
                 isSetupBypassed = true
-                settingsViewModel.skipSetup()
             }
         )
     } else {
@@ -505,6 +551,8 @@ fun MainAppContent(
                             showArtistsView = settings.showArtistsView,
                             showFoldersView = settings.showFoldersView,
                             showHomePillLabels = settings.showHomePillLabels,
+                            songSortOption = settings.songSortOption,
+                            onSetSongSortOption = { settingsViewModel.setSongSortOption(it) },
                             defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
                             customSongThumbnailUri = settings.customSongThumbnailUri,
                             defaultAlbumThumbnailIndex = settings.defaultAlbumThumbnailIndex,
@@ -535,7 +583,6 @@ fun MainAppContent(
                             onCreatePlaylist = { name -> playlistsViewModel.createPlaylist(name) },
                             onDeleteSong = { song -> searchViewModel.deleteSong(song) },
                             materialDesignEnabled = settings.materialDesignEnabled,
-                            handOrientation = settings.handOrientation,
                             defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
                             customSongThumbnailUri = settings.customSongThumbnailUri
                         )
@@ -545,6 +592,7 @@ fun MainAppContent(
                             favorites = favorites,
                             recentlyPlayed = recentlyPlayed,
                             mostPlayed = mostPlayed,
+                            recentlyAdded = recentlyAdded,
                             allSongs = songs,
                             currentPlayingSongId = playerState.currentSong?.id,
                             onCreatePlaylist = { playlistsViewModel.createPlaylist(it) },
@@ -607,23 +655,18 @@ fun MainAppContent(
                             onRemoveSkippedFolder = { settingsViewModel.removeSkippedFolder(it) },
                             onRemoveIncludedFolder = { settingsViewModel.removeIncludedFolder(it) },
                             onOpenEqualizer = { activeOverlay = ScreenOverlay.EQUALIZER },
-                            onRescanMusic = { settingsViewModel.rescanLibrary() },
+                            onRescanMusic = { scanType -> settingsViewModel.rescanLibrary(scanType) },
                             onSetFilterShortTracks = { settingsViewModel.setFilterShortTracks(it) },
                             onSetVibrationEnabled = { settingsViewModel.setVibrationEnabled(it) },
-                            onSetHapticIntensity = { settingsViewModel.setHapticIntensity(it) },
                             onChooseScanFolder = onChooseFolder,
                             onChooseSkippedFolder = onChooseSkippedFolder,
                             onSetMaterialDesignEnabled = { settingsViewModel.setMaterialDesignEnabled(it) },
                             onSetMaterialYouEnabled = { settingsViewModel.setMaterialYouEnabled(it) },
+                            onSetHighContrastTextEnabled = { settingsViewModel.setHighContrastTextEnabled(it) },
+                            onSetCustomGradientColors = { primary, secondary -> settingsViewModel.setCustomGradientColors(primary, secondary) },
                             onSetIgnoreTracksSmallerThan1Mb = { settingsViewModel.setIgnoreTracksSmallerThan1Mb(it) },
                             onExportBackup = onExportBackup,
                             onRestoreBackup = onRestoreBackup,
-                            onRestoreAutoBackup = {
-                                settingsViewModel.restoreAutoBackup { success ->
-                                    val msg = if (success) "Auto backup restored successfully ✨" else "No auto backup found"
-                                    android.widget.Toast.makeText(activityContext, msg, android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            },
                             onSetAutoBackupEnabled = { settingsViewModel.setAutoBackupEnabled(it) },
                             onSetAutoBackupFrequency = { settingsViewModel.setAutoBackupFrequency(it) },
                             onSetAutoBackupIncludePlaylists = { settingsViewModel.setAutoBackupIncludePlaylists(it) },
@@ -631,7 +674,6 @@ fun MainAppContent(
                             onSetAutoBackupIncludePinned = { settingsViewModel.setAutoBackupIncludePinned(it) },
                             onSetUpdateNotificationsEnabled = { settingsViewModel.setUpdateNotificationsEnabled(it) },
                             onSetUpdateCheckFrequency = { settingsViewModel.setUpdateCheckFrequency(it) },
-                            onSetHandOrientation = { settingsViewModel.setHandOrientation(it) },
                             onSetGlassmorphicLevel = { settingsViewModel.setGlassmorphicLevel(it) },
                             onSetDefaultSleepTimerMinutes = { settingsViewModel.setDefaultSleepTimerMinutes(it) },
                             onSetStartDefaultTimerOnPlayback = { settingsViewModel.setStartDefaultTimerOnPlayback(it) },
@@ -653,17 +695,19 @@ fun MainAppContent(
                             onSetVolumeGesturesEnabled = { settingsViewModel.setVolumeGesturesEnabled(it) },
                             onSetVolumeNormalizationEnabled = { settingsViewModel.setVolumeNormalizationEnabled(it) },
                             onSetReplayGainMode = { settingsViewModel.setReplayGainMode(it) },
-                            onDeleteSongs = { songsToDelete -> libraryViewModel.deleteSongs(songsToDelete) }
+                            onDeleteSongs = { songsToDelete -> libraryViewModel.deleteSongs(songsToDelete) },
+                            onResetSettingsToDefaults = { settingsViewModel.resetSettingsToDefaults() },
+                            onPurgeLibrary = {
+                                settingsViewModel.purgeLibraryAndPlaylists { count ->
+                                    android.widget.Toast.makeText(activityContext, "Purged $count missing tracks", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         )
                     }
                 }
 
                 // Floating Glass Pills (Mini Player pinned, Navigation Bar scroll-hiding)
-                var isMiniPlayerDismissed by remember { mutableStateOf(false) }
-                LaunchedEffect(playerState.currentSong?.id) {
-                    isMiniPlayerDismissed = false
-                }
-                val isMiniPlayerVisible = !isMiniPlayerDismissed && activeOverlay == ScreenOverlay.NONE && playerState.currentSong != null
+                val isMiniPlayerVisible = activeOverlay == ScreenOverlay.NONE && playerState.currentSong != null
                 val isNavPillVisible = activeOverlay == ScreenOverlay.NONE && isPillVisibleByScroll
 
                 Column(
@@ -700,7 +744,6 @@ fun MainAppContent(
                             isSleepTimerActive = playerState.isSleepTimerActive,
                             sleepTimerRemainingMs = playerState.sleepTimerRemainingMs,
                             onClick = { activeOverlay = ScreenOverlay.NOW_PLAYING },
-                            onDismiss = { isMiniPlayerDismissed = true },
                             onToggleFavorite = { nowPlayingViewModel.toggleFavorite() }
                         )
                     }
@@ -732,6 +775,50 @@ fun MainAppContent(
                             glassmorphicLevel = settings.glassmorphicLevel,
                             showHomePillLabels = settings.showHomePillLabels
                         )
+                    }
+                }
+
+                // Global Glassmorphic OSD HUD Pill
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = osdMessage != null,
+                    enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
+                    exit = fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(bottom = 140.dp)
+                ) {
+                    osdMessage?.let { text ->
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = Color.Black.copy(alpha = 0.82f),
+                            shadowElevation = 12.dp,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        text.contains("Favorite", true) -> Icons.Default.Favorite
+                                        text.contains("Shuffle", true) -> Icons.Default.Shuffle
+                                        text.contains("Repeat", true) -> Icons.Default.Repeat
+                                        text.contains("Playlist", true) -> Icons.AutoMirrored.Filled.PlaylistAdd
+                                        else -> Icons.Default.Info
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = text,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -801,9 +888,24 @@ fun MainAppContent(
                             onSeekTo = { nowPlayingViewModel.seekTo(it) },
                             onSkipToNext = { nowPlayingViewModel.skipToNext() },
                             onSkipToPrevious = { nowPlayingViewModel.skipToPrevious() },
-                            onToggleFavorite = { nowPlayingViewModel.toggleFavorite() },
-                            onToggleShuffle = { nowPlayingViewModel.toggleShuffle() },
-                            onToggleRepeat = { nowPlayingViewModel.toggleRepeat() },
+                            onToggleFavorite = {
+                                nowPlayingViewModel.toggleFavorite()
+                                showOsd(if (playerState.currentSong?.isFavorite == true) "🤍 Removed from Favorites" else "❤️ Added to Favorites")
+                            },
+                            onToggleShuffle = {
+                                nowPlayingViewModel.toggleShuffle()
+                                showOsd(if (playerState.isShuffleEnabled) "🔀 Shuffle Disabled" else "🔀 Shuffle Enabled")
+                            },
+                            onToggleRepeat = {
+                                nowPlayingViewModel.toggleRepeat()
+                                showOsd(
+                                    when (playerState.repeatMode) {
+                                        com.pixelpushers.sonixa.ui.nowplaying.RepeatMode.OFF -> "🔁 Repeat All"
+                                        com.pixelpushers.sonixa.ui.nowplaying.RepeatMode.ALL -> "🔂 Repeat One"
+                                        else -> "➡️ Repeat Off"
+                                    }
+                                )
+                            },
                             onOpenAddToPlaylist = { showAddToPlaylistSheet = true },
                             onSongSelected = { index ->
                                 if (index in playerState.queue.indices) {
@@ -853,7 +955,8 @@ fun MainAppContent(
                             onVirtualizerChange = { equalizerViewModel.setVirtualizer(it) },
                             onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
                             glassmorphicLevel = settings.glassmorphicLevel,
-                            materialDesignEnabled = settings.materialDesignEnabled
+                            materialDesignEnabled = settings.materialDesignEnabled,
+                            handOrientation = settings.handOrientation
                         )
 
                         ScreenOverlay.QUEUE -> QueueScreen(
@@ -866,13 +969,17 @@ fun MainAppContent(
                             },
                             onRemoveFromQueue = { nowPlayingViewModel.removeFromQueue(it) },
                             onClearQueue = { nowPlayingViewModel.clearQueue() },
+                            onSaveQueueAsPlaylist = { name ->
+                                playlistsViewModel.createPlaylistWithSongs(name, playerState.queue.map { it.id })
+                            },
                             onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
                             onBrowseLibrary = {
                                 activeOverlay = ScreenOverlay.NONE
                                 selectedTab = MainTab.LIBRARY
                             },
                             defaultSongThumbnailIndex = settings.defaultSongThumbnailIndex,
-                            customSongThumbnailUri = settings.customSongThumbnailUri
+                            customSongThumbnailUri = settings.customSongThumbnailUri,
+                            handOrientation = settings.handOrientation
                         )
 
                         ScreenOverlay.NONE -> {}

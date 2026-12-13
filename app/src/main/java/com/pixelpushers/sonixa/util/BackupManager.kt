@@ -278,11 +278,6 @@ class BackupManager @Inject constructor(
                     put("filterShortTracks", settings.filterShortTracks)
                     put("vibrationEnabled", settings.vibrationEnabled)
                     put("materialDesignEnabled", settings.materialDesignEnabled)
-                    if (settings.customThemeColor != null) {
-                        put("customThemeColor", settings.customThemeColor)
-                    } else {
-                        put("customThemeColor", JSONObject.NULL)
-                    }
                 }
 
                 if (settings.autoBackupIncludePinned) {
@@ -306,14 +301,7 @@ class BackupManager @Inject constructor(
                 }
             }
 
-            val tempFile = java.io.File(context.filesDir, "sonixa_autobackup_temp.json")
-            tempFile.writeText(json.toString(2), Charsets.UTF_8)
-            if (tempFile.exists() && tempFile.length() > 0) {
-                if (autoBackupFile.exists()) {
-                    autoBackupFile.delete()
-                }
-                tempFile.renameTo(autoBackupFile)
-            }
+            autoBackupFile.writeText(json.toString(2), Charsets.UTF_8)
             settingsRepository.setLastAutoBackupTimestamp(now)
 
             notificationRepository.addNotification(
@@ -322,17 +310,6 @@ class BackupManager @Inject constructor(
                 category = NotificationCategory.SYSTEM
             )
             true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    suspend fun restoreAutoBackup(): Boolean = withContext(Dispatchers.IO) {
-        val autoBackupFile = java.io.File(context.filesDir, "sonixa_autobackup.json")
-        if (!autoBackupFile.exists()) return@withContext false
-        try {
-            val uri = Uri.fromFile(autoBackupFile)
-            restoreBackup(uri)
         } catch (_: Exception) {
             false
         }

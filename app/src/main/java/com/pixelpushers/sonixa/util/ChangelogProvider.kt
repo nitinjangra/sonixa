@@ -17,6 +17,42 @@ object ChangelogProvider {
 
     val history: List<VersionReleaseNotes> = listOf(
         VersionReleaseNotes(
+            versionCode = 10,
+            versionName = "2.8.0",
+            releaseDate = "2026-12-07",
+            highlightBadges = listOf("Ambient Bleed", "Power-Aware", "High Contrast", "Listening Stats", "Hand Orientation", "Purge Library"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "🎨 Visuals & Ambient Polish",
+                    items = listOf(
+                        "Ambient Chromatic Bleed: Dynamic album accent color cross-fades over 800ms to background radial backlights and card shadow spot colors.",
+                        "Visual Color Stop Editor: In-app gradient preset builder for bespoke Liquid Glass aesthetics with curated color stop presets."
+                    )
+                ),
+                FeatureCategory(
+                    title = "⚡ Performance & Power Management",
+                    items = listOf(
+                        "Power-Aware Rendering Engine: Automatically scales down 120Hz refresh rates and pauses background visualizers during Android system Battery Saver mode.",
+                        "Standalone 'Purge Library & Playlist' action to clean up missing tracks from database, playlists, and active playback queue."
+                    )
+                ),
+                FeatureCategory(
+                    title = "♿ Accessibility & Ergonomics",
+                    items = listOf(
+                        "Accessible High Contrast Text toggle boosting text contrast over Liquid Glass cards to ≥ 7:1 for low vision legibility.",
+                        "Universal Hand Orientation mirroring extended to Equalizer controls and Queue reorder handles."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎧 Audiophile UX & Controls",
+                    items = listOf(
+                        "Interactive Equalizer Spline Curve node dragging and A/B Comparison toggle between Flat and Custom DSP profiles.",
+                        "Listening Statistics & Codec Breakdown card under Settings / About, 'Recently Added' auto playlist, and global Glassmorphic OSD feedback pills."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
             versionCode = 9,
             versionName = "2.7.0",
             releaseDate = "2026-12-07",
@@ -26,14 +62,14 @@ object ChangelogProvider {
                     title = "🚗 Android Auto & Performance",
                     items = listOf(
                         "Full Android Auto support via Media3 MediaLibraryService and MediaLibrarySession with automotive media browse tree.",
-                        "Paging 3 UI integration (LazyPagingItems) for bounded memory usage on the paged song list across massive libraries (50,000+ tracks)."
+                        "Paging 3 UI integration (LazyPagingItems) for constant O(1) memory usage across massive libraries (50,000+ tracks)."
                     )
                 ),
                 FeatureCategory(
                     title = "📦 Backup & Auto-Updates",
                     items = listOf(
-                        "Automatic scheduled backup manager running on startup and periodically in the background, featuring configurable frequency (Daily, Weekly, Monthly) and content filters.",
-                        "Configurable update check frequency (Daily, Weekly, Monthly, Manual Only) running on startup and periodically in the background with notification support."
+                        "Automatic scheduled backup functionality with configurable frequency (Daily, Weekly, Monthly) and selective content filters.",
+                        "Configurable update check frequency (Daily, Weekly, Monthly, Manual Only) with background notification scheduler."
                     )
                 ),
                 FeatureCategory(

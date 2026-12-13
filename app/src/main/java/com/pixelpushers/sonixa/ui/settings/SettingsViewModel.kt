@@ -3,6 +3,8 @@ package com.pixelpushers.sonixa.ui.settings
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixelpushers.sonixa.data.local.dao.PlaylistDao
+import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.preferences.AppTheme
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
 import com.pixelpushers.sonixa.data.preferences.UserSettings
@@ -16,6 +18,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,14 +31,19 @@ class SettingsViewModel @Inject constructor(
     private val scanner: MediaStoreScanner,
     private val backupManager: BackupManager,
     private val musicPlayerManager: MusicPlayerManager,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val playlistDao: PlaylistDao,
+    private val songDao: SongDao
 ) : ViewModel() {
 
     val settings: StateFlow<UserSettings> = settingsRepository.userSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserSettings())
 
     fun setTheme(theme: AppTheme) {
-        viewModelScope.launch { settingsRepository.setTheme(theme) }
+        viewModelScope.launch {
+            settingsRepository.setTheme(theme)
+            notificationRepository.showOsd("🎨 Theme updated")
+        }
     }
 
     fun setHandOrientation(orientation: com.pixelpushers.sonixa.data.preferences.HandOrientation) {
@@ -59,7 +67,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setVibrationEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setVibrationEnabled(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setVibrationEnabled(enabled)
+            notificationRepository.showOsd(if (enabled) "📳 Haptic feedback enabled" else "📳 Haptic feedback disabled")
+        }
     }
 
     fun setHighRefreshRate120HzEnabled(enabled: Boolean) {
@@ -235,15 +246,74 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setUpdateCheckFrequency(frequency) }
     }
 
-    fun setHapticIntensity(intensity: com.pixelpushers.sonixa.data.preferences.HapticIntensity) {
-        viewModelScope.launch { settingsRepository.setHapticIntensity(intensity) }
+    fun setHighContrastTextEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setHighContrastTextEnabled(enabled)
+            notificationRepository.showOsd(if (enabled) "👁️ High contrast text enabled" else "👁️ High contrast text disabled")
+        }
     }
 
-    fun restoreAutoBackup(onResult: (Boolean) -> Unit) {
+    fun setSongSortOption(option: com.pixelpushers.sonixa.data.preferences.SongSortOption) {
         viewModelScope.launch {
-            val success = backupManager.restoreAutoBackup()
-            withContext(Dispatchers.Main) {
-                onResult(success)
+            settingsRepository.setSongSortOption(option)
+            notificationRepository.showOsd("🔤 Sort order: ${option.title}")
+        }
+    }
+
+    fun setCustomGradientColors(primary: Long?, secondary: Long?) {
+        viewModelScope.launch {
+            settingsRepository.setCustomPrimaryColor(primary)
+            settingsRepository.setCustomSecondaryColor(secondary)
+            notificationRepository.showOsd("🎨 Custom gradient applied")
+        }
+    }
+
+    fun resetSettingsToDefaults() {
+        viewModelScope.launch {
+            settingsRepository.resetToDefaults()
+            notificationRepository.showOsd("🔄 Settings reset to defaults")
+        }
+    }
+
+    fun purgeLibraryAndPlaylists(onResult: (Int) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val existingSongs = songDao.getAllSongsList()
+                val allPlaylists = playlistDao.getAllPlaylists().first()
+                val missingSongIds = mutableListOf<Long>()
+
+                for (song in existingSongs) {
+                    val file = java.io.File(song.path)
+                    if (!file.exists()) {
+                        missingSongIds.add(song.id)
+                        for (playlist in allPlaylists) {
+                            playlistDao.removeSongFromPlaylist(playlist.id, song.id)
+                        }
+                        songDao.deleteSongById(song.id)
+                    }
+                }
+
+                musicPlayerManager.purgeMissingSongs(missingSongIds)
+
+                withContext(Dispatchers.Main) {
+                    notificationRepository.addNotification(
+                        title = "Library Purge Complete 🧹",
+                        message = "Removed ${missingSongIds.size} missing/deleted tracks from database, playlists, and playback queue.",
+                        category = NotificationCategory.SYSTEM
+                    )
+                    notificationRepository.showOsd("🧹 Purged ${missingSongIds.size} missing tracks")
+                    onResult(missingSongIds.size)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    notificationRepository.addNotification(
+                        title = "⚠️ Library Purge Error",
+                        message = "Failed to complete library purge: ${e.message}",
+                        category = NotificationCategory.PLAYBACK_ISSUES
+                    )
+                    notificationRepository.showOsd("⚠️ Library purge failed")
+                    onResult(0)
+                }
             }
         }
     }
@@ -253,7 +323,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setHighResOutput(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setHighResOutput(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setHighResOutput(enabled)
+            notificationRepository.showOsd(if (enabled) "🎧 Hi-Res audio output enabled" else "🎧 Standard audio output")
+        }
     }
 
     fun setShowFormatBadges(enabled: Boolean) {
@@ -350,11 +423,11 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun rescanLibrary() {
+    fun rescanLibrary(scanType: com.pixelpushers.sonixa.data.scanner.ScanType = com.pixelpushers.sonixa.data.scanner.ScanType.FULL) {
         viewModelScope.launch {
             notificationRepository.addNotification(
                 title = "Library Scan Started 🔄",
-                message = "Scanning music library in the background...",
+                message = "Scanning music library in the background (${scanType.name.lowercase()} scan)...",
                 category = NotificationCategory.SYSTEM
             )
             val s = settings.value
@@ -369,7 +442,8 @@ class SettingsViewModel @Inject constructor(
                 excludeHiddenFolders = s.excludeHiddenFolders,
                 skippedFolderPaths = s.skippedFolderPaths,
                 includedFolderPaths = s.includedFolderPaths,
-                ignoreTracksSmallerThan1Mb = s.ignoreTracksSmallerThan1Mb
+                ignoreTracksSmallerThan1Mb = s.ignoreTracksSmallerThan1Mb,
+                scanType = scanType
             )
 
             if (wasPlaying) {

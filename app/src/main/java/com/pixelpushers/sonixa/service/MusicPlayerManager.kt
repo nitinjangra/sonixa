@@ -33,7 +33,8 @@ class MusicPlayerManager @Inject constructor(
     @ApplicationContext private val context: Context,
     val visualizerController: VisualizerController,
     private val settingsRepository: UserSettingsRepository,
-    private val localLogger: LocalLogger
+    private val localLogger: LocalLogger,
+    private val audioDspPipelineController: AudioDspPipelineController
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -149,22 +150,22 @@ class MusicPlayerManager @Inject constructor(
                     // Crossfade, Gapless & ReplayGain volume envelope
                     try {
                         val settings = cachedSettings
-                        val crossfadeMs = if (settings.crossfadeSeconds > 0) {
-                            settings.crossfadeSeconds * 1000L
-                        } else if (settings.gaplessPlayback) {
-                            settings.gaplessSeconds * 1000L
-                        } else {
-                            0L
-                        }
+                        val crossfadeMs = settings.crossfadeSeconds * 1000L
 
                         var targetVolume = 1.0f
-                        if (settings.volumeNormalizationEnabled && settings.replayGainMode != ReplayGainMode.OFF) {
-                            val currentSong = currentQueue.getOrNull(controller.currentMediaItemIndex)
-                            if (currentSong != null) {
-                                val gainDb = if (settings.replayGainMode == ReplayGainMode.ALBUM) currentSong.albumGain else currentSong.trackGain
-                                val rawMultiplier = ReplayGainCalculator.dbToMultiplier(gainDb)
-                                targetVolume = ReplayGainCalculator.applySoftKneeLimiter(rawMultiplier).coerceIn(0.1f, 1.0f)
-                            }
+                        val currentSong = currentQueue.getOrNull(controller.currentMediaItemIndex)
+                        if (currentSong != null) {
+                            audioDspPipelineController.applyDspChain(
+                                audioSessionId = 0,
+                                enabled = true,
+                                volumeNormalizationEnabled = settings.volumeNormalizationEnabled,
+                                replayGainMode = settings.replayGainMode,
+                                trackGain = currentSong.trackGain,
+                                albumGain = currentSong.albumGain,
+                                bassBoostPercent = 0,
+                                virtualizerPercent = 0
+                            )
+                            targetVolume = audioDspPipelineController.getReplayGainMultiplier()
                         }
 
                         if (controller.isPlaying && crossfadeMs > 0 && dur > crossfadeMs * 2) {
@@ -300,20 +301,29 @@ class MusicPlayerManager @Inject constructor(
 
     fun removeItemFromQueue(index: Int, updatedQueue: List<SongEntity>) {
         val controller = mediaController
-        if (controller != null) {
+        if (controller != null && index in 0 until controller.mediaItemCount) {
             currentQueue = updatedQueue
-            if (index in 0 until controller.mediaItemCount && controller.mediaItemCount == updatedQueue.size + 1) {
-                // Timelines are synchronized, preserve native removal
-                controller.removeMediaItem(index)
-            } else {
-                // Timelines differ (e.g. additions held only in UI state), synchronize and rebuild queue
-                val currentIndex = controller.currentMediaItemIndex.coerceIn(0, (updatedQueue.size - 1).coerceAtLeast(0))
-                val currentPos = controller.currentPosition
-                playQueue(updatedQueue, currentIndex, currentPos, playWhenReady = controller.isPlaying)
-            }
+            controller.removeMediaItem(index)
         } else if (updatedQueue.isNotEmpty()) {
             val newIndex = index.coerceIn(0, updatedQueue.size - 1)
             playQueue(updatedQueue, newIndex)
+        }
+    }
+
+    fun purgeMissingSongs(missingIds: List<Long>) {
+        if (missingIds.isEmpty()) return
+        scope.launch {
+            val updatedQueue = currentQueue.filter { !missingIds.contains(it.id) }
+            currentQueue = updatedQueue
+            val controller = mediaController
+            if (controller != null && updatedQueue.isNotEmpty()) {
+                val currentIndex = controller.currentMediaItemIndex.coerceIn(0, updatedQueue.size - 1)
+                val currentPos = controller.currentPosition
+                playQueue(updatedQueue, currentIndex, currentPos, playWhenReady = controller.isPlaying)
+            } else if (controller != null && updatedQueue.isEmpty()) {
+                controller.stop()
+                controller.clearMediaItems()
+            }
         }
     }
 
