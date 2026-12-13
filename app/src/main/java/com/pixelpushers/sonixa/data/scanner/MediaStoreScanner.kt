@@ -47,9 +47,13 @@ fun matchesFolder(folderPath: String, includedFolderPaths: Set<String>): Boolean
     return includedFolderPaths.any { inc ->
         val normalizedInc = normalizePath(inc)
         normalizedFolderPath.equals(normalizedInc, ignoreCase = true) ||
-        normalizedFolderPath.startsWith("$normalizedInc/", ignoreCase = true) ||
-        normalizedInc.startsWith("$normalizedFolderPath/", ignoreCase = true)
+        normalizedFolderPath.startsWith("$normalizedInc/", ignoreCase = true)
     }
+}
+
+enum class ScanType {
+    FULL,
+    INCREMENTAL
 }
 
 @Immutable
@@ -80,9 +84,21 @@ class MediaStoreScanner @Inject constructor(
         excludeHiddenFolders: Boolean = true,
         skippedFolderPaths: Set<String> = emptySet(),
         includedFolderPaths: Set<String> = emptySet(),
-        ignoreTracksSmallerThan1Mb: Boolean = true
+        ignoreTracksSmallerThan1Mb: Boolean = true,
+        scanType: ScanType = ScanType.FULL
     ) = withContext(Dispatchers.IO) {
         _scanProgress.value = ScanProgress(isScanning = true, scannedCount = 0, currentFolder = "")
+        notificationRepository.showOsd("🔄 Music Scan Started")
+
+        val existingSongsMap = if (scanType == ScanType.INCREMENTAL) {
+            try {
+                songDao.getAllSongsList().associateBy { it.mediaStoreId }
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        } else {
+            emptyMap()
+        }
 
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
 
@@ -139,6 +155,17 @@ class MediaStoreScanner @Inject constructor(
                         break
                     }
                     val mediaStoreId = cursor.getLong(idColumn)
+                    if (scanType == ScanType.INCREMENTAL && existingSongsMap.containsKey(mediaStoreId)) {
+                        val existing = existingSongsMap[mediaStoreId]!!
+                        scannedSongs.add(existing)
+                        scannedIds.add(mediaStoreId)
+                        _scanProgress.value = ScanProgress(
+                            isScanning = true,
+                            scannedCount = scannedSongs.size,
+                            currentFolder = existing.folderPath
+                        )
+                        continue
+                    }
                     val title = cursor.getString(titleColumn) ?: "Unknown Track"
                     val artist = cursor.getString(artistColumn) ?: "Unknown Artist"
                     val album = cursor.getString(albumColumn) ?: "Unknown Album"
@@ -319,11 +346,13 @@ class MediaStoreScanner @Inject constructor(
             }
 
             if (scannedSongs.isNotEmpty()) {
+                val songCountText = if (scannedSongs.size == 1) "1 track" else "${scannedSongs.size} tracks"
                 notificationRepository.addNotification(
                     title = "Library Scan Complete 🎧",
-                    message = "Successfully scanned ${scannedSongs.size} tracks into your music library.",
+                    message = "Successfully scanned $songCountText into your music library.",
                     category = NotificationCategory.SYSTEM
                 )
+                notificationRepository.showOsd("✅ Library Scan Complete ($songCountText)")
             }
         } catch (e: Exception) {
             if (_scanProgress.value.isScanning) {

@@ -70,6 +70,7 @@ class LibraryViewModel @Inject constructor(
 
     val scanProgress = scanner.scanProgress
     val notifications: StateFlow<List<AppNotification>> = notificationRepository.notifications
+    val osdEvent = notificationRepository.osdEvent
 
     fun scanMusicOnFirstRunIfEmpty() {
         viewModelScope.launch(ioDispatcher) {

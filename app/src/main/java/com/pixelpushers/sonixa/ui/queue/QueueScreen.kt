@@ -24,16 +24,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,10 +51,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.offset
 import coil.compose.AsyncImage
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.ui.components.DefaultSongPlaceholder
 import com.pixelpushers.sonixa.ui.library.SongRowItem
 
@@ -64,10 +69,15 @@ fun QueueScreen(
     onClearQueue: () -> Unit,
     onBack: () -> Unit,
     onBrowseLibrary: () -> Unit = onBack,
+    onSaveQueueAsPlaylist: (String) -> Unit = {},
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     modifier: Modifier = Modifier
 ) {
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+
     BackHandler {
         onBack()
     }
@@ -105,8 +115,18 @@ fun QueueScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
-                TextButton(onClick = onClearQueue) {
-                    Text("Clear", color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (queue.isNotEmpty()) {
+                        TextButton(onClick = {
+                            newPlaylistName = "Queue ${java.text.SimpleDateFormat("MMM dd", java.util.Locale.getDefault()).format(java.util.Date())}"
+                            showCreatePlaylistDialog = true
+                        }) {
+                            Text("Save", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    TextButton(onClick = onClearQueue) {
+                        Text("Clear", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -224,16 +244,52 @@ fun QueueScreen(
                             QueueRowItem(
                                 song = song,
                                 index = index,
+                                queueSize = queue.size,
                                 isHistory = false,
+                                handOrientation = handOrientation,
                                 defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                 customSongThumbnailUri = customSongThumbnailUri,
                                 onSongSelect = onSongSelect,
-                                onRemoveFromQueue = onRemoveFromQueue
+                                onRemoveFromQueue = onRemoveFromQueue,
+                                onReorderQueue = { from, to ->
+                                    // reorder logic
+                                }
                             )
                         }
                     }
                 }
             }
+        }
+
+        if (showCreatePlaylistDialog) {
+            AlertDialog(
+                onDismissRequest = { showCreatePlaylistDialog = false },
+                title = { Text("Save Queue as Playlist") },
+                text = {
+                    OutlinedTextField(
+                        value = newPlaylistName,
+                        onValueChange = { newPlaylistName = it },
+                        label = { Text("Playlist Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        if (newPlaylistName.isNotBlank()) {
+                            onSaveQueueAsPlaylist(newPlaylistName.trim())
+                            showCreatePlaylistDialog = false
+                        }
+                    }) {
+                        Text("Save")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCreatePlaylistDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
     }
 }
@@ -242,13 +298,20 @@ fun QueueScreen(
 private fun QueueRowItem(
     song: SongEntity,
     index: Int,
+    queueSize: Int = 0,
     isHistory: Boolean = false,
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     onSongSelect: (Int) -> Unit,
-    onRemoveFromQueue: (Int) -> Unit
+    onRemoveFromQueue: (Int) -> Unit,
+    onReorderQueue: (Int, Int) -> Unit = { _, _ -> }
 ) {
+    val isLeft = handOrientation == HandOrientation.LEFT
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var itemDragX by remember { mutableFloatStateOf(0f) }
+    var handleDragY by remember { mutableFloatStateOf(0f) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -268,63 +331,102 @@ private fun QueueRowItem(
             }
             .clickable { onSongSelect(index) }
             .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(
-            imageVector = Icons.Default.DragHandle,
-            contentDescription = "Reorder",
-            tint = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        if (!song.artworkUri.isNullOrBlank()) {
-            AsyncImage(
-                model = song.artworkUri,
-                contentDescription = song.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            )
-        } else {
-            DefaultSongPlaceholder(
-                styleIndex = defaultSongThumbnailIndex,
-                customUri = customSongThumbnailUri,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(10.dp)),
-                iconSize = 20.dp
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = song.title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isHistory) MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = song.artist,
-                fontSize = 13.sp,
-                color = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        IconButton(onClick = { onRemoveFromQueue(index) }) {
+        val dragHandle = @Composable {
             Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Remove",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                imageVector = Icons.Default.DragHandle,
+                contentDescription = "Reorder",
+                tint = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .pointerInput(index, queueSize) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                handleDragY += dragAmount
+                                if (handleDragY > 50f && index < queueSize - 1) {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    onReorderQueue(index, index + 1)
+                                    handleDragY = 0f
+                                } else if (handleDragY < -50f && index > 0) {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    onReorderQueue(index, index - 1)
+                                    handleDragY = 0f
+                                }
+                            },
+                            onDragEnd = { handleDragY = 0f },
+                            onDragCancel = { handleDragY = 0f }
+                        )
+                    }
             )
+        }
+
+        val removeButton = @Composable {
+            IconButton(onClick = { onRemoveFromQueue(index) }) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Remove",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        val artworkView = @Composable {
+            if (!song.artworkUri.isNullOrBlank()) {
+                AsyncImage(
+                    model = song.artworkUri,
+                    contentDescription = song.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+            } else {
+                DefaultSongPlaceholder(
+                    styleIndex = defaultSongThumbnailIndex,
+                    customUri = customSongThumbnailUri,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                    iconSize = 20.dp
+                )
+            }
+        }
+
+        val detailsView = @Composable {
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(
+                    text = song.title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isHistory) MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = song.artist,
+                    fontSize = 13.sp,
+                    color = if (isHistory) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (isLeft) {
+            removeButton()
+            artworkView()
+            detailsView()
+            dragHandle()
+        } else {
+            dragHandle()
+            Spacer(modifier = Modifier.width(12.dp))
+            artworkView()
+            Spacer(modifier = Modifier.width(12.dp))
+            detailsView()
+            removeButton()
         }
     }
 }

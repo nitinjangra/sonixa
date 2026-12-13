@@ -77,6 +77,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -117,6 +118,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -186,6 +188,8 @@ fun LibraryScreen(
     showArtistsView: Boolean = true,
     showFoldersView: Boolean = true,
     showHomePillLabels: Boolean = true,
+    songSortOption: com.pixelpushers.sonixa.data.preferences.SongSortOption = com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC,
+    onSetSongSortOption: (com.pixelpushers.sonixa.data.preferences.SongSortOption) -> Unit = {},
     defaultSongThumbnailIndex: Int = 0,
     customSongThumbnailUri: String? = null,
     defaultAlbumThumbnailIndex: Int = 0,
@@ -227,6 +231,17 @@ fun LibraryScreen(
     }
     if (selectedFolderPath != null) {
         BackHandler { selectedFolderPath = null }
+    }
+
+    var showSortOptionSheet by rememberSaveable { mutableStateOf(false) }
+
+    val sortedSongs = remember(songs, songSortOption) {
+        when (songSortOption) {
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC -> songs.sortedBy { it.title.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ARTIST_ASC -> songs.sortedBy { it.artist.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ALBUM_ASC -> songs.sortedBy { it.album.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.DATE_ADDED_DESC -> songs.sortedByDescending { it.id }
+        }
     }
 
     val libraryViewType = viewType
@@ -350,10 +365,29 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
-                NotificationBell(
-                    unreadCount = notifications.size,
-                    onClick = { showNotificationsSheet = true }
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = true,
+                        onClick = { showSortOptionSheet = true },
+                        label = {
+                            Text(
+                                text = "${songSortOption.badge} ${songSortOption.title}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+
+                    NotificationBell(
+                        unreadCount = notifications.size,
+                        onClick = { showNotificationsSheet = true }
+                    )
+                }
             }
 
             if (!isSetupCompleted) {
@@ -829,7 +863,7 @@ fun LibraryScreen(
                         )
                     } else {
                         SongsGrid(
-                            songs = songs,
+                            songs = sortedSongs,
                             currentPlayingSongId = currentPlayingSongId,
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
@@ -1626,6 +1660,17 @@ fun LibraryScreen(
                     }
                 },
                 modifier = Modifier.align(alphabetAlignment)
+            )
+        }
+
+        if (showSortOptionSheet) {
+            SongSortSelectionSheet(
+                currentOption = songSortOption,
+                onSelectOption = {
+                    onSetSongSortOption(it)
+                    showSortOptionSheet = false
+                },
+                onDismiss = { showSortOptionSheet = false }
             )
         }
     }
@@ -3496,5 +3541,64 @@ fun LibraryScreenPreview() {
             onShuffleAll = {},
             onClearNotifications = {}
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SongSortSelectionSheet(
+    currentOption: com.pixelpushers.sonixa.data.preferences.SongSortOption,
+    onSelectOption: (com.pixelpushers.sonixa.data.preferences.SongSortOption) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Library Sort Order",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.entries.forEach { option ->
+                val isSelected = currentOption == option
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable {
+                            onSelectOption(option)
+                            onDismiss()
+                        }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(option.badge, fontSize = 16.sp)
+                        Text(
+                            text = option.title,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
     }
 }

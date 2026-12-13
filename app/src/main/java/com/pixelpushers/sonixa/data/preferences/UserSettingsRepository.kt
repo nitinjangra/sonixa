@@ -56,6 +56,13 @@ enum class UpdateCheckFrequency(val title: String) {
     MANUAL_ONLY("Manual Only")
 }
 
+enum class SongSortOption(val title: String, val badge: String) {
+    TITLE_ASC("Title A-Z", "🔤"),
+    ARTIST_ASC("Artist A-Z", "👤"),
+    ALBUM_ASC("Album A-Z", "💿"),
+    DATE_ADDED_DESC("Date Added", "📅")
+}
+
 @Immutable
 data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
@@ -128,6 +135,10 @@ data class UserSettings(
     val updateNotificationsEnabled: Boolean = true,
     val updateCheckFrequency: UpdateCheckFrequency = UpdateCheckFrequency.WEEKLY,
     val lastUpdateCheckTimestamp: Long = 0L,
+    val highContrastTextEnabled: Boolean = false,
+    val songSortOption: SongSortOption = SongSortOption.TITLE_ASC,
+    val customPrimaryColor: Long? = null,
+    val customSecondaryColor: Long? = null,
     val isLoaded: Boolean = false
 )
 
@@ -206,6 +217,10 @@ class UserSettingsRepository @Inject constructor(
         val UPDATE_NOTIFICATIONS_ENABLED = booleanPreferencesKey("update_notifications_enabled")
         val UPDATE_CHECK_FREQUENCY = stringPreferencesKey("update_check_frequency")
         val LAST_UPDATE_CHECK_TIMESTAMP = longPreferencesKey("last_update_check_timestamp")
+        val HIGH_CONTRAST_TEXT_ENABLED = booleanPreferencesKey("high_contrast_text_enabled")
+        val SONG_SORT_OPTION = stringPreferencesKey("song_sort_option")
+        val CUSTOM_PRIMARY_COLOR = longPreferencesKey("custom_primary_color")
+        val CUSTOM_SECONDARY_COLOR = longPreferencesKey("custom_secondary_color")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -308,10 +323,39 @@ class UserSettingsRepository @Inject constructor(
                 UpdateCheckFrequency.WEEKLY
             },
             lastUpdateCheckTimestamp = prefs[Keys.LAST_UPDATE_CHECK_TIMESTAMP] ?: 0L,
+            highContrastTextEnabled = prefs[Keys.HIGH_CONTRAST_TEXT_ENABLED] ?: false,
+            songSortOption = try {
+                SongSortOption.valueOf(prefs[Keys.SONG_SORT_OPTION] ?: SongSortOption.TITLE_ASC.name)
+            } catch (_: Exception) {
+                SongSortOption.TITLE_ASC
+            },
+            customPrimaryColor = prefs[Keys.CUSTOM_PRIMARY_COLOR],
+            customSecondaryColor = prefs[Keys.CUSTOM_SECONDARY_COLOR],
             isLoaded = true
         )
     }
 
+    suspend fun setCustomPrimaryColor(colorLong: Long?) {
+        context.dataStore.edit { prefs ->
+            if (colorLong != null) {
+                prefs[Keys.CUSTOM_PRIMARY_COLOR] = colorLong
+            } else {
+                prefs.remove(Keys.CUSTOM_PRIMARY_COLOR)
+            }
+        }
+    }
+
+    suspend fun setCustomSecondaryColor(colorLong: Long?) {
+        context.dataStore.edit { prefs ->
+            if (colorLong != null) {
+                prefs[Keys.CUSTOM_SECONDARY_COLOR] = colorLong
+            } else {
+                prefs.remove(Keys.CUSTOM_SECONDARY_COLOR)
+            }
+        }
+    }
+    suspend fun setSongSortOption(option: SongSortOption) = updatePreference(Keys.SONG_SORT_OPTION, option.name)
+    suspend fun setHighContrastTextEnabled(enabled: Boolean) = updatePreference(Keys.HIGH_CONTRAST_TEXT_ENABLED, enabled)
     suspend fun setUpdateNotificationsEnabled(enabled: Boolean) = updatePreference(Keys.UPDATE_NOTIFICATIONS_ENABLED, enabled)
     suspend fun setUpdateCheckFrequency(frequency: UpdateCheckFrequency) = updatePreference(Keys.UPDATE_CHECK_FREQUENCY, frequency.name)
     suspend fun setLastUpdateCheckTimestamp(timestamp: Long) = updatePreference(Keys.LAST_UPDATE_CHECK_TIMESTAMP, timestamp)
@@ -569,5 +613,9 @@ class UserSettingsRepository @Inject constructor(
                 )
             }
         }
+    }
+
+    suspend fun resetToDefaults() {
+        context.dataStore.edit { it.clear() }
     }
 }

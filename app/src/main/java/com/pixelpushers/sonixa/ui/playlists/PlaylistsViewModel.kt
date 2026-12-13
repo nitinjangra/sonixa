@@ -7,6 +7,7 @@ import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
+import com.pixelpushers.sonixa.data.repository.NotificationRepository
 import com.pixelpushers.sonixa.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,6 +22,7 @@ import javax.inject.Inject
 class PlaylistsViewModel @Inject constructor(
     private val playlistDao: PlaylistDao,
     private val songDao: SongDao,
+    private val notificationRepository: NotificationRepository,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
@@ -36,10 +38,26 @@ class PlaylistsViewModel @Inject constructor(
     val mostPlayed: StateFlow<List<SongEntity>> = songDao.getMostPlayedSongs()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val recentlyAdded: StateFlow<List<SongEntity>> = songDao.getRecentlyAddedSongs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun createPlaylist(name: String) {
         viewModelScope.launch(ioDispatcher) {
             if (name.isNotBlank()) {
                 playlistDao.insertPlaylist(PlaylistEntity(name = name.trim()))
+                notificationRepository.showOsd("📁 Playlist created: ${name.trim()}")
+            }
+        }
+    }
+
+    fun createPlaylistWithSongs(name: String, songIds: List<Long>) {
+        viewModelScope.launch(ioDispatcher) {
+            if (name.isNotBlank()) {
+                val playlistId = playlistDao.insertPlaylist(PlaylistEntity(name = name.trim()))
+                songIds.forEachIndexed { index, songId ->
+                    playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = songId, position = index))
+                }
+                notificationRepository.showOsd("📁 Playlist created: ${name.trim()}")
             }
         }
     }
@@ -47,6 +65,7 @@ class PlaylistsViewModel @Inject constructor(
     fun addSongToPlaylist(playlistId: Long, songId: Long) {
         viewModelScope.launch(ioDispatcher) {
             playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = songId))
+            notificationRepository.showOsd("📁 Added to playlist")
         }
     }
 
@@ -59,6 +78,7 @@ class PlaylistsViewModel @Inject constructor(
     fun deletePlaylist(playlistId: Long) {
         viewModelScope.launch(ioDispatcher) {
             playlistDao.deletePlaylist(playlistId)
+            notificationRepository.showOsd("🗑️ Playlist deleted")
         }
     }
 
