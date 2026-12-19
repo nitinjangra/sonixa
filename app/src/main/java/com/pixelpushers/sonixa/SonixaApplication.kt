@@ -38,7 +38,7 @@ class SonixaApplication : Application(), ImageLoaderFactory {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             backupManager.performAutoBackupIfNeeded()
             com.pixelpushers.sonixa.util.UpdateChecker.performAutoUpdateCheckIfNeeded(
-                currentVersionName = "2.7.0",
+                currentVersionName = "2.8.0",
                 userSettingsRepository = userSettingsRepository,
                 notificationRepository = notificationRepository
             )

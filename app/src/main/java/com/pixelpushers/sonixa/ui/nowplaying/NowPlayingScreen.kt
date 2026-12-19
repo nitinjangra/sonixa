@@ -120,6 +120,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -315,10 +316,17 @@ fun NowPlayingScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // 1. Thumbnail area / Lyrics View area first
+                    val primaryColor = MaterialTheme.colorScheme.primary
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
+                            .shadow(
+                                elevation = if (isPlaying) 28.dp else 12.dp,
+                                shape = RoundedCornerShape(24.dp),
+                                spotColor = primaryColor.copy(alpha = if (isPlaying) 0.85f else 0.35f),
+                                ambientColor = primaryColor.copy(alpha = 0.5f)
+                            )
                             .clip(RoundedCornerShape(24.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                             .pointerInput(Unit) {
@@ -338,6 +346,19 @@ fun NowPlayingScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
+                        // Ambient Chromatic Bleed Backlight Radial Glow
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            primaryColor.copy(alpha = if (isPlaying) 0.32f else 0.12f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                        )
                         if (showLyricsInThumbnailArea) {
                             Box(
                                 modifier = Modifier

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -34,6 +35,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +57,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixelpushers.sonixa.data.preferences.HandOrientation
 import com.pixelpushers.sonixa.service.EqualizerState
 import com.pixelpushers.sonixa.ui.components.GlassCard
 import com.pixelpushers.sonixa.ui.components.VisualizerSpectrumCanvas
@@ -67,6 +73,7 @@ fun EqualizerScreen(
     onBack: () -> Unit,
     glassmorphicLevel: Int = 3,
     materialDesignEnabled: Boolean = true,
+    handOrientation: HandOrientation = HandOrientation.RIGHT,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -149,6 +156,52 @@ fun EqualizerScreen(
                                 .padding(8.dp)
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // A/B Comparison Toggle
+            var isAbBypassed by remember { mutableStateOf(false) }
+            if (state.isEnabled) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (isAbBypassed) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            isAbBypassed = !isAbBypassed
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.CompareArrows,
+                            contentDescription = null,
+                            tint = if (isAbBypassed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = if (isAbBypassed) "A/B Test: Comparing FLAT (Bypassed)" else "A/B Test: Custom DSP Active",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Tap to instantly compare Flat vs Custom profile",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isAbBypassed) "FLAT" else "CUSTOM",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (isAbBypassed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -244,7 +297,10 @@ fun EqualizerScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    state.bandFrequenciesHz.forEachIndexed { bandIndex, freqHz ->
+                    val isLeft = handOrientation == HandOrientation.LEFT
+                    val indices = if (isLeft) state.bandFrequenciesHz.indices.reversed() else state.bandFrequenciesHz.indices
+                    indices.forEach { bandIndex ->
+                        val freqHz = state.bandFrequenciesHz[bandIndex]
                         val freqLabel = if (freqHz >= 1000) "${freqHz / 1000} kHz" else "$freqHz Hz"
                         val levelDb = state.bandLevels.getOrElse(bandIndex) { 0 }
                         val dbLabel = "${if (levelDb > 0) "+" else ""}$levelDb dB"
