@@ -1,5 +1,6 @@
-# Sonixa Baseline Profile Rules
 HSPLcom/pixelpushers/sonixa/MainActivity;->onCreate(Landroid/os/Bundle;)V
-HSPLcom/pixelpushers/sonixa/SonixaApplication;->onCreate()V
+HSPLcom/pixelpushers/sonixa/ui/library/LibraryScreenKt;->LibraryScreen(
+HSPLcom/pixelpushers/sonixa/ui/nowplaying/NowPlayingScreenKt;->NowPlayingScreen(
+HSPLcom/pixelpushers/sonixa/ui/equalizer/EqualizerScreenKt;->EqualizerScreen(
 HSPLcom/pixelpushers/sonixa/service/PlaybackService;->onCreate()V
-HSPLcom/pixelpushers/sonixa/service/MusicPlayerManager;->playQueue(Ljava/util/List;IJZ)V
+HSPLcom/pixelpushers/sonixa/service/MusicPlayerManager;-><init>(
