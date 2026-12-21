@@ -36,7 +36,7 @@
 ### 🎧 Audiophile Playback & ReplayGain
 - **High-Resolution Support**: Flawless playback of FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.
 - **ReplayGain & Loudness Normalization**: Automatic gain compensation parsing `REPLAYGAIN_TRACK_GAIN` and `REPLAYGAIN_ALBUM_GAIN` tags to maintain consistent listening volume across shuffled libraries.
-- **5-Band Equalizer & DSP**: Custom 5-band frequency slider control with preset chips (*Flat*, *Rock*, *Pop*, *Jazz*, *Bass*), adjustable bass boost, and virtualizer.
+- **5-Band Graphic Equalizer & DSP**: Custom 5-band gain slider controls with preset chips (*Flat*, *Rock*, *Pop*, *Jazz*, *Bass*), adjustable bass boost, and virtualizer (reading device-provided center frequency bands, with fallback examples such as 60 Hz, 230 Hz, 910 Hz, 3.6 kHz, and 14 kHz).
 - **Real-Time Audio Visualizer**: Dynamic waveform spectrum visualizer (`WaveformIcon`) reflecting active audio playback.
 - **Background Playback & Resume Protection**: Resilient foreground `MediaSessionService` with Bluetooth / audio device auto-resume conflict protection.
 
