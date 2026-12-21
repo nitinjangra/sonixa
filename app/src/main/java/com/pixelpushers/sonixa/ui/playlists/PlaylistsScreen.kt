@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -111,6 +112,7 @@ fun PlaylistsScreen(
     favorites: List<SongEntity>,
     recentlyPlayed: List<SongEntity>,
     mostPlayed: List<SongEntity>,
+    recentlyAdded: List<SongEntity> = emptyList(),
     allSongs: List<SongEntity> = emptyList(),
     currentPlayingSongId: Long? = null,
     onCreatePlaylist: (String) -> Unit,
@@ -335,6 +337,19 @@ fun PlaylistsScreen(
                     }
 
                     item {
+                        AutoPlaylistRow(
+                            title = "Recently Added",
+                            songCount = recentlyAdded.size,
+                            icon = Icons.Default.NewReleases,
+                            badgeColor = Color(0xFF8B5CF6),
+                            onClick = {
+                                selectedAutoPlaylistTitle = "Recently Added"
+                                selectedAutoPlaylistSongs = recentlyAdded
+                            }
+                        )
+                    }
+
+                    item {
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -373,6 +388,7 @@ fun PlaylistsScreen(
                                 getSongsForPlaylist = getSongsForPlaylist,
                                 getSongCount = getSongCountForPlaylist,
                                 materialDesignEnabled = materialDesignEnabled,
+                                onShufflePlaylist = onShuffleAll,
                                 onClick = { selectedPlaylistEntity = playlist }
                             )
                         }
@@ -427,6 +443,21 @@ fun PlaylistsScreen(
                             onClick = {
                                 selectedAutoPlaylistTitle = "Most Played"
                                 selectedAutoPlaylistSongs = mostPlayed
+                            }
+                        )
+                    }
+
+                    item {
+                        AutoPlaylistCard(
+                            title = "Recently\nadded",
+                            subtitle = if (recentlyAdded.isEmpty()) "Nothing yet" else "${recentlyAdded.size} songs",
+                            icon = Icons.Default.NewReleases,
+                            badgeColor = Color(0xFF8B5CF6),
+                            backgroundColor = Color(0xFF231E3D),
+                            borderColor = Color(0xFF342E59),
+                            onClick = {
+                                selectedAutoPlaylistTitle = "Recently Added"
+                                selectedAutoPlaylistSongs = recentlyAdded
                             }
                         )
                     }
@@ -610,6 +641,7 @@ fun PlaylistsScreen(
 @Composable
 fun PlaylistArtworkCollage(
     songs: List<SongEntity>,
+    playlistName: String = "Playlist",
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
@@ -659,6 +691,7 @@ fun CustomPlaylistRow(
     getSongsForPlaylist: (Long) -> Flow<List<SongEntity>>,
     getSongCount: (Long) -> Flow<Int>,
     materialDesignEnabled: Boolean = true,
+    onShufflePlaylist: (List<SongEntity>) -> Unit = {},
     onClick: () -> Unit
 ) {
     val songs by getSongsForPlaylist(playlist.id).collectAsState(initial = emptyList())
@@ -672,7 +705,7 @@ fun CustomPlaylistRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PlaylistArtworkCollage(songs = songs, size = 56.dp)
+        PlaylistArtworkCollage(songs = songs, playlistName = playlist.name, size = 56.dp)
 
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -690,6 +723,23 @@ fun CustomPlaylistRow(
                 text = if (count == 1) "1 song" else "$count songs",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        IconButton(
+            onClick = {
+                val shuffled = songs.shuffled()
+                if (shuffled.isNotEmpty()) {
+                    onShufflePlaylist(shuffled)
+                }
+            },
+            enabled = songs.isNotEmpty()
+        ) {
+            Icon(
+                imageVector = Icons.Default.Shuffle,
+                contentDescription = "Play All Shuffled",
+                tint = if (songs.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                modifier = Modifier.size(20.dp)
             )
         }
     }

@@ -41,6 +41,9 @@ interface SongDao {
     @Query("SELECT * FROM songs WHERE isFavorite = 1 ORDER BY title ASC")
     fun getFavoriteSongs(): Flow<List<SongEntity>>
 
+    @Query("SELECT * FROM songs ORDER BY id DESC LIMIT 50")
+    fun getRecentlyAddedSongs(): Flow<List<SongEntity>>
+
     @Query("SELECT * FROM songs WHERE playCount > 0 ORDER BY lastPlayed DESC LIMIT 50")
     fun getRecentlyPlayedSongs(): Flow<List<SongEntity>>
 

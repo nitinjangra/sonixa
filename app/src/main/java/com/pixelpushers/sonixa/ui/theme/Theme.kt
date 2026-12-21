@@ -61,6 +61,7 @@ fun SonixaTheme(
     materialDesignEnabled: Boolean = true,
     materialYouEnabled: Boolean = true,
     dynamicAccentColor: Color? = null,
+    secondaryAccentColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     val isSystemDark = isSystemInDarkTheme()
@@ -84,7 +85,10 @@ fun SonixaTheme(
     val finalColorScheme = when {
         dynamicAccentColor != null -> {
             val fallbackBase = if (appTheme == AppTheme.BLACK) BlackColorScheme else baseColorScheme
-            fallbackBase.copy(primary = dynamicAccentColor)
+            fallbackBase.copy(
+                primary = dynamicAccentColor,
+                secondary = secondaryAccentColor ?: dynamicAccentColor
+            )
         }
         appTheme == AppTheme.BLACK -> BlackColorScheme
         materialDesignEnabled && materialYouEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {

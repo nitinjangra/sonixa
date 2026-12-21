@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -158,12 +159,13 @@ fun SetupWizardScreen(
     onAddIncludedFolder: (String) -> Unit,
     onAddSkippedFolder: (String) -> Unit,
     onRemoveSkippedFolder: (String) -> Unit,
-    onStartScan: () -> Unit,
+    onStartScan: (com.pixelpushers.sonixa.data.scanner.ScanType) -> Unit,
     onCancelScan: () -> Unit,
     onCompleteSetup: () -> Unit,
     onDeferSetup: () -> Unit = {}
 ) {
     var step by remember { mutableIntStateOf(1) } // 1: Permissions, 2: Filters, 3: Hidden & Skipped Folders, 4: Music Folders, 5: Scanning
+    var selectedScanType by remember { mutableStateOf(com.pixelpushers.sonixa.data.scanner.ScanType.FULL) }
 
     val includeFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -478,7 +480,7 @@ fun SetupWizardScreen(
                     Button(
                         onClick = {
                             step = 5
-                            onStartScan()
+                            onStartScan(selectedScanType)
                         },
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
