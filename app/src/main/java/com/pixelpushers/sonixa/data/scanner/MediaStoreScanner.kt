@@ -157,11 +157,10 @@ class MediaStoreScanner @Inject constructor(
                     val mediaStoreId = cursor.getLong(idColumn)
                     if (scanType == ScanType.INCREMENTAL && existingSongsMap.containsKey(mediaStoreId)) {
                         val existing = existingSongsMap[mediaStoreId]!!
-                        scannedSongs.add(existing)
                         scannedIds.add(mediaStoreId)
                         _scanProgress.value = ScanProgress(
                             isScanning = true,
-                            scannedCount = scannedSongs.size,
+                            scannedCount = scannedIds.size,
                             currentFolder = existing.folderPath
                         )
                         continue
@@ -327,13 +326,15 @@ class MediaStoreScanner @Inject constructor(
 
                     _scanProgress.value = ScanProgress(
                         isScanning = true,
-                        scannedCount = scannedSongs.size,
+                        scannedCount = scannedIds.size,
                         currentFolder = folderPath
                     )
                 }
             }
 
-            songDao.insertSongs(scannedSongs)
+            if (scannedSongs.isNotEmpty()) {
+                songDao.insertSongs(scannedSongs)
+            }
             if (scannedIds.isNotEmpty()) {
                 songDao.deleteOrphanedSongs(scannedIds)
             }
@@ -342,6 +343,7 @@ class MediaStoreScanner @Inject constructor(
 
             val settings = userSettingsRepository.userSettingsFlow.first()
             if (settings.createPlaylistsFromM3u) {
+<<<<<<< HEAD
                 val validSongsForM3u = try {
                     songDao.getAllSongsList()
                 } catch (_: Exception) {
@@ -349,17 +351,33 @@ class MediaStoreScanner @Inject constructor(
                 }
                 if (validSongsForM3u.isNotEmpty()) {
                     scanAndImportM3uPlaylists(validSongsForM3u)
+=======
+                val allSongsForPlaylists = if (scanType == ScanType.INCREMENTAL) {
+                    (existingSongsMap.values + scannedSongs).distinctBy { it.id }
+                } else {
+                    scannedSongs
+                }
+                if (allSongsForPlaylists.isNotEmpty()) {
+                    scanAndImportM3uPlaylists(allSongsForPlaylists)
+>>>>>>> 1345120 (fix(library, scanner): order paged songs dynamically, align grid click order with sorted list, and preserve edits in incremental scan)
                 }
             }
 
             if (scannedSongs.isNotEmpty()) {
-                val songCountText = if (scannedSongs.size == 1) "1 track" else "${scannedSongs.size} tracks"
+                val songCountText = if (scannedSongs.size == 1) "1 new track" else "${scannedSongs.size} new tracks"
                 notificationRepository.addNotification(
                     title = "Library Scan Complete 🎧",
                     message = "Successfully scanned $songCountText into your music library.",
                     category = NotificationCategory.SYSTEM
                 )
                 notificationRepository.showOsd("✅ Library Scan Complete ($songCountText)")
+            } else if (scanType == ScanType.INCREMENTAL) {
+                notificationRepository.addNotification(
+                    title = "Library Scan Complete 🎧",
+                    message = "Incremental scan complete. Library is up to date.",
+                    category = NotificationCategory.SYSTEM
+                )
+                notificationRepository.showOsd("✅ Library Scan Complete (Up to date)")
             }
         } catch (e: Exception) {
             if (_scanProgress.value.isScanning) {
