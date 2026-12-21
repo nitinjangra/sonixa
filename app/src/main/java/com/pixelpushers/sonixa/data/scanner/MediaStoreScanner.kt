@@ -343,7 +343,6 @@ class MediaStoreScanner @Inject constructor(
 
             val settings = userSettingsRepository.userSettingsFlow.first()
             if (settings.createPlaylistsFromM3u) {
-<<<<<<< HEAD
                 val validSongsForM3u = try {
                     songDao.getAllSongsList()
                 } catch (_: Exception) {
@@ -351,15 +350,6 @@ class MediaStoreScanner @Inject constructor(
                 }
                 if (validSongsForM3u.isNotEmpty()) {
                     scanAndImportM3uPlaylists(validSongsForM3u)
-=======
-                val allSongsForPlaylists = if (scanType == ScanType.INCREMENTAL) {
-                    (existingSongsMap.values + scannedSongs).distinctBy { it.id }
-                } else {
-                    scannedSongs
-                }
-                if (allSongsForPlaylists.isNotEmpty()) {
-                    scanAndImportM3uPlaylists(allSongsForPlaylists)
->>>>>>> 1345120 (fix(library, scanner): order paged songs dynamically, align grid click order with sorted list, and preserve edits in incremental scan)
                 }
             }
 

@@ -316,6 +316,25 @@ class MusicPlayerManager @Inject constructor(
         }
     }
 
+    fun moveQueueItem(from: Int, to: Int, updatedQueue: List<SongEntity>) {
+        val controller = mediaController
+        if (controller != null && from in 0 until controller.mediaItemCount && to in 0 until controller.mediaItemCount) {
+            currentQueue = updatedQueue
+            controller.moveMediaItem(from, to)
+            _currentMediaIndex.value = controller.currentMediaItemIndex.coerceAtLeast(0)
+        } else if (updatedQueue.isNotEmpty()) {
+            val oldIndex = controller?.currentMediaItemIndex ?: -1
+            val currentSong = currentQueue.getOrNull(oldIndex)
+            val newIndex = if (currentSong != null) {
+                updatedQueue.indexOfFirst { it.id == currentSong.id }.let { if (it >= 0) it else 0 }
+            } else {
+                0
+            }
+            val currentPos = controller?.currentPosition ?: 0L
+            playQueue(updatedQueue, newIndex, currentPos, playWhenReady = controller?.playWhenReady == true)
+        }
+    }
+
     fun purgeMissingSongs(missingIds: List<Long>) {
         if (missingIds.isEmpty()) return
         scope.launch {

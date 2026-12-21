@@ -326,6 +326,31 @@ class NowPlayingViewModel @Inject constructor(
         musicPlayerManager.removeItemFromQueue(index, updatedQueue)
     }
 
+    fun reorderQueue(from: Int, to: Int) {
+        val state = _playerState.value
+        if (from !in state.queue.indices || to !in state.queue.indices) return
+        val updatedQueue = state.queue.toMutableList()
+        val item = updatedQueue.removeAt(from)
+        updatedQueue.add(to, item)
+
+        val newCurrentIndex = when {
+            state.currentIndex == from -> to
+            state.currentIndex in (from + 1)..to -> state.currentIndex - 1
+            state.currentIndex in to until from -> state.currentIndex + 1
+            else -> state.currentIndex
+        }.coerceIn(0, updatedQueue.size - 1)
+
+        val newCurrentSong = updatedQueue.getOrNull(newCurrentIndex)
+
+        _playerState.value = state.copy(
+            queue = updatedQueue,
+            currentIndex = newCurrentIndex,
+            currentSong = newCurrentSong
+        )
+        musicPlayerManager.moveQueueItem(from, to, updatedQueue)
+        notificationRepository.showOsd("🔄 Queue reordered")
+    }
+
     fun clearQueue() {
         _playerState.value = _playerState.value.copy(
             queue = emptyList(),

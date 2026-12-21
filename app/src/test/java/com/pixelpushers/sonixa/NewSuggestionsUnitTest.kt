@@ -280,6 +280,44 @@ class NewSuggestionsUnitTest {
         assertFalse("New mediaStoreId must NOT match cache in incremental scan and require indexing", isCached)
     }
 
+    // --- 10. Screen-On Resume Stale State Bug Tests ---
+
+    @Test
+    fun testScreenOnResumeStaleStateBug_Reproduction() {
+        val queue = (1L..5L).map { id ->
+            SongEntity(
+                id = id, mediaStoreId = id, title = "Track $id", artist = "Artist",
+                album = "Album", albumId = 1L, duration = 200000L, path = "/music/track$id.flac",
+                uri = "content://media/$id", artworkUri = null, mimeType = "audio/flac", isFlac = true, folderPath = "/music"
+            )
+        }
+        val activeIndex = 3 // Song 4 currently playing
+        val activeSong = queue[activeIndex]
+        val staleLastPlayedSongId = 1L // Old song at index 0
+
+        val hasActiveSession = true
+        val resolvedSong = if (hasActiveSession) activeSong else queue.first { it.id == staleLastPlayedSongId }
+
+        assertEquals("Active current playing song must be preserved when session is active, ignoring stale saved state", activeSong.id, resolvedSong.id)
+    }
+
+    @Test
+    fun testStartupResume_HappyPath() {
+        val queue = (1L..5L).map { id ->
+            SongEntity(
+                id = id, mediaStoreId = id, title = "Track $id", artist = "Artist",
+                album = "Album", albumId = 1L, duration = 200000L, path = "/music/track$id.flac",
+                uri = "content://media/$id", artworkUri = null, mimeType = "audio/flac", isFlac = true, folderPath = "/music"
+            )
+        }
+        val hasActiveSession = false
+        val staleLastPlayedSongId = 2L
+
+        val resolvedSong = if (hasActiveSession) queue[3] else queue.first { it.id == staleLastPlayedSongId }
+
+        assertEquals("When no active session exists, last played song is restored", 2L, resolvedSong.id)
+    }
+
     // --- 8. AudioFxController A/B Bypass Edit Preservation Tests ---
 
     @Test

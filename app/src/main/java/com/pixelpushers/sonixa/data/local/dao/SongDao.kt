@@ -23,17 +23,10 @@ interface SongDao {
     @Query("""
         SELECT * FROM songs 
         ORDER BY 
-<<<<<<< HEAD
             CASE WHEN :sortOption = 'ARTIST_ASC' THEN LOWER(artist) END ASC,
             CASE WHEN :sortOption = 'ALBUM_ASC' THEN LOWER(album) END ASC,
             CASE WHEN :sortOption = 'DATE_ADDED_DESC' THEN id END DESC,
             LOWER(title) ASC
-=======
-            CASE WHEN :sortOption = 'ARTIST_ASC' THEN artist END ASC,
-            CASE WHEN :sortOption = 'ALBUM_ASC' THEN album END ASC,
-            CASE WHEN :sortOption = 'DATE_ADDED_DESC' THEN id END DESC,
-            title ASC
->>>>>>> 1345120 (fix(library, scanner): order paged songs dynamically, align grid click order with sorted list, and preserve edits in incremental scan)
     """)
     fun getPagedSongs(sortOption: String = "TITLE_ASC"): androidx.paging.PagingSource<Int, SongEntity>
 
