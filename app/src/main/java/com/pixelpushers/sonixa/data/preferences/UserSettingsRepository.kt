@@ -56,11 +56,11 @@ enum class UpdateCheckFrequency(val title: String) {
     MANUAL_ONLY("Manual Only")
 }
 
-enum class SongSortOption(val title: String, val badge: String) {
-    TITLE_ASC("Title A-Z", "🔤"),
-    ARTIST_ASC("Artist A-Z", "👤"),
-    ALBUM_ASC("Album A-Z", "💿"),
-    DATE_ADDED_DESC("Date Added", "📅")
+enum class SongSortOption(val title: String, val badge: String, val description: String) {
+    TITLE_ASC("Title A-Z", "🔤", "Alphabetical order by track title"),
+    ARTIST_ASC("Artist A-Z", "👤", "Alphabetical order by artist name"),
+    ALBUM_ASC("Album A-Z", "💿", "Alphabetical order by album title"),
+    DATE_ADDED_DESC("Date Added", "📅", "Most recently imported tracks first")
 }
 
 @Immutable
