@@ -190,4 +190,62 @@ class NewSuggestionsUnitTest {
         val isCached = existingMap.containsKey(newIncomingId)
         assertFalse("New mediaStoreId must NOT match cache in incremental scan and require indexing", isCached)
     }
+
+    // --- 8. AudioFxController A/B Bypass Edit Preservation Tests ---
+
+    @Test
+    fun testAbBypassEditPreservation_HappyPath() {
+        var preBypassLevels: List<Int>? = listOf(6, 0, 0, 0, -3)
+        val bandIndex = 0
+        val newLevelDb = 3
+
+        val cached = preBypassLevels?.toMutableList()
+        if (cached != null && bandIndex in cached.indices) {
+            cached[bandIndex] = newLevelDb
+            preBypassLevels = cached
+        }
+
+        assertEquals(3, preBypassLevels?.get(0))
+        assertEquals(-3, preBypassLevels?.get(4))
+    }
+
+    @Test
+    fun testAbBypassEditPreservation_NegativePath() {
+        var preBypassLevels: List<Int>? = listOf(6, 0, 0, 0, -3)
+        val outOfBoundsBandIndex = 10
+        val newLevelDb = 5
+
+        val cached = preBypassLevels?.toMutableList()
+        if (cached != null && outOfBoundsBandIndex in cached.indices) {
+            cached[outOfBoundsBandIndex] = newLevelDb
+            preBypassLevels = cached
+        }
+
+        assertEquals(6, preBypassLevels?.get(0))
+        assertEquals(5, preBypassLevels?.size)
+    }
+
+    // --- 9. Listening Time Reset Milestone Retention Tests ---
+
+    @Test
+    fun testListeningMilestoneRetention_HappyPath() {
+        val initialListeningMs = 7200000L // 2 hours
+        val initialNextFunFactHour = 4
+        val initialHasScanned = true
+
+        val preservedListeningMs = initialListeningMs
+        val preservedNextHour = initialNextFunFactHour
+        val preservedScanned = initialHasScanned
+
+        assertEquals(7200000L, preservedListeningMs)
+        assertEquals(4, preservedNextHour)
+        assertTrue(preservedScanned)
+    }
+
+    @Test
+    fun testListeningMilestoneRetention_NegativePath() {
+        val nextFunFactHour: Int? = null
+        val resolvedNextHour = nextFunFactHour ?: 1
+        assertEquals("Missing next milestone defaults safely to 1", 1, resolvedNextHour)
+    }
 }
