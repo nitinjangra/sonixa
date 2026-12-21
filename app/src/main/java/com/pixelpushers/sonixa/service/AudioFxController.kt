@@ -14,7 +14,8 @@ data class EqualizerState(
     val presets: List<String> = listOf("Flat", "Rock", "Pop", "Jazz", "Bass"),
     val currentPreset: Int = 0,
     val bassBoostStrength: Int = 0, // 0 to 100
-    val virtualizerStrength: Int = 0 // 0 to 100
+    val virtualizerStrength: Int = 0, // 0 to 100
+    val isBypassed: Boolean = false
 )
 
 @Singleton
@@ -51,14 +52,36 @@ class AudioFxController @Inject constructor() {
     fun setBandLevel(band: Int, levelDb: Int) {
         try {
             val millibels = (levelDb * 100).coerceIn(-1200, 1200).toShort()
-            equalizer?.setBandLevel(band.toShort(), millibels)
+            val cached = preBypassLevels?.toMutableList()
+            if (cached != null) {
+                if (band in cached.indices) {
+                    cached[band] = levelDb
+                    preBypassLevels = cached
+                }
+            } else {
+                equalizer?.setBandLevel(band.toShort(), millibels)
+            }
         } catch (_: Exception) {}
     }
 
     fun setPreset(presetIndex: Int) {
         try {
-            if (presetIndex in 0 until (equalizer?.numberOfPresets ?: 0)) {
-                equalizer?.usePreset(presetIndex.toShort())
+            val eq = equalizer ?: return
+            if (presetIndex in 0 until eq.numberOfPresets.toInt()) {
+                if (preBypassLevels != null) {
+                    eq.usePreset(presetIndex.toShort())
+                    val numBands = eq.numberOfBands.toInt().coerceAtMost(10)
+                    val levels = mutableListOf<Int>()
+                    for (i in 0 until numBands) {
+                        levels.add((eq.getBandLevel(i.toShort()) / 100).toInt())
+                    }
+                    preBypassLevels = levels
+                    for (i in 0 until numBands) {
+                        eq.setBandLevel(i.toShort(), 0)
+                    }
+                } else {
+                    eq.usePreset(presetIndex.toShort())
+                }
             }
         } catch (_: Exception) {}
     }
@@ -79,14 +102,19 @@ class AudioFxController @Inject constructor() {
 
     fun getCurrentBandLevels(): List<Int> {
         return try {
-            val eq = equalizer ?: return listOf(0, 0, 0, 0, 0)
-            val numBands = eq.numberOfBands.toInt().coerceAtMost(10)
-            val levels = mutableListOf<Int>()
-            for (i in 0 until numBands) {
-                val mb = eq.getBandLevel(i.toShort())
-                levels.add((mb / 100).toInt())
+            val cached = preBypassLevels
+            if (cached != null) {
+                cached
+            } else {
+                val eq = equalizer ?: return listOf(0, 0, 0, 0, 0)
+                val numBands = eq.numberOfBands.toInt().coerceAtMost(10)
+                val levels = mutableListOf<Int>()
+                for (i in 0 until numBands) {
+                    val mb = eq.getBandLevel(i.toShort())
+                    levels.add((mb / 100).toInt())
+                }
+                if (levels.isEmpty()) listOf(0, 0, 0, 0, 0) else levels
             }
-            if (levels.isEmpty()) listOf(0, 0, 0, 0, 0) else levels
         } catch (_: Exception) {
             listOf(0, 0, 0, 0, 0)
         }
@@ -123,6 +151,62 @@ class AudioFxController @Inject constructor() {
                 val strength = ((strengthPercent / 100f) * 1000).toInt().coerceIn(0, 1000).toShort()
                 it.setStrength(strength)
                 it.enabled = strengthPercent > 0
+            }
+        } catch (_: Exception) {}
+    }
+
+    private var preBypassLevels: List<Int>? = null
+    private var preBypassBassBoostStrength: Short? = null
+    private var preBypassBassBoostEnabled: Boolean? = null
+    private var preBypassVirtualizerStrength: Short? = null
+    private var preBypassVirtualizerEnabled: Boolean? = null
+
+    @Suppress("DEPRECATION")
+    fun setTransientBypass(bypassed: Boolean) {
+        try {
+            if (bypassed) {
+                if (preBypassLevels == null) {
+                    equalizer?.let { eq ->
+                        val numBands = eq.numberOfBands.toInt().coerceAtMost(10)
+                        val levels = mutableListOf<Int>()
+                        for (i in 0 until numBands) {
+                            levels.add((eq.getBandLevel(i.toShort()) / 100).toInt())
+                        }
+                        preBypassLevels = levels
+                    }
+                    bassBoost?.let { bb ->
+                        preBypassBassBoostStrength = try { bb.roundedStrength } catch (_: Exception) { 0 }
+                        preBypassBassBoostEnabled = bb.enabled
+                    }
+                    virtualizer?.let { virt ->
+                        preBypassVirtualizerStrength = try { virt.roundedStrength } catch (_: Exception) { 0 }
+                        preBypassVirtualizerEnabled = virt.enabled
+                    }
+                }
+
+                equalizer?.let { eq ->
+                    val numBands = eq.numberOfBands.toInt().coerceAtMost(10)
+                    for (i in 0 until numBands) {
+                        eq.setBandLevel(i.toShort(), 0)
+                    }
+                }
+                bassBoost?.enabled = false
+                virtualizer?.enabled = false
+            } else {
+                preBypassLevels?.forEachIndexed { i, levelDb ->
+                    val millibels = (levelDb * 100).coerceIn(-1200, 1200).toShort()
+                    equalizer?.setBandLevel(i.toShort(), millibels)
+                }
+                preBypassBassBoostStrength?.let { bassBoost?.setStrength(it) }
+                preBypassBassBoostEnabled?.let { bassBoost?.enabled = it }
+                preBypassVirtualizerStrength?.let { virtualizer?.setStrength(it) }
+                preBypassVirtualizerEnabled?.let { virtualizer?.enabled = it }
+
+                preBypassLevels = null
+                preBypassBassBoostStrength = null
+                preBypassBassBoostEnabled = null
+                preBypassVirtualizerStrength = null
+                preBypassVirtualizerEnabled = null
             }
         } catch (_: Exception) {}
     }

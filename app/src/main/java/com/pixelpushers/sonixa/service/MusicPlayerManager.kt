@@ -126,6 +126,10 @@ class MusicPlayerManager @Inject constructor(
                         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                             _currentMediaIndex.value = currentMediaItemIndex.coerceAtLeast(0)
                         }
+
+                        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                            _currentMediaIndex.value = currentMediaItemIndex.coerceAtLeast(0)
+                        }
                     })
                 }
             } catch (_: Exception) {}
@@ -307,6 +311,19 @@ class MusicPlayerManager @Inject constructor(
         } else if (updatedQueue.isNotEmpty()) {
             val newIndex = index.coerceIn(0, updatedQueue.size - 1)
             playQueue(updatedQueue, newIndex)
+        }
+    }
+
+    fun moveQueueItem(from: Int, to: Int, updatedQueue: List<SongEntity>) {
+        val controller = mediaController
+        if (controller != null && from in 0 until controller.mediaItemCount && to in 0 until controller.mediaItemCount) {
+            currentQueue = updatedQueue
+            controller.moveMediaItem(from, to)
+            _currentMediaIndex.value = controller.currentMediaItemIndex.coerceAtLeast(0)
+        } else if (updatedQueue.isNotEmpty()) {
+            val currentIndex = controller?.currentMediaItemIndex ?: 0
+            val currentPos = controller?.currentPosition ?: 0L
+            playQueue(updatedQueue, currentIndex.coerceIn(0, updatedQueue.size - 1), currentPos, playWhenReady = controller?.playWhenReady == true)
         }
     }
 
