@@ -67,6 +67,7 @@ fun QueueScreen(
     onSongSelect: (Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
     onClearQueue: () -> Unit,
+    onReorderQueue: (Int, Int) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     onBrowseLibrary: () -> Unit = onBack,
     onSaveQueueAsPlaylist: (String) -> Unit = {},
@@ -251,9 +252,7 @@ fun QueueScreen(
                                 customSongThumbnailUri = customSongThumbnailUri,
                                 onSongSelect = onSongSelect,
                                 onRemoveFromQueue = onRemoveFromQueue,
-                                onReorderQueue = { from, to ->
-                                    // reorder logic
-                                }
+                                onReorderQueue = onReorderQueue
                             )
                         }
                     }

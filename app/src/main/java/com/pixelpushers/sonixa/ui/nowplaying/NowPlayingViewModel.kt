@@ -73,13 +73,25 @@ class NowPlayingViewModel @Inject constructor(
             songDao.getAllSongs().collect { allSongs ->
                 val songMap = allSongs.associateBy { it.id }
                 val current = _playerState.value
-                val updatedCurrent = current.currentSong?.let { songMap[it.id] ?: it }
-                val updatedQueue = current.queue.map { song -> songMap[song.id] ?: song }
+                val missingIds = current.queue.filterNot { songMap.containsKey(it.id) }.map { it.id }
+                if (missingIds.isNotEmpty()) {
+                    musicPlayerManager.purgeMissingSongs(missingIds)
+                }
 
-                if (updatedCurrent != current.currentSong || updatedQueue != current.queue) {
+                val updatedQueue = current.queue.filter { songMap.containsKey(it.id) }.map { song -> songMap[song.id]!! }
+                val updatedCurrent = current.currentSong?.let { songMap[it.id] }
+                val newIndex = if (updatedCurrent != null) {
+                    updatedQueue.indexOf(updatedCurrent).coerceAtLeast(0)
+                } else {
+                    current.currentIndex.coerceAtMost((updatedQueue.size - 1).coerceAtLeast(0))
+                }
+                val finalCurrentSong = updatedCurrent ?: updatedQueue.getOrNull(newIndex)
+
+                if (finalCurrentSong != current.currentSong || updatedQueue != current.queue || newIndex != current.currentIndex) {
                     _playerState.value = current.copy(
-                        currentSong = updatedCurrent,
-                        queue = updatedQueue
+                        currentSong = finalCurrentSong,
+                        queue = updatedQueue,
+                        currentIndex = newIndex
                     )
                 }
 
@@ -324,6 +336,31 @@ class NowPlayingViewModel @Inject constructor(
             currentSong = newCurrentSong
         )
         musicPlayerManager.removeItemFromQueue(index, updatedQueue)
+    }
+
+    fun reorderQueue(from: Int, to: Int) {
+        val state = _playerState.value
+        if (from !in state.queue.indices || to !in state.queue.indices) return
+        val updatedQueue = state.queue.toMutableList()
+        val item = updatedQueue.removeAt(from)
+        updatedQueue.add(to, item)
+
+        val newCurrentIndex = when {
+            state.currentIndex == from -> to
+            state.currentIndex in (from + 1)..to -> state.currentIndex - 1
+            state.currentIndex in to until from -> state.currentIndex + 1
+            else -> state.currentIndex
+        }.coerceIn(0, updatedQueue.size - 1)
+
+        val newCurrentSong = updatedQueue.getOrNull(newCurrentIndex)
+
+        _playerState.value = state.copy(
+            queue = updatedQueue,
+            currentIndex = newCurrentIndex,
+            currentSong = newCurrentSong
+        )
+        musicPlayerManager.moveQueueItem(from, to, updatedQueue)
+        notificationRepository.showOsd("🔄 Queue reordered")
     }
 
     fun clearQueue() {
