@@ -32,7 +32,7 @@ data class AppNotification(
 )
 
 @Singleton
-class NotificationRepository @Inject constructor(
+open class NotificationRepository @Inject constructor(
     private val settingsRepository: UserSettingsRepository
 ) {
 
@@ -64,7 +64,7 @@ class NotificationRepository @Inject constructor(
     private val _osdEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val osdEvent: SharedFlow<String> = _osdEvent.asSharedFlow()
 
-    fun showOsd(message: String) {
+    open fun showOsd(message: String) {
         _osdEvent.tryEmit(message)
     }
 
@@ -83,12 +83,13 @@ class NotificationRepository @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             settingsRepository.userSettingsFlow.collect { settings ->
                 val dismissed = settings.dismissedNotificationTitles
-                val filteredInitial = initialNotifications.filter { !dismissed.contains(it.title) }
                 _notifications.update { current ->
                     if (current.isEmpty()) {
-                        filteredInitial
+                        initialNotifications.filter { !dismissed.contains(it.title) }
                     } else {
-                        current.filter { !dismissed.contains(it.title) }
+                        current.filterNot { notif ->
+                            initialNotifications.any { it.title == notif.title } && dismissed.contains(notif.title)
+                        }
                     }
                 }
             }
@@ -99,6 +100,9 @@ class NotificationRepository @Inject constructor(
         val notif = AppNotification(title = title, message = message, category = category)
         _notifications.update { current ->
             listOf(notif) + current.filterNot { it.title == title }
+        }
+        CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
+            settingsRepository.undismissNotification(title)
         }
     }
 

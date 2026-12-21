@@ -143,7 +143,7 @@ data class UserSettings(
 )
 
 @Singleton
-class UserSettingsRepository @Inject constructor(
+open class UserSettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private object Keys {
@@ -223,7 +223,7 @@ class UserSettingsRepository @Inject constructor(
         val CUSTOM_SECONDARY_COLOR = longPreferencesKey("custom_secondary_color")
     }
 
-    val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
+    open val userSettingsFlow: Flow<UserSettings> get() = context.dataStore.data.map { prefs ->
         UserSettings(
             theme = try {
                 AppTheme.valueOf(prefs[Keys.THEME] ?: AppTheme.SYSTEM.name)
@@ -444,6 +444,13 @@ class UserSettingsRepository @Inject constructor(
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet()
             prefs[Keys.DISMISSED_NOTIFICATION_TITLES] = current + titles
+        }
+    }
+
+    suspend fun undismissNotification(title: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.DISMISSED_NOTIFICATION_TITLES] ?: emptySet()
+            prefs[Keys.DISMISSED_NOTIFICATION_TITLES] = current - title
         }
     }
 

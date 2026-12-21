@@ -4407,11 +4407,11 @@ fun CustomGradientBuilderSheet(
     onDismiss: () -> Unit
 ) {
     val presets = listOf(
-        Triple("Neon Cyberpunk", 0xFF00F2FE.toLong(), 0xFF4FACFE.toLong()),
-        Triple("Sunset Horizon", 0xFFFA709A.toLong(), 0xFFFEE140.toLong()),
-        Triple("Emerald Ocean", 0xFF0BA360.toLong(), 0xFF3CBA92.toLong()),
-        Triple("Deep Amethyst", 0xFF8A2387.toLong(), 0xFFE94057.toLong()),
-        Triple("Midnight Gold", 0xFF232526.toLong(), 0xFF414345.toLong())
+        Triple("Neon Cyberpunk", Color(0xFF00F2FE).value.toLong(), Color(0xFF4FACFE).value.toLong()),
+        Triple("Sunset Horizon", Color(0xFFFA709A).value.toLong(), Color(0xFFFEE140).value.toLong()),
+        Triple("Emerald Ocean", Color(0xFF0BA360).value.toLong(), Color(0xFF3CBA92).value.toLong()),
+        Triple("Deep Amethyst", Color(0xFF8A2387).value.toLong(), Color(0xFFE94057).value.toLong()),
+        Triple("Midnight Gold", Color(0xFF232526).value.toLong(), Color(0xFF414345).value.toLong())
     )
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
