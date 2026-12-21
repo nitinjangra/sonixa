@@ -13,11 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 - **Ambient Chromatic Bleed & Color Stop Editor**:
   - Dynamic album accent color cross-fades over 800ms to background radial backlights and card shadow spot colors, paired with an in-app Visual Color Stop Editor for bespoke Liquid Glass themes.
 - **Power-Aware Rendering Engine & Library Purge**:
-  - Automatically scales down 120Hz refresh rates and pauses background visualizers during Android system Battery Saver mode, plus a standalone "Purge Library & Playlist" action.
+  - Automatically scales down 120Hz refresh rates during Android system Battery Saver mode, plus a standalone "Purge Library & Playlist" action.
 - **Accessibility & Ergonomics Polish**:
   - Accessible High Contrast Text toggle ($\ge 7:1$), Universal Hand Orientation layout mirroring in Equalizer and Queue, and a redesigned Settings header with 1-tap reset-to-defaults confirmation.
 - **Audiophile UX Enhancements**:
-  - Interactive Equalizer Spline Curve node dragging, A/B Comparison toggle between Flat and Custom DSP profiles, Listening Statistics & Codec Breakdown card, "Recently Added" auto playlist, and global Glassmorphic OSD feedback pills.
+  - A/B Comparison toggle between Flat and Custom DSP profiles, Listening Statistics & Codec Breakdown card, "Recently Added" auto playlist, and global Glassmorphic OSD feedback pills.
 
 ---
 

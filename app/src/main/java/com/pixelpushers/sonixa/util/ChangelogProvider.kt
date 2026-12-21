@@ -32,7 +32,7 @@ object ChangelogProvider {
                 FeatureCategory(
                     title = "⚡ Performance & Power Management",
                     items = listOf(
-                        "Power-Aware Rendering Engine: Automatically scales down 120Hz refresh rates and pauses background visualizers during Android system Battery Saver mode.",
+                        "Power-Aware Rendering Engine: Automatically scales down 120Hz refresh rates during Android system Battery Saver mode.",
                         "Standalone 'Purge Library & Playlist' action to clean up missing tracks from database, playlists, and active playback queue."
                     )
                 ),
@@ -46,7 +46,7 @@ object ChangelogProvider {
                 FeatureCategory(
                     title = "🎧 Audiophile UX & Controls",
                     items = listOf(
-                        "Interactive Equalizer Spline Curve node dragging and A/B Comparison toggle between Flat and Custom DSP profiles.",
+                        "A/B Comparison toggle between Flat and Custom DSP profiles.",
                         "Listening Statistics & Codec Breakdown card under Settings / About, 'Recently Added' auto playlist, and global Glassmorphic OSD feedback pills."
                     )
                 )

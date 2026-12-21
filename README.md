@@ -1,7 +1,7 @@
-# Sonixa 🎵
+# Sonixa – Open Source Android Music Player | Offline Hi-Fi Audio 🎵
 
 <p align="center">
-  <img src="app/src/main/res/drawable/app_logo.png" width="120" height="120" alt="Sonixa Logo"/>
+  <img src="app/src/main/res/drawable/app_logo.png" width="120" height="120" alt="Sonixa Music Player Logo"/>
 </p>
 
 <p align="center">
@@ -13,7 +13,13 @@
 </p>
 
 <p align="center">
-  <b>Sonixa</b> is a high-resolution, offline-first Android music player built with <b>Jetpack Compose</b>, <b>Material 3</b>, and modern Android architecture. Designed with a gorgeous Apple-style Liquid Glass UI, Sonixa delivers audiophile-grade local playback with rich customization, real-time audio effects, ReplayGain loudness normalization, and total privacy.
+  <b>Sonixa</b> is a modern, <b>open-source Android music player</b> built with <b>Kotlin</b> and <b>Jetpack Compose</b>. Designed as a privacy-focused, offline music player for Android, Sonixa delivers high-resolution Hi-Fi audio playback for local FLAC, ALAC, MP3, WAV, and AAC audio files. Featuring a customizable 5-band equalizer, real-time DSP audio effects, synchronized LRC lyrics, playlists, and a beautiful Material 3 Liquid Glass UI.
+</p>
+
+<p align="center">
+  <a href="https://github.com/nitinjangra/sonixa/releases"><b>📥 Download Latest Release</b></a> • 
+  <a href="https://github.com/nitinjangra/sonixa"><b>⭐ GitHub Repository</b></a> • 
+  <a href="#-getting-started"><b>🚀 Getting Started</b></a>
 </p>
 
 ---
@@ -21,8 +27,12 @@
 ## 📑 Table of Contents
 
 - [✨ Key Features](#-key-features-v280)
+- [🎵 Supported Audio Formats](#-supported-audio-formats)
+- [🎛️ Audio Quality & Equalizer Capabilities](#️-audio-quality--equalizer-capabilities)
+- [📱 Screenshots & UI Previews](#-screenshots--ui-previews)
 - [🏛️ Architecture & Tech Stack](#️-architecture--tech-stack)
 - [📦 Project Structure](#-project-structure)
+- [🏷️ GitHub Topics & Keywords](#️-github-topics--keywords)
 - [🚀 Getting Started](#-getting-started)
 - [🧪 Testing](#-testing)
 - [🤝 Contributing](#-contributing)
@@ -33,8 +43,9 @@
 
 ## ✨ Key Features (v2.8.0)
 
-### 🎧 Audiophile Playback & ReplayGain
-- **High-Resolution Support**: Flawless playback of FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.
+### 🎧 Hi-Fi & FLAC Music Player for Android
+- **High-Resolution FLAC & Lossless Audio**: Flawless playback for local FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.
+- **Android Music Player with 5-Band Equalizer & DSP**: Customizable 5-band frequency equalizer slider control with presets (*Flat*, *Rock*, *Pop*, *Jazz*, *Bass*), adjustable bass boost, and audio virtualizer.
 - **ReplayGain & Loudness Normalization**: Automatic gain compensation parsing `REPLAYGAIN_TRACK_GAIN` and `REPLAYGAIN_ALBUM_GAIN` tags to maintain consistent listening volume across shuffled libraries.
 - **5-Band Graphic Equalizer & DSP**: Custom 5-band gain slider controls with preset chips (*Flat*, *Rock*, *Pop*, *Jazz*, *Bass*), adjustable bass boost, and virtualizer (reading device-provided center frequency bands, with fallback examples such as 60 Hz, 230 Hz, 910 Hz, 3.6 kHz, and 14 kHz).
 - **Real-Time Audio Visualizer**: Dynamic waveform spectrum visualizer (`WaveformIcon`) reflecting active audio playback.
@@ -46,28 +57,54 @@
 - **Cover Art / Lyrics Toggle**: Switch between album cover artwork and live scrolling synchronized lyrics directly in the Now Playing thumbnail area.
 - **Tap-to-Seek & Editing**: Tap any lyric line to instantly jump playback to that timestamp, or use the built-in editor to add/paste lyrics.
 
-### ⏱️ Smart Utilities & Organization
-- **Custom Thumbnails**: Select and store custom local image thumbnails for individual songs, albums, and artists.
-- **Sleep Timer**: Custom timer durations with a revolving animated hourglass indicator.
-- **Playlists & Auto-Playlists**: Dedicated management for custom playlists with thumb-directional floating creation buttons, Favorites, Recently Played, and Most Played tracks.
-- **Smart Library Scanner & M3U Import**: MediaStore audio scanner with hidden folder exclusion, duration filters, and automatic `.m3u` / `.m3u8` playlist file importing.
-- **Duplicate Files Scanner**: Built-in duplicate track finder and batch cleaner in Settings.
-- **Library Diagnostics**: Format health analysis and tagged issue music file report export (`Sonexa_tagged_music_file_date_with_time`).
-- **Feedback & Support**: Dedicated support section with quick GitHub repo starring, Buy Me a Coffee link, and Send Feedback action pre-filling device info and app diagnostics.
-- **Local Privacy First**: 100% offline playback. No cloud tracking or external telemetry.
+### 🔒 Privacy-Focused Local Offline Music Player
+- **100% Offline Local Playback**: Complete privacy with zero internet tracking, cloud telemetry, or external analytics.
+- **Custom Thumbnails & Playlists**: Dedicated management for custom playlists, thumb-directional floating creation buttons, Favorites, Recently Played, and Most Played tracks.
+- **Smart Local Library Scanner & M3U Import**: MediaStore audio scanner with hidden folder exclusion, duration filters, and automatic `.m3u` / `.m3u8` playlist file importing.
+- **Duplicate Files Scanner & Diagnostics**: Built-in duplicate track finder and batch cleaner in Settings, plus tagged issue music file report export.
 
-### 🎛️ Gestures & Mini Player Controls
-- **Swipe & Quick Controls**: Mini player supporting horizontal swipe gestures for track skipping, previous/next track buttons, and animated favorite heart scaling with ripple effect.
-
-### 🎨 Apple-Style Liquid Glass UI & Material 3
+### 🎨 Jetpack Compose & Material 3 Liquid Glass UI
+- **Jetpack Compose Music Player**: Native Android UI built with modern Jetpack Compose, Material 3, and smooth 120Hz high refresh rate display optimization.
 - **Liquid Glassmorphism**: Configurable levels (1 to 5) featuring specular light refractions, multi-stop translucent gradients, and sharp text rendering.
-- **OLED Pure Black & 120Hz Mode**: Pitch-black backgrounds (`#000000`) for OLED power savings, plus forced 120Hz high refresh rate display optimization.
-- **Dynamic Material 3 System**: Toggleable Material 3 compliance supporting native Cards, Surfaces, NavigationBar, Switches, and Checkboxes.
+- **OLED Pure Black Mode**: Pitch-black backgrounds (`#000000`) for OLED power savings and battery efficiency.
 
 ### 🛡️ Production Performance & Reliability
 - **Paging 3 Ready**: Room database `PagingSource` (`getPagedSongs`) architecture prepared for high-performance lazy loading across massive 10,000+ track libraries.
 - **Memory Optimized**: Coil image downsampling (`Precision.INEXACT`) preventing OOM memory spikes during rapid list scrolling.
 - **Local Crash Logger**: Captures uncaught exceptions locally (`Sonexa_Debug_Log.txt`) with automatic restart recovery notifications.
+
+---
+
+## 🎵 Supported Audio Formats
+
+| Format | Extension | Bitrate / Bit-Depth | Hardware Acceleration |
+| :--- | :--- | :--- | :--- |
+| **FLAC** | `.flac` | Up to 24-bit / 192 kHz | Native Lossless Decoding |
+| **ALAC** | `.m4a` | Up to 24-bit / 96 kHz | Mp4Extractor Edit-List Workaround |
+| **MP3** | `.mp3` | 32 kbps – 320 kbps (VBR/CBR) | Constant & Index Seeking |
+| **WAV** | `.wav` | 16-bit / 24-bit PCM | Uncompressed PCM |
+| **AAC / M4A** | `.m4a`, `.aac` | Up to 320 kbps | Native AAC-LC / HE-AAC |
+| **OGG Vorbis** | `.ogg` | Up to 500 kbps | Native Ogg Decoding |
+
+---
+
+## 🎛️ Audio Quality & Equalizer Capabilities
+
+- **5-Band Graphic Equalizer Gain Controls**: Per-band gain sliders (device-dependent center frequencies; typical fallback examples shown below):
+  - `60 Hz` (Sub-bass)
+  - `230 Hz` (Bass & warm fundamentals)
+  - `910 Hz` (Midrange clarity)
+  - `3.6 kHz` (Presence & vocals)
+  - `14 kHz` (Treble & air)
+- **A/B Comparison Toggle**: Instant non-destructive comparison between flat bypass and custom DSP profiles.
+- **Acoustic Effects**: Adjustable Bass Boost (0–100%) and Spatial Audio Virtualizer (0–100%).
+- **Loudness Normalization**: ReplayGain track and album gain metadata compensation with soft-knee anti-clipping limiter.
+
+---
+
+## 📱 Screenshots & UI Previews
+
+*(Place screenshots of Library, Now Playing, Equalizer, and Lyrics screens here)*
 
 ---
 
@@ -91,7 +128,7 @@ Sonixa adopts a strict **Unidirectional Data Flow (UDF)** package structure (`co
 ┌────────────────────────────────────────────────────────┐
 │                      data/ & util/                     │
 │    (Room DB Paging, MediaStore Scanner, DataStore)     │
-└────────────────────────────────────────────────────────┘
+└──────────────────────────┬─────────────────────────────┘
 ```
 
 | Layer / Component | Technologies & Frameworks |
@@ -130,6 +167,14 @@ app/src/main/java/com/pixelpushers/sonixa/
 │   └── theme/          # Dynamic Material 3 & Liquid Glass ColorSchemes
 └── util/               # ReplayGainCalculator, CacheManager, BackupManager, CoilOptimizer
 ```
+
+---
+
+## 🏷️ GitHub Topics & Keywords
+
+To maximize discoverability, add these topics in your GitHub repository settings (*About -> Topics*):
+
+`android-music-player` • `music-player` • `offline-music-player` • `open-source` • `kotlin` • `jetpack-compose` • `material3` • `flac-player` • `hi-res-audio` • `android-audio-player`
 
 ---
 
