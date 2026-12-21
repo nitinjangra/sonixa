@@ -435,8 +435,10 @@ fun SettingsScreen(
             val showLibrarySection = showMusicScan || showM3uPlaylists || showDuplicateScanner || showLibraryViews
 
             val showCache = matches("Clear App Cache", "Images, thumbnails, and temporary files")
+            val showExportLogs = matches("Export Debug Logs", "Share Sonixa_Debug_Log.txt report via external share sheet")
+            val showPurge = matches("Purge Library & Playlist", "Clean up and remove missing tracks from library database, all playlists, and active playback queue")
 
-            val showStorageSection = showCache
+            val showStorageSection = showCache || showExportLogs || showPurge
 
             val showExport = matches("Export Backup", "Save playlists, settings, and pinned items to a JSON file")
             val showImport = matches("Import / Restore Backup", "Restore playlists, settings, and pinned items from a backup file")
@@ -860,43 +862,43 @@ fun SettingsScreen(
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                            if (showCache) {
-                                val context = androidx.compose.ui.platform.LocalContext.current
-                                val coroutineScope = rememberCoroutineScope()
-                                var cacheSizeBytes by remember { mutableStateOf(0L) }
-                                var cacheClearCount by remember { mutableStateOf(0) }
-                                var storageSnapshot by remember { mutableStateOf(StorageSnapshot()) }
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val coroutineScope = rememberCoroutineScope()
+                            var cacheSizeBytes by remember { mutableStateOf(0L) }
+                            var cacheClearCount by remember { mutableStateOf(0) }
+                            var storageSnapshot by remember { mutableStateOf(StorageSnapshot()) }
 
-                                LaunchedEffect(context, songs, cacheClearCount) {
-                                    val snapshot = withContext(Dispatchers.IO) {
-                                        StorageSnapshot(
-                                            flacSize = com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs),
-                                            compSize = com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs),
-                                            dbSize = com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context),
-                                            artSize = com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context)
-                                        )
-                                    }
-                                    val size = withContext(Dispatchers.IO) {
-                                        com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
-                                    }
-                                    storageSnapshot = snapshot
-                                    cacheSizeBytes = size
+                            LaunchedEffect(context, songs, cacheClearCount) {
+                                val snapshot = withContext(Dispatchers.IO) {
+                                    StorageSnapshot(
+                                        flacSize = com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs),
+                                        compSize = com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs),
+                                        dbSize = com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context),
+                                        artSize = com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context)
+                                    )
                                 }
+                                val size = withContext(Dispatchers.IO) {
+                                    com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                }
+                                storageSnapshot = snapshot
+                                cacheSizeBytes = size
+                            }
 
-                                val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
+                            val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
 
-                                val flacSize = storageSnapshot.flacSize
-                                val compSize = storageSnapshot.compSize
-                                val dbSize = storageSnapshot.dbSize
-                                val artSize = storageSnapshot.artSize
+                            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                if (showCache) {
+                                    val flacSize = storageSnapshot.flacSize
+                                    val compSize = storageSnapshot.compSize
+                                    val dbSize = storageSnapshot.dbSize
+                                    val artSize = storageSnapshot.artSize
 
-                                val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
-                                val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
-                                val compFraction = (compSize.toFloat() / totalStorage).coerceIn(0f, 1f)
-                                val artFraction = (artSize.toFloat() / totalStorage).coerceIn(0f, 1f)
-                                val dbFraction = (dbSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
+                                    val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val compFraction = (compSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val artFraction = (artSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val dbFraction = (dbSize.toFloat() / totalStorage).coerceIn(0f, 1f)
 
-                                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                                     Text("Storage Distribution", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -935,9 +937,13 @@ fun SettingsScreen(
                                             }
                                         }
                                     )
+                                }
 
+                                if (showCache && (showExportLogs || showPurge)) {
                                     Spacer(modifier = Modifier.height(8.dp))
+                                }
 
+                                if (showExportLogs) {
                                     SettingsRowClickable(
                                         title = "Export Debug Logs 📤",
                                         subtitle = "Share Sonixa_Debug_Log.txt report via external share sheet",
@@ -956,9 +962,13 @@ fun SettingsScreen(
                                             }
                                         }
                                     )
+                                }
 
+                                if (showExportLogs && showPurge) {
                                     Spacer(modifier = Modifier.height(8.dp))
+                                }
 
+                                if (showPurge) {
                                     SettingsRowClickable(
                                         title = "Purge Library & Playlist 🧹",
                                         subtitle = "Clean up and remove missing tracks from library database, all playlists, and active playback queue. Note: This may take more time if there are a huge library or huge no of song to be updated.",

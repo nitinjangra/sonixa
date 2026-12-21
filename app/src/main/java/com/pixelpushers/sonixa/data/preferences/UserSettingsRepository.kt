@@ -616,6 +616,22 @@ class UserSettingsRepository @Inject constructor(
     }
 
     suspend fun resetToDefaults() {
-        context.dataStore.edit { it.clear() }
+        context.dataStore.edit { prefs ->
+            val listeningMs = prefs[Keys.TOTAL_LISTENING_MS] ?: 0L
+            val nextFunFactHour = prefs[Keys.NEXT_FUN_FACT_HOUR] ?: 1
+            val scanned = prefs[Keys.HAS_SCANNED] ?: false
+            val setupCompleted = prefs[Keys.IS_SETUP_COMPLETED] ?: true
+            val lastSongId = prefs[Keys.LAST_PLAYED_SONG_ID] ?: -1L
+            val lastPos = prefs[Keys.LAST_PLAYED_POSITION_MS] ?: 0L
+
+            prefs.clear()
+
+            prefs[Keys.TOTAL_LISTENING_MS] = listeningMs
+            prefs[Keys.NEXT_FUN_FACT_HOUR] = nextFunFactHour
+            prefs[Keys.HAS_SCANNED] = scanned
+            prefs[Keys.IS_SETUP_COMPLETED] = setupCompleted
+            prefs[Keys.LAST_PLAYED_SONG_ID] = lastSongId
+            prefs[Keys.LAST_PLAYED_POSITION_MS] = lastPos
+        }
     }
 }

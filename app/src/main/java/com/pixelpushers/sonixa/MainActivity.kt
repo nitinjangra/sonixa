@@ -512,7 +512,7 @@ fun MainAppContent(
                             onTogglePinAlbum = { settingsViewModel.togglePinAlbum(it) },
                             onTogglePinArtist = { settingsViewModel.togglePinArtist(it) },
                             onTogglePinFolder = { settingsViewModel.togglePinFolder(it) },
-                            onSongClick = { song -> playSongWithBehavior(song, songs) },
+                            onSongClick = { song, list -> playSongWithBehavior(song, list) },
                             onPlayAll = { playlist -> playSongWithBehavior(playlist.first(), playlist) },
                             onShuffleAll = { playlist ->
                                 val shuffled = playlist.shuffled()
@@ -953,6 +953,7 @@ fun MainAppContent(
                             onPresetSelect = { equalizerViewModel.selectPreset(it) },
                             onBassBoostChange = { equalizerViewModel.setBassBoost(it) },
                             onVirtualizerChange = { equalizerViewModel.setVirtualizer(it) },
+                            onTransientBypassChange = { equalizerViewModel.setTransientBypass(it) },
                             onBack = { activeOverlay = ScreenOverlay.NOW_PLAYING },
                             glassmorphicLevel = settings.glassmorphicLevel,
                             materialDesignEnabled = settings.materialDesignEnabled,
@@ -969,6 +970,7 @@ fun MainAppContent(
                             },
                             onRemoveFromQueue = { nowPlayingViewModel.removeFromQueue(it) },
                             onClearQueue = { nowPlayingViewModel.clearQueue() },
+                            onReorderQueue = { from, to -> nowPlayingViewModel.reorderQueue(from, to) },
                             onSaveQueueAsPlaylist = { name ->
                                 playlistsViewModel.createPlaylistWithSongs(name, playerState.queue.map { it.id })
                             },
