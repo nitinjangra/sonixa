@@ -41,7 +41,8 @@ class MusicPlayerManager @Inject constructor(
     var mediaController: MediaController? = null
         private set
 
-    private var currentQueue: List<SongEntity> = emptyList()
+    var currentQueue: List<SongEntity> = emptyList()
+        private set
     private var cachedSettings: com.pixelpushers.sonixa.data.preferences.UserSettings = com.pixelpushers.sonixa.data.preferences.UserSettings()
 
     private val _playbackState = MutableStateFlow(PlaybackStateModel())

@@ -162,6 +162,14 @@ class PlaybackService : MediaLibraryService() {
                 visualizerController.attach(audioSessionId) { _ -> }
             }
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                localLogger.log("PlaybackService", "Audio focus state updated: isPlaying=$isPlaying")
+            }
+
+            override fun onVolumeChanged(volume: Float) {
+                localLogger.log("PlaybackService", "Audio focus volume updated / ducked: volume=$volume")
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val stateName = when (playbackState) {
                     Player.STATE_IDLE -> "STATE_IDLE"
