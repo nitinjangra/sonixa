@@ -1,6 +1,7 @@
 package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
+import com.pixelpushers.sonixa.ui.components.focusIndicator
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
 import androidx.compose.runtime.Immutable
@@ -2142,6 +2143,7 @@ fun SettingsRowClickable(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusIndicator(RoundedCornerShape(12.dp))
             .then(pressModifier)
             .clickable(
                 enabled = enabled,
@@ -2194,6 +2196,7 @@ fun SettingsRowSwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusIndicator(RoundedCornerShape(12.dp))
             .then(pressModifier)
             .clickable(
                 enabled = enabled,

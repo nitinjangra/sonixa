@@ -3,18 +3,41 @@ package com.pixelpushers.sonixa.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+fun Modifier.focusIndicator(
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
+    focusedBorderColor: Color = Color(0xFF00F2FE),
+    focusedBorderWidth: Dp = 2.dp
+): Modifier = composed {
+    var isFocused by remember { mutableStateOf(false) }
+    this
+        .focusable()
+        .onFocusChanged { isFocused = it.isFocused }
+        .border(
+            width = if (isFocused) focusedBorderWidth else 0.dp,
+            color = if (isFocused) focusedBorderColor else Color.Transparent,
+            shape = shape
+        )
+}
 
 @Composable
 fun GlassCard(
@@ -32,7 +55,7 @@ fun GlassCard(
             ElevatedCard(
                 onClick = onClick,
                 shape = shape,
-                modifier = modifier
+                modifier = modifier.focusIndicator(shape)
             ) {
                 content()
             }
@@ -59,6 +82,7 @@ fun GlassCard(
         val solidModifier = modifier
             .clip(shape)
             .background(solidColor)
+            .focusIndicator(shape)
         if (onClick != null) {
             Box(modifier = solidModifier.clickable { onClick() }) { content() }
         } else {
@@ -126,6 +150,7 @@ fun GlassCard(
         .background(glassBackground)
         .background(specularHighlight)
         .border(width = 1.dp, color = glassBorderColor, shape = shape)
+        .focusIndicator(shape)
 
     if (onClick != null) {
         Box(modifier = boxModifier.clickable { onClick() }) { content() }
