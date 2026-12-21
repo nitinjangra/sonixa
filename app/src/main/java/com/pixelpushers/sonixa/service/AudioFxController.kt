@@ -3,9 +3,11 @@ package com.pixelpushers.sonixa.service
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
+import androidx.compose.runtime.Immutable
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@Immutable
 data class EqualizerState(
     val isEnabled: Boolean = false,
     val numberOfBands: Int = 5,

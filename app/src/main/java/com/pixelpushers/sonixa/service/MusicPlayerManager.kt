@@ -10,6 +10,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.util.LocalLogger
@@ -391,6 +392,7 @@ class MusicPlayerManager @Inject constructor(
     }
 }
 
+@Immutable
 data class PlaybackStateModel(
     val isPlaying: Boolean = false,
     val currentPositionMs: Long = 0L,

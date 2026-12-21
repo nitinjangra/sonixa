@@ -43,6 +43,14 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":core:database"))
+    implementation(project(":core:audio"))
+    implementation(project(":feature:library"))
+    implementation(project(":feature:equalizer"))
+    implementation(project(":feature:nowplaying"))
+    implementation(project(":feature:playlists"))
+    implementation(project(":feature:settings"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.accompanist.permissions)
     implementation(libs.androidx.activity.compose)
@@ -99,6 +107,8 @@ dependencies {
     implementation(libs.androidx.paging.compose)
 
     // Recommended: Use the Compose BOM
+    implementation(project(":core:model"))
+    implementation(project(":core:database"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
 

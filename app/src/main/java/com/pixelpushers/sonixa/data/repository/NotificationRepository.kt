@@ -1,5 +1,6 @@
 package com.pixelpushers.sonixa.data.repository
 
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.util.ChangelogProvider
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ enum class NotificationCategory(val displayName: String) {
     SYSTEM("System")
 }
 
+@Immutable
 data class AppNotification(
     val id: Long = System.currentTimeMillis() + (0..1000).random(),
     val title: String,

@@ -3,6 +3,7 @@ package com.pixelpushers.sonixa.ui.settings
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -3776,6 +3777,7 @@ fun LogDiagnosticsDialog(
     )
 }
 
+@Immutable
 private data class StorageSnapshot(
     val flacSize: Long = 0L,
     val compSize: Long = 0L,

@@ -2,6 +2,7 @@ package com.pixelpushers.sonixa.ui.nowplaying
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
@@ -29,6 +30,7 @@ enum class RepeatMode {
     OFF, ALL, ONE
 }
 
+@Immutable
 data class PlayerState(
     val currentSong: SongEntity? = null,
     val isPlaying: Boolean = false,
