@@ -199,40 +199,6 @@ class PlaybackService : MediaLibraryService() {
 
         exoPlayer = player
 
-        // Smart Notification Ducking (Audio Focus Listener)
-        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioManager != null) {
-            val focusRequest = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(
-                    android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                .setOnAudioFocusChangeListener { focusChange ->
-                    serviceScope.launch {
-                        when (focusChange) {
-                            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                                player.pause()
-                            }
-                            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                                fadeVolume(player, 1.0f, 0.3f, 400L)
-                            }
-                            AudioManager.AUDIOFOCUS_GAIN -> {
-                                if (!player.isPlaying) {
-                                    player.play()
-                                }
-                                fadeVolume(player, 0.3f, 1.0f, 400L)
-                            }
-                        }
-                    }
-                }
-                .build()
-            try {
-                audioManager.requestAudioFocus(focusRequest)
-            } catch (_: Exception) {}
-        }
-
         serviceScope.launch {
             userSettingsRepository.userSettingsFlow.collect { settings ->
                 localLogger.log("PlaybackService", "UserSettings runtime update: highResOutput=${settings.highResOutput}")
@@ -410,21 +376,5 @@ class PlaybackService : MediaLibraryService() {
         visualizerController.release()
         MediaCacheManager.releaseCache()
         super.onDestroy()
-    }
-
-    private fun fadeVolume(player: ExoPlayer, start: Float, end: Float, durationMs: Long) {
-        serviceScope.launch {
-            try {
-                val steps = 15
-                val stepDelay = durationMs / steps
-                for (i in 1..steps) {
-                    delay(stepDelay)
-                    val fraction = i.toFloat() / steps
-                    val currentVol = start + (end - start) * fraction
-                    player.volume = currentVol.coerceIn(0f, 1f)
-                }
-                player.volume = end.coerceIn(0f, 1f)
-            } catch (_: Exception) {}
-        }
     }
 }
