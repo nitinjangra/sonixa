@@ -20,8 +20,15 @@ interface SongDao {
     @Query("SELECT * FROM songs ORDER BY title ASC")
     fun getAllSongs(): Flow<List<SongEntity>>
 
-    @Query("SELECT * FROM songs ORDER BY title ASC")
-    fun getPagedSongs(): androidx.paging.PagingSource<Int, SongEntity>
+    @Query("""
+        SELECT * FROM songs 
+        ORDER BY 
+            CASE WHEN :sortOption = 'ARTIST_ASC' THEN LOWER(artist) END ASC,
+            CASE WHEN :sortOption = 'ALBUM_ASC' THEN LOWER(album) END ASC,
+            CASE WHEN :sortOption = 'DATE_ADDED_DESC' THEN id END DESC,
+            LOWER(title) ASC
+    """)
+    fun getPagedSongs(sortOption: String = "TITLE_ASC"): androidx.paging.PagingSource<Int, SongEntity>
 
     @Query("SELECT * FROM songs ORDER BY title ASC")
     suspend fun getAllSongsList(): List<SongEntity>

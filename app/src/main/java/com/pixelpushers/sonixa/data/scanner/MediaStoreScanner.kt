@@ -341,8 +341,15 @@ class MediaStoreScanner @Inject constructor(
             userSettingsRepository.setHasScanned(true)
 
             val settings = userSettingsRepository.userSettingsFlow.first()
-            if (settings.createPlaylistsFromM3u && scannedSongs.isNotEmpty()) {
-                scanAndImportM3uPlaylists(scannedSongs)
+            if (settings.createPlaylistsFromM3u) {
+                val validSongsForM3u = try {
+                    songDao.getAllSongsList()
+                } catch (_: Exception) {
+                    scannedSongs
+                }
+                if (validSongsForM3u.isNotEmpty()) {
+                    scanAndImportM3uPlaylists(validSongsForM3u)
+                }
             }
 
             if (scannedSongs.isNotEmpty()) {

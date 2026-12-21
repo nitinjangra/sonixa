@@ -161,7 +161,7 @@ fun LibraryScreen(
     currentPlayingSongId: Long?,
     notifications: List<AppNotification>,
     playlists: List<PlaylistEntity> = emptyList(),
-    onSongClick: (SongEntity) -> Unit,
+    onSongClick: (SongEntity, List<SongEntity>) -> Unit,
     onPlayAll: (List<SongEntity>) -> Unit,
     onShuffleAll: (List<SongEntity>) -> Unit,
     onClearNotifications: () -> Unit,
@@ -237,10 +237,14 @@ fun LibraryScreen(
 
     val sortedSongs = remember(songs, songSortOption) {
         when (songSortOption) {
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC -> songs.sortedBy { it.title.lowercase() }
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.ARTIST_ASC -> songs.sortedBy { it.artist.lowercase() }
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.ALBUM_ASC -> songs.sortedBy { it.album.lowercase() }
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.DATE_ADDED_DESC -> songs.sortedByDescending { it.id }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC ->
+                songs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ARTIST_ASC ->
+                songs.sortedWith(compareBy<SongEntity, String>(String.CASE_INSENSITIVE_ORDER) { it.artist }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ALBUM_ASC ->
+                songs.sortedWith(compareBy<SongEntity, String>(String.CASE_INSENSITIVE_ORDER) { it.album }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.DATE_ADDED_DESC ->
+                songs.sortedByDescending { it.id }
         }
     }
 
@@ -854,7 +858,7 @@ fun LibraryScreen(
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
                             onSelectToggle = toggleSelectSong,
-                            onSongClick = onSongClick,
+                            onSongClick = { song -> onSongClick(song, sortedSongs) },
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
                             defaultSongThumbnailIndex = defaultSongThumbnailIndex,
@@ -868,7 +872,7 @@ fun LibraryScreen(
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
                             onSelectToggle = toggleSelectSong,
-                            onSongClick = onSongClick,
+                            onSongClick = { song -> onSongClick(song, sortedSongs) },
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
                             defaultSongThumbnailIndex = defaultSongThumbnailIndex,
@@ -1167,7 +1171,7 @@ fun LibraryScreen(
                                     isPlaying = song.id == currentPlayingSongId,
                                     defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                     customSongThumbnailUri = customSongThumbnailUri,
-                                    onClick = { onSongClick(song) }
+                                    onClick = { onSongClick(song, albumSongs) }
                                 )
                             }
                         }
@@ -1291,7 +1295,7 @@ fun LibraryScreen(
                                     isPlaying = song.id == currentPlayingSongId,
                                     defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                     customSongThumbnailUri = customSongThumbnailUri,
-                                    onClick = { onSongClick(song) }
+                                    onClick = { onSongClick(song, artistSongs) }
                                 )
                             }
                         }
@@ -1412,7 +1416,7 @@ fun LibraryScreen(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
-                                    onClick = { onSongClick(song) }
+                                    onClick = { onSongClick(song, folderSongs) }
                                 )
                             }
                         }
@@ -3536,7 +3540,7 @@ fun LibraryScreenPreview() {
             ),
             currentPlayingSongId = 1L,
             notifications = emptyList(),
-            onSongClick = {},
+            onSongClick = { _, _ -> },
             onPlayAll = {},
             onShuffleAll = {},
             onClearNotifications = {}
