@@ -16,8 +16,8 @@ android {
         applicationId = "com.pixelpushers.sonixa"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "2.8.0"
+        versionCode = 11
+        versionName = "2.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

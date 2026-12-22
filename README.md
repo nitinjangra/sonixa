@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v2.8.0-brightgreen.svg?style=flat-square" alt="Version"/>
+  <img src="https://img.shields.io/badge/version-v2.9.0-brightgreen.svg?style=flat-square" alt="Version"/>
   <img src="https://img.shields.io/badge/platform-Android-blue.svg?style=flat-square" alt="Platform"/>
   <img src="https://img.shields.io/badge/minSdk-26%20%28Android%208.0%2B%29-orange.svg?style=flat-square" alt="Min SDK"/>
   <img src="https://img.shields.io/badge/Compose-Material%203-purple.svg?style=flat-square" alt="Jetpack Compose"/>
@@ -41,7 +41,7 @@
 
 ---
 
-## ✨ Key Features (v2.8.0)
+## ✨ Key Features (v2.9.0)
 
 ### 🎧 Hi-Fi & FLAC Music Player for Android
 - **High-Resolution FLAC & Lossless Audio**: Flawless playback for local FLAC, ALAC `.m4a`, MP3, WAV, AAC, and high-bitrate audio files with 24-bit / 96 kHz sample rate reporting.

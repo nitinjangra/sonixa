@@ -17,6 +17,43 @@ object ChangelogProvider {
 
     val history: List<VersionReleaseNotes> = listOf(
         VersionReleaseNotes(
+            versionCode = 11,
+            versionName = "2.9.0",
+            releaseDate = "2026-12-21",
+            highlightBadges = listOf("MVI Reducer", "Audio Focus", "Room Migrations", "Jetpack Profiles", "Modularization", "M3 Components"),
+            categories = listOf(
+                FeatureCategory(
+                    title = "⚡ Architecture & State Management",
+                    items = listOf(
+                        "Pure MVI State Reducer Architecture: Centralized deterministic playerStateReducer pattern for NowPlayingViewModel eliminating state race conditions.",
+                        "Gradle Modularization: Multi-module project architecture splitting core data models (:core:model), database (:core:database), audio engine (:core:audio), and feature screens (:feature:*)."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎧 Audio Focus & Playback Governance",
+                    items = listOf(
+                        "Audio Focus Governance: Transient ducking and phone call focus management with auto-resume callbacks and ACTION_AUDIO_BECOMING_NOISY disconnect protection.",
+                        "Equalizer A/B Transient Bypass: Edits made during A/B bypass update saved custom profiles without altering live flat output."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🎨 Material 3 & Accessibility Polish",
+                    items = listOf(
+                        "Material 3 Component Enforcement: Full M3 component mapping and dynamic shape tokens across all screens when M3 toggle is active.",
+                        "Enhanced Focus Indicators: High-visibility neon focus indicator rings for Android TV D-pad and desktop keyboard navigation.",
+                        "High Contrast Text & Dynamic Type: Text contrast ratios ≥ 7.5:1 across dark backgrounds and cards."
+                    )
+                ),
+                FeatureCategory(
+                    title = "🛡️ Database & Quality Assurance",
+                    items = listOf(
+                        "Automated Room Migration Testing: Zero-data-loss database schema migration test suite (v1 -> v2 -> v3).",
+                        "Jetpack Baseline Profiles: Bundled ART baseline profile rules for instant app startup and buttery-smooth 120Hz library scrolling."
+                    )
+                )
+            )
+        ),
+        VersionReleaseNotes(
             versionCode = 10,
             versionName = "2.8.0",
             releaseDate = "2026-12-07",
