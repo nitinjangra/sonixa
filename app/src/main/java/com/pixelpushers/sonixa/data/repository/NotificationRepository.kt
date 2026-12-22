@@ -104,7 +104,11 @@ open class NotificationRepository @Inject constructor(
             listOf(notif) + current.filterNot { it.title == title }
         }
         CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
-            settingsRepository.undismissNotification(title)
+            try {
+                settingsRepository.undismissNotification(title)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
         }
     }
 
@@ -122,7 +126,11 @@ open class NotificationRepository @Inject constructor(
 
         if (removedTitles.isNotEmpty()) {
             CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
-                settingsRepository.dismissAllNotifications(removedTitles)
+                try {
+                    settingsRepository.dismissAllNotifications(removedTitles)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                }
             }
         }
     }

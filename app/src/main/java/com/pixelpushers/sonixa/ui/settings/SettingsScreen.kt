@@ -2143,7 +2143,7 @@ fun SettingsRowClickable(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .focusIndicator(RoundedCornerShape(12.dp))
+            .focusIndicator(shape = RoundedCornerShape(12.dp), enabled = enabled)
             .then(pressModifier)
             .clickable(
                 enabled = enabled,
@@ -2196,7 +2196,7 @@ fun SettingsRowSwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .focusIndicator(RoundedCornerShape(12.dp))
+            .focusIndicator(shape = RoundedCornerShape(12.dp), enabled = enabled)
             .then(pressModifier)
             .clickable(
                 enabled = enabled,

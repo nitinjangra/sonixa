@@ -513,7 +513,7 @@ fun MainAppContent(
                             onTogglePinAlbum = { settingsViewModel.togglePinAlbum(it) },
                             onTogglePinArtist = { settingsViewModel.togglePinArtist(it) },
                             onTogglePinFolder = { settingsViewModel.togglePinFolder(it) },
-                            onSongClick = { song -> playSongWithBehavior(song, songs) },
+                            onSongClick = { song, list -> playSongWithBehavior(song, list) },
                             onPlayAll = { playlist -> playSongWithBehavior(playlist.first(), playlist) },
                             onShuffleAll = { playlist ->
                                 val shuffled = playlist.shuffled()

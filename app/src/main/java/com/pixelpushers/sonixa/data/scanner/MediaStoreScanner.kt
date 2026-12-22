@@ -346,7 +346,11 @@ class MediaStoreScanner @Inject constructor(
                 val validSongsForM3u = try {
                     songDao.getAllSongsList()
                 } catch (_: Exception) {
-                    scannedSongs
+                    if (scanType == ScanType.INCREMENTAL) {
+                        (existingSongsMap.values.filter { scannedIds.contains(it.id) || scannedIds.contains(it.mediaStoreId) } + scannedSongs).distinctBy { it.id }
+                    } else {
+                        scannedSongs.filter { scannedIds.contains(it.id) || scannedIds.contains(it.mediaStoreId) }
+                    }
                 }
                 if (validSongsForM3u.isNotEmpty()) {
                     scanAndImportM3uPlaylists(validSongsForM3u)
@@ -354,7 +358,9 @@ class MediaStoreScanner @Inject constructor(
             }
 
             if (scannedSongs.isNotEmpty()) {
-                val songCountText = if (scannedSongs.size == 1) "1 new track" else "${scannedSongs.size} new tracks"
+                val unitName = if (scanType == ScanType.INCREMENTAL) "new track" else "track"
+                val countUnit = if (scannedSongs.size == 1) unitName else "${unitName}s"
+                val songCountText = "${scannedSongs.size} $countUnit"
                 notificationRepository.addNotification(
                     title = "Library Scan Complete 🎧",
                     message = "Successfully scanned $songCountText into your music library.",

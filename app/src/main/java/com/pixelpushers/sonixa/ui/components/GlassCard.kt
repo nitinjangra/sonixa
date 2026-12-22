@@ -3,7 +3,6 @@ package com.pixelpushers.sonixa.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
@@ -26,11 +25,12 @@ import androidx.compose.ui.unit.dp
 fun Modifier.focusIndicator(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
     focusedBorderColor: Color = Color(0xFF00F2FE),
-    focusedBorderWidth: Dp = 2.dp
+    focusedBorderWidth: Dp = 2.dp,
+    enabled: Boolean = true
 ): Modifier = composed {
+    if (!enabled) return@composed this
     var isFocused by remember { mutableStateOf(false) }
     this
-        .focusable()
         .onFocusChanged { isFocused = it.isFocused }
         .border(
             width = if (isFocused) focusedBorderWidth else 0.dp,
@@ -82,9 +82,8 @@ fun GlassCard(
         val solidModifier = modifier
             .clip(shape)
             .background(solidColor)
-            .focusIndicator(shape)
         if (onClick != null) {
-            Box(modifier = solidModifier.clickable { onClick() }) { content() }
+            Box(modifier = solidModifier.focusIndicator(shape).clickable { onClick() }) { content() }
         } else {
             Box(modifier = solidModifier) { content() }
         }
@@ -150,10 +149,9 @@ fun GlassCard(
         .background(glassBackground)
         .background(specularHighlight)
         .border(width = 1.dp, color = glassBorderColor, shape = shape)
-        .focusIndicator(shape)
 
     if (onClick != null) {
-        Box(modifier = boxModifier.clickable { onClick() }) { content() }
+        Box(modifier = boxModifier.focusIndicator(shape).clickable { onClick() }) { content() }
     } else {
         Box(modifier = boxModifier) { content() }
     }

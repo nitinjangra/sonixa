@@ -2,7 +2,6 @@ package com.pixelpushers.sonixa.ui.nowplaying
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.data.local.dao.SongDao
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.runtime.Immutable
 
 sealed interface NowPlayingUiEvent {
     data class ShowToast(val message: String) : NowPlayingUiEvent
@@ -64,6 +64,9 @@ sealed interface PlayerAction {
         val allSongs: List<SongEntity>,
         val isFirstSync: Boolean,
         val hasActiveSession: Boolean,
+        val activeQueue: List<SongEntity> = emptyList(),
+        val activeIndex: Int = 0,
+        val isPlaying: Boolean = false,
         val resumePlaybackOnStart: Boolean,
         val lastPlayedSongId: Long,
         val lastPlayedPositionMs: Long
@@ -234,7 +237,15 @@ fun playerStateReducer(state: PlayerState, action: PlayerAction): PlayerState {
             )
             if (action.isFirstSync && action.allSongs.isNotEmpty()) {
                 if (action.hasActiveSession) {
-                    // Do not overwrite active session
+                    val activeSong = action.activeQueue.getOrNull(action.activeIndex)
+                    if (activeSong != null) {
+                        newState = newState.copy(
+                            queue = action.activeQueue,
+                            currentIndex = action.activeIndex,
+                            currentSong = activeSong,
+                            isPlaying = action.isPlaying
+                        )
+                    }
                 } else if (action.resumePlaybackOnStart && action.lastPlayedSongId != -1L) {
                     val targetSong = songMap[action.lastPlayedSongId]
                     if (targetSong != null) {
@@ -294,12 +305,18 @@ class NowPlayingViewModel @Inject constructor(
                 }
 
                 val hasActiveSession = musicPlayerManager.currentQueue.isNotEmpty() || musicPlayerManager.mediaController?.currentMediaItem != null
+                val activeQueue = musicPlayerManager.currentQueue
+                val activeIndex = musicPlayerManager.mediaController?.currentMediaItemIndex?.coerceAtLeast(0) ?: 0
+                val isPlaying = musicPlayerManager.mediaController?.isPlaying == true
 
                 dispatch(
                     PlayerAction.SyncDatabaseSongs(
                         allSongs = allSongs,
                         isFirstSync = isFirstSync,
                         hasActiveSession = hasActiveSession,
+                        activeQueue = activeQueue,
+                        activeIndex = activeIndex,
+                        isPlaying = isPlaying,
                         resumePlaybackOnStart = settings?.resumePlaybackOnStart ?: false,
                         lastPlayedSongId = settings?.lastPlayedSongId ?: -1L,
                         lastPlayedPositionMs = settings?.lastPlayedPositionMs ?: 0L
@@ -311,7 +328,7 @@ class NowPlayingViewModel @Inject constructor(
                     val targetSong = songMap[settings.lastPlayedSongId]
                     if (targetSong != null) {
                         val index = allSongs.indexOf(targetSong).coerceAtLeast(0)
-                        musicPlayerManager.playQueue(allSongs, index, settings.lastPlayedPositionMs, playWhenReady = false)
+                        musicPlayerManager.playQueue(allSongs, index, settings.lastPlayedPositionMs, isStartupResume = true)
                     }
                 }
             }
@@ -348,10 +365,11 @@ class NowPlayingViewModel @Inject constructor(
         // Observe queue index transitions from MusicPlayerManager (ExoPlayer auto-advance)
         viewModelScope.launch {
             musicPlayerManager.currentMediaIndex.collect { mediaIndex ->
+                val previousIndex = _playerState.value.currentIndex
                 dispatch(PlayerAction.UpdateQueueIndex(mediaIndex))
                 val state = _playerState.value
                 val currentSong = state.currentSong
-                if (currentSong != null) {
+                if (currentSong != null && mediaIndex != previousIndex) {
                     songDao.incrementPlayCount(currentSong.id)
                 }
             }
