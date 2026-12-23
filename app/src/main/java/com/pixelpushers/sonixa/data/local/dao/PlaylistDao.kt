@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
@@ -14,6 +15,15 @@ interface PlaylistDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylist(playlist: PlaylistEntity): Long
+
+    @Transaction
+    suspend fun createPlaylistWithSongs(name: String, songIds: List<Long>): Long {
+        val playlistId = insertPlaylist(PlaylistEntity(name = name))
+        songIds.forEachIndexed { index, songId ->
+            addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = songId, position = index))
+        }
+        return playlistId
+    }
 
     @Query("DELETE FROM playlists WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: Long)
@@ -29,6 +39,9 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlist_song_cross_ref WHERE playlistId = :playlistId AND songId = :songId")
     suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long)
+
+    @Query("DELETE FROM playlist_song_cross_ref WHERE songId NOT IN (SELECT id FROM songs)")
+    suspend fun deleteOrphanedPlaylistSongCrossRefs()
 
     @Query("""
         SELECT s.* FROM songs s

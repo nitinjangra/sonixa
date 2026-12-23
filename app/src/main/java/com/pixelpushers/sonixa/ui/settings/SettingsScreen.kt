@@ -1,8 +1,10 @@
 package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
+import com.pixelpushers.sonixa.ui.components.focusIndicator
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -451,7 +453,7 @@ fun SettingsScreen(
             val statsSubtitle = "${listeningHours}h total listening • $flacPercentage% FLAC Lossless (${songs.size} tracks)"
             val showListeningStats = matches("Listening Statistics", statsSubtitle)
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.8.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.9.0")
             val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
             val showUpdateNotifications = matches("Update notifications", "Receive notifications when new app releases are found")
             val showUpdateFrequency = matches("Update check frequency", "Frequency: ${settings.updateCheckFrequency.title}")
@@ -1036,7 +1038,7 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.8.0",
+                                    subtitle = "Hi-Res Music Player\nv2.9.0",
                                     onClick = { }
                                 )
                             }
@@ -1116,7 +1118,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.8.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.9.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)
@@ -2141,6 +2143,7 @@ fun SettingsRowClickable(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusIndicator(shape = RoundedCornerShape(12.dp), enabled = enabled)
             .then(pressModifier)
             .clickable(
                 enabled = enabled,
@@ -2193,6 +2196,7 @@ fun SettingsRowSwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusIndicator(shape = RoundedCornerShape(12.dp), enabled = enabled)
             .then(pressModifier)
             .clickable(
                 enabled = enabled,
@@ -3776,6 +3780,7 @@ fun LogDiagnosticsDialog(
     )
 }
 
+@Immutable
 private data class StorageSnapshot(
     val flacSize: Long = 0L,
     val compSize: Long = 0L,
@@ -4010,7 +4015,7 @@ fun UpdateCheckDialog(
 
     LaunchedEffect(checkCount) {
         isChecking = true
-        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.8.0")
+        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.9.0")
         isChecking = false
     }
 
@@ -4407,11 +4412,11 @@ fun CustomGradientBuilderSheet(
     onDismiss: () -> Unit
 ) {
     val presets = listOf(
-        Triple("Neon Cyberpunk", 0xFF00F2FE.toLong(), 0xFF4FACFE.toLong()),
-        Triple("Sunset Horizon", 0xFFFA709A.toLong(), 0xFFFEE140.toLong()),
-        Triple("Emerald Ocean", 0xFF0BA360.toLong(), 0xFF3CBA92.toLong()),
-        Triple("Deep Amethyst", 0xFF8A2387.toLong(), 0xFFE94057.toLong()),
-        Triple("Midnight Gold", 0xFF232526.toLong(), 0xFF414345.toLong())
+        Triple("Neon Cyberpunk", Color(0xFF00F2FE).value.toLong(), Color(0xFF4FACFE).value.toLong()),
+        Triple("Sunset Horizon", Color(0xFFFA709A).value.toLong(), Color(0xFFFEE140).value.toLong()),
+        Triple("Emerald Ocean", Color(0xFF0BA360).value.toLong(), Color(0xFF3CBA92).value.toLong()),
+        Triple("Deep Amethyst", Color(0xFF8A2387).value.toLong(), Color(0xFFE94057).value.toLong()),
+        Triple("Midnight Gold", Color(0xFF232526).value.toLong(), Color(0xFF414345).value.toLong())
     )
 
     ModalBottomSheet(onDismissRequest = onDismiss) {

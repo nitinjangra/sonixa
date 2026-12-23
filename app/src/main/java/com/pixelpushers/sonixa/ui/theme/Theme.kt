@@ -60,6 +60,7 @@ fun SonixaTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
     materialDesignEnabled: Boolean = true,
     materialYouEnabled: Boolean = true,
+    highContrastTextEnabled: Boolean = false,
     dynamicAccentColor: Color? = null,
     secondaryAccentColor: Color? = null,
     content: @Composable () -> Unit
@@ -99,8 +100,22 @@ fun SonixaTheme(
         }
     }
 
+    val colorSchemeWithContrast = if (highContrastTextEnabled) {
+        val contrastOnText = if (isDark) Color.White else Color.Black
+        val contrastMutedText = if (isDark) Color(0xFFE8E8E8) else Color(0xFF171717)
+        finalColorScheme.copy(
+            onBackground = contrastOnText,
+            onSurface = contrastOnText,
+            onSurfaceVariant = contrastMutedText,
+            onPrimaryContainer = contrastOnText,
+            onSecondaryContainer = contrastOnText
+        )
+    } else {
+        finalColorScheme
+    }
+
     MaterialTheme(
-        colorScheme = finalColorScheme,
+        colorScheme = colorSchemeWithContrast,
         typography = Typography,
         content = content
     )

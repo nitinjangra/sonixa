@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.compose.runtime.Immutable
 
 sealed interface NowPlayingUiEvent {
     data class ShowToast(val message: String) : NowPlayingUiEvent
@@ -29,6 +30,7 @@ enum class RepeatMode {
     OFF, ALL, ONE
 }
 
+@Immutable
 data class PlayerState(
     val currentSong: SongEntity? = null,
     val isPlaying: Boolean = false,
@@ -42,6 +44,227 @@ data class PlayerState(
     val queue: List<SongEntity> = emptyList(),
     val currentIndex: Int = 0
 )
+
+sealed interface PlayerAction {
+    data class PlaySong(val song: SongEntity, val playlist: List<SongEntity>) : PlayerAction
+    data class SeekTo(val positionMs: Long) : PlayerAction
+    object ToggleShuffle : PlayerAction
+    object ToggleRepeat : PlayerAction
+    data class StartSleepTimer(val minutes: Int) : PlayerAction
+    object StopSleepTimer : PlayerAction
+    data class TickSleepTimer(val remainingMs: Long) : PlayerAction
+    data class ToggleFavorite(val songId: Long) : PlayerAction
+    data class AddToQueue(val song: SongEntity) : PlayerAction
+    data class RemoveFromQueue(val index: Int) : PlayerAction
+    data class ReorderQueue(val from: Int, val to: Int) : PlayerAction
+    object ClearQueue : PlayerAction
+    data class UpdatePlaybackState(val isPlaying: Boolean, val positionMs: Long, val durationMs: Long) : PlayerAction
+    data class UpdateQueueIndex(val mediaIndex: Int) : PlayerAction
+    data class SyncDatabaseSongs(
+        val allSongs: List<SongEntity>,
+        val isFirstSync: Boolean,
+        val hasActiveSession: Boolean,
+        val activeQueue: List<SongEntity> = emptyList(),
+        val activeIndex: Int = 0,
+        val isPlaying: Boolean = false,
+        val resumePlaybackOnStart: Boolean,
+        val lastPlayedSongId: Long,
+        val lastPlayedPositionMs: Long
+    ) : PlayerAction
+}
+
+fun playerStateReducer(state: PlayerState, action: PlayerAction): PlayerState {
+    return when (action) {
+        is PlayerAction.PlaySong -> {
+            val index = action.playlist.indexOf(action.song).coerceAtLeast(0)
+            state.copy(
+                currentSong = action.song,
+                isPlaying = true,
+                currentPositionMs = 0L,
+                totalDurationMs = action.song.duration,
+                queue = action.playlist,
+                currentIndex = index
+            )
+        }
+        is PlayerAction.SeekTo -> state.copy(currentPositionMs = action.positionMs)
+        is PlayerAction.ToggleShuffle -> {
+            val newShuffle = !state.isShuffleEnabled
+            val newQueue = if (newShuffle && state.queue.isNotEmpty()) {
+                val current = state.currentSong
+                val shuffled = state.queue.shuffled().toMutableList()
+                if (current != null) {
+                    shuffled.remove(current)
+                    shuffled.add(0, current)
+                }
+                shuffled
+            } else {
+                state.queue
+            }
+            val newIndex = if (newQueue.isNotEmpty() && state.currentSong != null) {
+                newQueue.indexOf(state.currentSong).coerceAtLeast(0)
+            } else 0
+            state.copy(
+                isShuffleEnabled = newShuffle,
+                queue = newQueue,
+                currentIndex = newIndex
+            )
+        }
+        is PlayerAction.ToggleRepeat -> {
+            val nextMode = when (state.repeatMode) {
+                RepeatMode.OFF -> RepeatMode.ALL
+                RepeatMode.ALL -> RepeatMode.ONE
+                RepeatMode.ONE -> RepeatMode.OFF
+            }
+            state.copy(
+                repeatMode = nextMode,
+                isRepeatEnabled = nextMode != RepeatMode.OFF
+            )
+        }
+        is PlayerAction.StartSleepTimer -> {
+            if (action.minutes <= 0) {
+                state.copy(
+                    isSleepTimerActive = action.minutes == -1,
+                    sleepTimerRemainingMs = if (action.minutes == -1) -1L else 0L
+                )
+            } else {
+                state.copy(
+                    isSleepTimerActive = true,
+                    sleepTimerRemainingMs = action.minutes * 60 * 1000L
+                )
+            }
+        }
+        is PlayerAction.StopSleepTimer -> state.copy(
+            isSleepTimerActive = false,
+            sleepTimerRemainingMs = 0L
+        )
+        is PlayerAction.TickSleepTimer -> {
+            if (action.remainingMs <= 0) {
+                state.copy(
+                    isPlaying = false,
+                    isSleepTimerActive = false,
+                    sleepTimerRemainingMs = 0L
+                )
+            } else {
+                state.copy(sleepTimerRemainingMs = action.remainingMs)
+            }
+        }
+        is PlayerAction.ToggleFavorite -> {
+            val song = state.currentSong ?: return state
+            if (song.id != action.songId) return state
+            val updatedFavorite = !song.isFavorite
+            val updatedSong = song.copy(isFavorite = updatedFavorite)
+            val updatedQueue = state.queue.map { item ->
+                if (item.id == song.id) item.copy(isFavorite = updatedFavorite) else item
+            }
+            state.copy(
+                currentSong = updatedSong,
+                queue = updatedQueue
+            )
+        }
+        is PlayerAction.AddToQueue -> {
+            val currentQueue = state.queue.toMutableList()
+            if (!currentQueue.contains(action.song)) {
+                currentQueue.add(action.song)
+                state.copy(
+                    queue = currentQueue,
+                    currentSong = state.currentSong ?: action.song
+                )
+            } else state
+        }
+        is PlayerAction.RemoveFromQueue -> {
+            if (action.index !in state.queue.indices) return state
+            val updatedQueue = state.queue.toMutableList()
+            updatedQueue.removeAt(action.index)
+            val newIndex = when {
+                action.index < state.currentIndex -> (state.currentIndex - 1).coerceAtLeast(0)
+                action.index == state.currentIndex -> state.currentIndex.coerceAtMost(updatedQueue.size - 1)
+                else -> state.currentIndex
+            }
+            val newCurrentSong = if (updatedQueue.isNotEmpty()) updatedQueue.getOrNull(newIndex) else null
+            state.copy(
+                queue = updatedQueue,
+                currentIndex = newIndex,
+                currentSong = newCurrentSong
+            )
+        }
+        is PlayerAction.ReorderQueue -> {
+            if (action.from !in state.queue.indices || action.to !in state.queue.indices) return state
+            val updatedQueue = state.queue.toMutableList()
+            val item = updatedQueue.removeAt(action.from)
+            updatedQueue.add(action.to, item)
+            val newCurrentIndex = when {
+                state.currentIndex == action.from -> action.to
+                state.currentIndex in (action.from + 1)..action.to -> state.currentIndex - 1
+                state.currentIndex in action.to until action.from -> state.currentIndex + 1
+                else -> state.currentIndex
+            }.coerceIn(0, updatedQueue.size - 1)
+            val newCurrentSong = updatedQueue.getOrNull(newCurrentIndex)
+            state.copy(
+                queue = updatedQueue,
+                currentIndex = newCurrentIndex,
+                currentSong = newCurrentSong
+            )
+        }
+        is PlayerAction.ClearQueue -> state.copy(
+            queue = emptyList(),
+            currentIndex = 0,
+            currentSong = null,
+            isPlaying = false
+        )
+        is PlayerAction.UpdatePlaybackState -> state.copy(
+            isPlaying = action.isPlaying,
+            currentPositionMs = action.positionMs,
+            totalDurationMs = if (action.durationMs > 0) action.durationMs else state.totalDurationMs
+        )
+        is PlayerAction.UpdateQueueIndex -> {
+            if (state.queue.isNotEmpty() && action.mediaIndex in state.queue.indices && action.mediaIndex != state.currentIndex) {
+                val nextSong = state.queue[action.mediaIndex]
+                state.copy(
+                    currentIndex = action.mediaIndex,
+                    currentSong = nextSong,
+                    totalDurationMs = nextSong.duration,
+                    currentPositionMs = 0L
+                )
+            } else state
+        }
+        is PlayerAction.SyncDatabaseSongs -> {
+            val songMap = action.allSongs.associateBy { it.id }
+            val updatedCurrent = state.currentSong?.let { songMap[it.id] ?: it }
+            val updatedQueue = state.queue.map { song -> songMap[song.id] ?: song }
+            var newState = state.copy(
+                currentSong = updatedCurrent,
+                queue = updatedQueue
+            )
+            if (action.isFirstSync && action.allSongs.isNotEmpty()) {
+                if (action.hasActiveSession) {
+                    val activeSong = action.activeQueue.getOrNull(action.activeIndex)
+                    if (activeSong != null) {
+                        newState = newState.copy(
+                            queue = action.activeQueue,
+                            currentIndex = action.activeIndex,
+                            currentSong = activeSong,
+                            isPlaying = action.isPlaying
+                        )
+                    }
+                } else if (action.resumePlaybackOnStart && action.lastPlayedSongId != -1L) {
+                    val targetSong = songMap[action.lastPlayedSongId]
+                    if (targetSong != null) {
+                        val index = action.allSongs.indexOf(targetSong).coerceAtLeast(0)
+                        newState = newState.copy(
+                            currentSong = targetSong,
+                            isPlaying = false,
+                            currentPositionMs = action.lastPlayedPositionMs,
+                            totalDurationMs = targetSong.duration,
+                            queue = action.allSongs,
+                            currentIndex = index
+                        )
+                    }
+                }
+            }
+            newState
+        }
+    }
+}
 
 @HiltViewModel
 class NowPlayingViewModel @Inject constructor(
@@ -63,6 +286,10 @@ class NowPlayingViewModel @Inject constructor(
         }
     }
 
+    fun dispatch(action: PlayerAction) {
+        _playerState.value = playerStateReducer(_playerState.value, action)
+    }
+
     private var sleepTimerJob: Job? = null
     private var hasRestoredLastPlayed = false
     private var hasAutoStartedTimerOnSession = false
@@ -71,52 +298,38 @@ class NowPlayingViewModel @Inject constructor(
         // Observe database changes so queue and currentSong are always in sync with DB updates
         viewModelScope.launch {
             songDao.getAllSongs().collect { allSongs ->
-                val songMap = allSongs.associateBy { it.id }
-                val current = _playerState.value
-                val missingIds = current.queue.filterNot { songMap.containsKey(it.id) }.map { it.id }
-                if (missingIds.isNotEmpty()) {
-                    musicPlayerManager.purgeMissingSongs(missingIds)
-                }
-
-                val updatedQueue = current.queue.filter { songMap.containsKey(it.id) }.map { song -> songMap[song.id]!! }
-                val updatedCurrent = current.currentSong?.let { songMap[it.id] }
-                val newIndex = if (updatedCurrent != null) {
-                    updatedQueue.indexOf(updatedCurrent).coerceAtLeast(0)
-                } else {
-                    current.currentIndex.coerceAtMost((updatedQueue.size - 1).coerceAtLeast(0))
-                }
-                val finalCurrentSong = updatedCurrent ?: updatedQueue.getOrNull(newIndex)
-
-                if (finalCurrentSong != current.currentSong || updatedQueue != current.queue || newIndex != current.currentIndex) {
-                    _playerState.value = current.copy(
-                        currentSong = finalCurrentSong,
-                        queue = updatedQueue,
-                        currentIndex = newIndex
-                    )
-                }
-
-                // Restore last played song if not loaded yet and settings allow
-                if (!hasRestoredLastPlayed && allSongs.isNotEmpty()) {
+                val settings = try { userSettingsRepository.userSettingsFlow.first() } catch (_: Exception) { null }
+                val isFirstSync = !hasRestoredLastPlayed
+                if (!hasRestoredLastPlayed) {
                     hasRestoredLastPlayed = true
-                    try {
-                        val settings = userSettingsRepository.userSettingsFlow.first()
-                        if (settings.resumePlaybackOnStart && settings.lastPlayedSongId != -1L) {
-                            val targetSong = songMap[settings.lastPlayedSongId]
-                            if (targetSong != null) {
-                                val index = allSongs.indexOf(targetSong).coerceAtLeast(0)
-                                val currentState = _playerState.value
-                                _playerState.value = currentState.copy(
-                                    currentSong = targetSong,
-                                    isPlaying = true,
-                                    currentPositionMs = settings.lastPlayedPositionMs,
-                                    totalDurationMs = targetSong.duration,
-                                    queue = allSongs,
-                                    currentIndex = index
-                                )
-                                musicPlayerManager.playQueue(allSongs, index, settings.lastPlayedPositionMs)
-                            }
-                        }
-                    } catch (_: Exception) {}
+                }
+
+                val hasActiveSession = musicPlayerManager.currentQueue.isNotEmpty() || musicPlayerManager.mediaController?.currentMediaItem != null
+                val activeQueue = musicPlayerManager.currentQueue
+                val activeIndex = musicPlayerManager.mediaController?.currentMediaItemIndex?.coerceAtLeast(0) ?: 0
+                val isPlaying = musicPlayerManager.mediaController?.isPlaying == true
+
+                dispatch(
+                    PlayerAction.SyncDatabaseSongs(
+                        allSongs = allSongs,
+                        isFirstSync = isFirstSync,
+                        hasActiveSession = hasActiveSession,
+                        activeQueue = activeQueue,
+                        activeIndex = activeIndex,
+                        isPlaying = isPlaying,
+                        resumePlaybackOnStart = settings?.resumePlaybackOnStart ?: false,
+                        lastPlayedSongId = settings?.lastPlayedSongId ?: -1L,
+                        lastPlayedPositionMs = settings?.lastPlayedPositionMs ?: 0L
+                    )
+                )
+
+                if (isFirstSync && !hasActiveSession && settings?.resumePlaybackOnStart == true && settings.lastPlayedSongId != -1L) {
+                    val songMap = allSongs.associateBy { it.id }
+                    val targetSong = songMap[settings.lastPlayedSongId]
+                    if (targetSong != null) {
+                        val index = allSongs.indexOf(targetSong).coerceAtLeast(0)
+                        musicPlayerManager.playQueue(allSongs, index, settings.lastPlayedPositionMs, isStartupResume = true)
+                    }
                 }
             }
         }
@@ -136,11 +349,12 @@ class NowPlayingViewModel @Inject constructor(
         // Observe real ExoPlayer playback state from MusicPlayerManager
         viewModelScope.launch {
             musicPlayerManager.playbackState.collect { playbackState ->
-                val current = _playerState.value
-                _playerState.value = current.copy(
-                    isPlaying = playbackState.isPlaying,
-                    currentPositionMs = playbackState.currentPositionMs,
-                    totalDurationMs = if (playbackState.durationMs > 0) playbackState.durationMs else current.totalDurationMs
+                dispatch(
+                    PlayerAction.UpdatePlaybackState(
+                        isPlaying = playbackState.isPlaying,
+                        positionMs = playbackState.currentPositionMs,
+                        durationMs = playbackState.durationMs
+                    )
                 )
                 if (playbackState.isPlaying) {
                     userSettingsRepository.recordListeningTime(500L, notificationRepository)
@@ -151,16 +365,12 @@ class NowPlayingViewModel @Inject constructor(
         // Observe queue index transitions from MusicPlayerManager (ExoPlayer auto-advance)
         viewModelScope.launch {
             musicPlayerManager.currentMediaIndex.collect { mediaIndex ->
+                val previousIndex = _playerState.value.currentIndex
+                dispatch(PlayerAction.UpdateQueueIndex(mediaIndex))
                 val state = _playerState.value
-                if (state.queue.isNotEmpty() && mediaIndex in state.queue.indices && mediaIndex != state.currentIndex) {
-                    val nextSong = state.queue[mediaIndex]
-                    _playerState.value = state.copy(
-                        currentIndex = mediaIndex,
-                        currentSong = nextSong,
-                        totalDurationMs = nextSong.duration,
-                        currentPositionMs = 0L
-                    )
-                    songDao.incrementPlayCount(nextSong.id)
+                val currentSong = state.currentSong
+                if (currentSong != null && mediaIndex != previousIndex) {
+                    songDao.incrementPlayCount(currentSong.id)
                 }
             }
         }
@@ -168,16 +378,7 @@ class NowPlayingViewModel @Inject constructor(
 
     fun playSong(song: SongEntity, playlist: List<SongEntity> = listOf(song)) {
         val index = playlist.indexOf(song).coerceAtLeast(0)
-        val currentState = _playerState.value
-        _playerState.value = currentState.copy(
-            currentSong = song,
-            isPlaying = true,
-            currentPositionMs = 0L,
-            totalDurationMs = song.duration,
-            queue = playlist,
-            currentIndex = index
-        )
-
+        dispatch(PlayerAction.PlaySong(song, playlist))
         musicPlayerManager.playQueue(playlist, index)
 
         viewModelScope.launch {
@@ -196,7 +397,7 @@ class NowPlayingViewModel @Inject constructor(
 
     fun seekTo(positionMs: Long) {
         musicPlayerManager.seekTo(positionMs)
-        _playerState.value = _playerState.value.copy(currentPositionMs = positionMs)
+        dispatch(PlayerAction.SeekTo(positionMs))
     }
 
     fun skipToNext() {
@@ -208,85 +409,36 @@ class NowPlayingViewModel @Inject constructor(
     }
 
     fun toggleShuffle() {
+        dispatch(PlayerAction.ToggleShuffle)
         val state = _playerState.value
-        val newShuffle = !state.isShuffleEnabled
-        val newQueue = if (newShuffle && state.queue.isNotEmpty()) {
-            val current = state.currentSong
-            val shuffled = state.queue.shuffled().toMutableList()
-            if (current != null) {
-                shuffled.remove(current)
-                shuffled.add(0, current)
-            }
-            shuffled
-        } else {
-            state.queue
-        }
-        val newIndex = if (newQueue.isNotEmpty() && state.currentSong != null) {
-            newQueue.indexOf(state.currentSong).coerceAtLeast(0)
-        } else 0
-
-        _playerState.value = state.copy(
-            isShuffleEnabled = newShuffle,
-            queue = newQueue,
-            currentIndex = newIndex
-        )
-
-        if (newQueue.isNotEmpty()) {
-            musicPlayerManager.playQueue(newQueue, newIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
+        if (state.queue.isNotEmpty()) {
+            musicPlayerManager.playQueue(state.queue, state.currentIndex, state.currentPositionMs, playWhenReady = state.isPlaying)
         }
     }
 
     fun toggleRepeat() {
-        val state = _playerState.value
-        val nextMode = when (state.repeatMode) {
-            RepeatMode.OFF -> RepeatMode.ALL
-            RepeatMode.ALL -> RepeatMode.ONE
-            RepeatMode.ONE -> RepeatMode.OFF
-        }
-        _playerState.value = state.copy(
-            repeatMode = nextMode,
-            isRepeatEnabled = nextMode != RepeatMode.OFF
-        )
+        dispatch(PlayerAction.ToggleRepeat)
     }
 
     fun stopSleepTimer() {
         sleepTimerJob?.cancel()
-        _playerState.value = _playerState.value.copy(
-            isSleepTimerActive = false,
-            sleepTimerRemainingMs = 0L
-        )
+        dispatch(PlayerAction.StopSleepTimer)
     }
 
     fun startSleepTimer(minutes: Int) {
         sleepTimerJob?.cancel()
-        if (minutes <= 0) {
-            _playerState.value = _playerState.value.copy(
-                isSleepTimerActive = minutes == -1,
-                sleepTimerRemainingMs = if (minutes == -1) -1L else 0L
-            )
-            return
-        }
+        dispatch(PlayerAction.StartSleepTimer(minutes))
+        if (minutes <= 0) return
 
         val totalMs = minutes * 60 * 1000L
-        _playerState.value = _playerState.value.copy(
-            isSleepTimerActive = true,
-            sleepTimerRemainingMs = totalMs
-        )
-
         sleepTimerJob = viewModelScope.launch {
             var remaining = totalMs
             while (remaining > 0) {
                 delay(1000)
                 remaining -= 1000
-                _playerState.value = _playerState.value.copy(
-                    sleepTimerRemainingMs = remaining.coerceAtLeast(0L)
-                )
+                dispatch(PlayerAction.TickSleepTimer(remaining.coerceAtLeast(0L)))
             }
-            _playerState.value = _playerState.value.copy(
-                isPlaying = false,
-                isSleepTimerActive = false,
-                sleepTimerRemainingMs = 0L
-            )
+            dispatch(PlayerAction.TickSleepTimer(0L))
             musicPlayerManager.togglePlayPause()
         }
     }
@@ -296,80 +448,31 @@ class NowPlayingViewModel @Inject constructor(
         viewModelScope.launch {
             val updatedFavorite = !song.isFavorite
             songDao.setFavorite(song.id, updatedFavorite)
-            val updatedSong = song.copy(isFavorite = updatedFavorite)
-            val updatedQueue = _playerState.value.queue.map { item ->
-                if (item.id == song.id) item.copy(isFavorite = updatedFavorite) else item
-            }
-            _playerState.value = _playerState.value.copy(
-                currentSong = updatedSong,
-                queue = updatedQueue
-            )
+            dispatch(PlayerAction.ToggleFavorite(song.id))
         }
     }
 
     fun addToQueue(song: SongEntity) {
-        val state = _playerState.value
-        val currentQueue = state.queue.toMutableList()
-        if (!currentQueue.contains(song)) {
-            currentQueue.add(song)
-            _playerState.value = state.copy(
-                queue = currentQueue,
-                currentSong = state.currentSong ?: song
-            )
-        }
+        dispatch(PlayerAction.AddToQueue(song))
     }
 
     fun removeFromQueue(index: Int) {
         val state = _playerState.value
         if (index !in state.queue.indices) return
-        val updatedQueue = state.queue.toMutableList()
-        updatedQueue.removeAt(index)
-        val newIndex = when {
-            index < state.currentIndex -> (state.currentIndex - 1).coerceAtLeast(0)
-            index == state.currentIndex -> state.currentIndex.coerceAtMost(updatedQueue.size - 1)
-            else -> state.currentIndex
-        }
-        val newCurrentSong = if (updatedQueue.isNotEmpty()) updatedQueue.getOrNull(newIndex) else null
-        _playerState.value = state.copy(
-            queue = updatedQueue,
-            currentIndex = newIndex,
-            currentSong = newCurrentSong
-        )
-        musicPlayerManager.removeItemFromQueue(index, updatedQueue)
+        dispatch(PlayerAction.RemoveFromQueue(index))
+        musicPlayerManager.removeItemFromQueue(index, _playerState.value.queue)
     }
 
     fun reorderQueue(from: Int, to: Int) {
         val state = _playerState.value
         if (from !in state.queue.indices || to !in state.queue.indices) return
-        val updatedQueue = state.queue.toMutableList()
-        val item = updatedQueue.removeAt(from)
-        updatedQueue.add(to, item)
-
-        val newCurrentIndex = when {
-            state.currentIndex == from -> to
-            state.currentIndex in (from + 1)..to -> state.currentIndex - 1
-            state.currentIndex in to until from -> state.currentIndex + 1
-            else -> state.currentIndex
-        }.coerceIn(0, updatedQueue.size - 1)
-
-        val newCurrentSong = updatedQueue.getOrNull(newCurrentIndex)
-
-        _playerState.value = state.copy(
-            queue = updatedQueue,
-            currentIndex = newCurrentIndex,
-            currentSong = newCurrentSong
-        )
-        musicPlayerManager.moveQueueItem(from, to, updatedQueue)
+        dispatch(PlayerAction.ReorderQueue(from, to))
+        musicPlayerManager.moveQueueItem(from, to, _playerState.value.queue)
         notificationRepository.showOsd("🔄 Queue reordered")
     }
 
     fun clearQueue() {
-        _playerState.value = _playerState.value.copy(
-            queue = emptyList(),
-            currentIndex = 0,
-            currentSong = null,
-            isPlaying = false
-        )
+        dispatch(PlayerAction.ClearQueue)
         musicPlayerManager.mediaController?.stop()
         musicPlayerManager.mediaController?.clearMediaItems()
     }

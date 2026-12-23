@@ -278,6 +278,7 @@ class SettingsViewModel @Inject constructor(
     fun purgeLibraryAndPlaylists(onResult: (Int) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                playlistDao.deleteOrphanedPlaylistSongCrossRefs()
                 val existingSongs = songDao.getAllSongsList()
                 val allPlaylists = playlistDao.getAllPlaylists().first()
                 val missingSongIds = mutableListOf<Long>()
@@ -294,6 +295,7 @@ class SettingsViewModel @Inject constructor(
                 }
 
                 musicPlayerManager.purgeMissingSongs(missingSongIds)
+                playlistDao.deleteOrphanedPlaylistSongCrossRefs()
 
                 withContext(Dispatchers.Main) {
                     notificationRepository.addNotification(
@@ -390,6 +392,8 @@ class SettingsViewModel @Inject constructor(
                 blue = random.nextFloat() * 0.7f + 0.3f,
                 alpha = 1f
             )
+            settingsRepository.setCustomPrimaryColor(null)
+            settingsRepository.setCustomSecondaryColor(null)
             settingsRepository.setCustomThemeColor(color.value.toLong())
             settingsRepository.setMatchAlbumColors(false)
         }

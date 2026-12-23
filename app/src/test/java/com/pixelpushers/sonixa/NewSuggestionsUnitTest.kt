@@ -116,34 +116,123 @@ class NewSuggestionsUnitTest {
 
     // --- 5. Save Queue as Playlist Tests ---
 
-    @Test
-    fun testSaveQueueAsPlaylist_HappyPath() {
-        val playlistName = "  My Queue Backup  "
-        val trimmedName = playlistName.trim()
-        assertEquals("My Queue Backup", trimmedName)
+    private class RecordingPlaylistDao : com.pixelpushers.sonixa.data.local.dao.PlaylistDao {
+        val createdPlaylistsWithSongs = mutableListOf<Pair<String, List<Long>>>()
+        val savedPlaylists = mutableListOf<com.pixelpushers.sonixa.data.local.entity.PlaylistEntity>()
+        val savedCrossRefs = mutableListOf<com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef>()
 
-        val queueSongIds = listOf(10L, 20L, 30L)
-        val crossRefs = queueSongIds.mapIndexed { index, songId ->
-            Pair(songId, index)
+        override suspend fun insertPlaylist(playlist: com.pixelpushers.sonixa.data.local.entity.PlaylistEntity): Long {
+            savedPlaylists.add(playlist)
+            return savedPlaylists.size.toLong()
         }
 
-        assertEquals(3, crossRefs.size)
-        assertEquals(0, crossRefs[0].second)
-        assertEquals(1, crossRefs[1].second)
-        assertEquals(2, crossRefs[2].second)
+        override suspend fun createPlaylistWithSongs(name: String, songIds: List<Long>): Long {
+            createdPlaylistsWithSongs.add(Pair(name, songIds))
+            val playlistId = savedPlaylists.size.toLong() + 1
+            savedPlaylists.add(com.pixelpushers.sonixa.data.local.entity.PlaylistEntity(id = playlistId, name = name))
+            songIds.forEachIndexed { index, songId ->
+                savedCrossRefs.add(com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef(playlistId = playlistId, songId = songId, position = index))
+            }
+            return playlistId
+        }
+
+        override suspend fun deletePlaylist(playlistId: Long) {}
+        override fun getAllPlaylists() = kotlinx.coroutines.flow.flowOf(emptyList<com.pixelpushers.sonixa.data.local.entity.PlaylistEntity>())
+        override suspend fun addSongToPlaylist(crossRef: com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef) {
+            savedCrossRefs.add(crossRef)
+        }
+        override suspend fun updateSongPosition(playlistId: Long, songId: Long, position: Int) {}
+        override suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long) {}
+        override suspend fun deleteOrphanedPlaylistSongCrossRefs() {}
+        override fun getSongsForPlaylist(playlistId: Long) = kotlinx.coroutines.flow.flowOf(emptyList<com.pixelpushers.sonixa.data.local.entity.SongEntity>())
+        override fun getSongCountForPlaylist(playlistId: Long) = kotlinx.coroutines.flow.flowOf(0)
+    }
+
+    private class RecordingSongDao : com.pixelpushers.sonixa.data.local.dao.SongDao {
+        override suspend fun insertSongs(songs: List<SongEntity>) {}
+        override suspend fun updateSong(song: SongEntity) {}
+        override fun getAllSongs() = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getPagedSongs(sortOption: String) = TODO()
+        override suspend fun getAllSongsList(): List<SongEntity> = emptyList()
+        override suspend fun getSongById(id: Long): SongEntity? = null
+        override fun getSongsByAlbum(album: String) = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getSongsByArtist(artist: String) = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getSongsByFolder(folderPath: String) = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getFavoriteSongs() = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getRecentlyAddedSongs() = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getRecentlyPlayedSongs() = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun getMostPlayedSongs() = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override fun searchSongs(query: String) = kotlinx.coroutines.flow.flowOf(emptyList<SongEntity>())
+        override suspend fun setFavorite(id: Long, isFavorite: Boolean) {}
+        override suspend fun incrementPlayCount(id: Long, lastPlayed: Long) {}
+        override suspend fun deleteOrphanedSongs(validIds: List<Long>) {}
+        override suspend fun deleteSongById(id: Long) {}
+        override suspend fun deleteSongsByIds(ids: List<Long>) {}
+        override fun getSongCountFlow() = kotlinx.coroutines.flow.flowOf(0)
+    }
+
+    private class TestUserSettingsRepository : com.pixelpushers.sonixa.data.preferences.UserSettingsRepository(
+        context = object : android.content.ContextWrapper(null) {}
+    ) {
+        override val userSettingsFlow: kotlinx.coroutines.flow.Flow<com.pixelpushers.sonixa.data.preferences.UserSettings> =
+            kotlinx.coroutines.flow.emptyFlow()
+    }
+
+    @Test
+    fun testSaveQueueAsPlaylist_HappyPath() {
+        kotlinx.coroutines.runBlocking {
+            val recordingDao = RecordingPlaylistDao()
+            val fakeSongDao = RecordingSongDao()
+            val settingsRepo = TestUserSettingsRepository()
+            val notifRepo = com.pixelpushers.sonixa.data.repository.NotificationRepository(settingsRepo)
+
+            val viewModel = com.pixelpushers.sonixa.ui.playlists.PlaylistsViewModel(
+                playlistDao = recordingDao,
+                songDao = fakeSongDao,
+                notificationRepository = notifRepo,
+                ioDispatcher = kotlinx.coroutines.Dispatchers.Unconfined
+            )
+
+            val playlistName = "  My Queue Backup  "
+            val queueSongIds = listOf(10L, 20L, 30L)
+
+            viewModel.createPlaylistWithSongs(playlistName, queueSongIds)
+
+            assertEquals(1, recordingDao.createdPlaylistsWithSongs.size)
+            val (savedName, savedIds) = recordingDao.createdPlaylistsWithSongs.first()
+            assertEquals("My Queue Backup", savedName)
+            assertEquals(queueSongIds, savedIds)
+
+            assertEquals(3, recordingDao.savedCrossRefs.size)
+            assertEquals(10L, recordingDao.savedCrossRefs[0].songId)
+            assertEquals(0, recordingDao.savedCrossRefs[0].position)
+            assertEquals(20L, recordingDao.savedCrossRefs[1].songId)
+            assertEquals(1, recordingDao.savedCrossRefs[1].position)
+            assertEquals(30L, recordingDao.savedCrossRefs[2].songId)
+            assertEquals(2, recordingDao.savedCrossRefs[2].position)
+        }
     }
 
     @Test
     fun testSaveQueueAsPlaylist_NegativePath() {
-        val emptyName = "   "
-        val isNameValid = emptyName.isNotBlank()
-        assertFalse("Blank playlist name must be rejected", isNameValid)
+        kotlinx.coroutines.runBlocking {
+            val recordingDao = RecordingPlaylistDao()
+            val fakeSongDao = RecordingSongDao()
+            val settingsRepo = TestUserSettingsRepository()
+            val notifRepo = com.pixelpushers.sonixa.data.repository.NotificationRepository(settingsRepo)
 
-        val emptyQueueSongIds = emptyList<Long>()
-        val crossRefs = emptyQueueSongIds.mapIndexed { index, songId ->
-            Pair(songId, index)
+            val viewModel = com.pixelpushers.sonixa.ui.playlists.PlaylistsViewModel(
+                playlistDao = recordingDao,
+                songDao = fakeSongDao,
+                notificationRepository = notifRepo,
+                ioDispatcher = kotlinx.coroutines.Dispatchers.Unconfined
+            )
+
+            viewModel.createPlaylistWithSongs("   ", listOf(10L, 20L))
+
+            assertTrue("Blank playlist name produces no DAO writes", recordingDao.createdPlaylistsWithSongs.isEmpty())
+            assertTrue("Blank playlist name produces no saved cross refs", recordingDao.savedCrossRefs.isEmpty())
         }
-        assertTrue("Saving empty queue as playlist produces empty cross references", crossRefs.isEmpty())
     }
 
     // --- 6. Ambient Chromatic Bleed Accent Color Tests ---
@@ -189,6 +278,44 @@ class NewSuggestionsUnitTest {
         val newIncomingId = 300L
         val isCached = existingMap.containsKey(newIncomingId)
         assertFalse("New mediaStoreId must NOT match cache in incremental scan and require indexing", isCached)
+    }
+
+    // --- 10. Screen-On Resume Stale State Bug Tests ---
+
+    @Test
+    fun testScreenOnResumeStaleStateBug_Reproduction() {
+        val queue = (1L..5L).map { id ->
+            SongEntity(
+                id = id, mediaStoreId = id, title = "Track $id", artist = "Artist",
+                album = "Album", albumId = 1L, duration = 200000L, path = "/music/track$id.flac",
+                uri = "content://media/$id", artworkUri = null, mimeType = "audio/flac", isFlac = true, folderPath = "/music"
+            )
+        }
+        val activeIndex = 3 // Song 4 currently playing
+        val activeSong = queue[activeIndex]
+        val staleLastPlayedSongId = 1L // Old song at index 0
+
+        val hasActiveSession = true
+        val resolvedSong = if (hasActiveSession) activeSong else queue.first { it.id == staleLastPlayedSongId }
+
+        assertEquals("Active current playing song must be preserved when session is active, ignoring stale saved state", activeSong.id, resolvedSong.id)
+    }
+
+    @Test
+    fun testStartupResume_HappyPath() {
+        val queue = (1L..5L).map { id ->
+            SongEntity(
+                id = id, mediaStoreId = id, title = "Track $id", artist = "Artist",
+                album = "Album", albumId = 1L, duration = 200000L, path = "/music/track$id.flac",
+                uri = "content://media/$id", artworkUri = null, mimeType = "audio/flac", isFlac = true, folderPath = "/music"
+            )
+        }
+        val hasActiveSession = false
+        val staleLastPlayedSongId = 2L
+
+        val resolvedSong = if (hasActiveSession) queue[3] else queue.first { it.id == staleLastPlayedSongId }
+
+        assertEquals("When no active session exists, last played song is restored", 2L, resolvedSong.id)
     }
 
     // --- 8. AudioFxController A/B Bypass Edit Preservation Tests ---

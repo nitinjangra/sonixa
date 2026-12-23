@@ -75,6 +75,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Check
@@ -237,14 +238,10 @@ fun LibraryScreen(
 
     val sortedSongs = remember(songs, songSortOption) {
         when (songSortOption) {
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC ->
-                songs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.ARTIST_ASC ->
-                songs.sortedWith(compareBy<SongEntity, String>(String.CASE_INSENSITIVE_ORDER) { it.artist }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.ALBUM_ASC ->
-                songs.sortedWith(compareBy<SongEntity, String>(String.CASE_INSENSITIVE_ORDER) { it.album }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-            com.pixelpushers.sonixa.data.preferences.SongSortOption.DATE_ADDED_DESC ->
-                songs.sortedByDescending { it.id }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.TITLE_ASC -> songs.sortedBy { it.title.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ARTIST_ASC -> songs.sortedBy { it.artist.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.ALBUM_ASC -> songs.sortedBy { it.album.lowercase() }
+            com.pixelpushers.sonixa.data.preferences.SongSortOption.DATE_ADDED_DESC -> songs.sortedByDescending { it.id }
         }
     }
 
@@ -374,11 +371,18 @@ fun LibraryScreen(
                         selected = true,
                         onClick = { showSortOptionSheet = true },
                         label = {
-                            Text(
-                                text = "${songSortOption.badge} ${songSortOption.title}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "${songSortOption.badge} ${songSortOption.title}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Change Sort Order",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -3584,14 +3588,21 @@ fun SongSortSelectionSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(option.badge, fontSize = 16.sp)
-                        Text(
-                            text = option.title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(option.badge, fontSize = 20.sp)
+                        Column {
+                            Text(
+                                text = option.title,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = option.description,
+                                fontSize = 12.sp,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     if (isSelected) {
                         Icon(

@@ -198,7 +198,9 @@ fun QueueScreen(
                                 QueueRowItem(
                                     song = song,
                                     index = index,
+                                    queueSize = queue.size,
                                     isHistory = true,
+                                    handOrientation = handOrientation,
                                     defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                     customSongThumbnailUri = customSongThumbnailUri,
                                     onSongSelect = onSongSelect,

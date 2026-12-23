@@ -141,7 +141,14 @@ fun PlaylistsScreen(
 
     var selectedPlaylistEntity by remember { mutableStateOf<PlaylistEntity?>(null) }
     var selectedAutoPlaylistTitle by remember { mutableStateOf<String?>(null) }
-    var selectedAutoPlaylistSongs by remember { mutableStateOf<List<SongEntity>>(emptyList()) }
+
+    val autoPlaylistSongs = when (selectedAutoPlaylistTitle) {
+        "Favorites" -> favorites
+        "Recently Played" -> recentlyPlayed
+        "Most Played" -> mostPlayed
+        "Recently Added" -> recentlyAdded
+        else -> emptyList()
+    }
 
     val customPlaylistSongs = selectedPlaylistEntity?.let { playlist ->
         remember(playlist.id) { getSongsForPlaylist(playlist.id) }.collectAsState(initial = emptyList()).value
@@ -305,7 +312,6 @@ fun PlaylistsScreen(
                             badgeColor = Color(0xFFF05365),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Favorites"
-                                selectedAutoPlaylistSongs = favorites
                             }
                         )
                     }
@@ -318,7 +324,6 @@ fun PlaylistsScreen(
                             badgeColor = Color(0xFF6C7B95),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Recently Played"
-                                selectedAutoPlaylistSongs = recentlyPlayed
                             }
                         )
                     }
@@ -331,7 +336,6 @@ fun PlaylistsScreen(
                             badgeColor = Color(0xFF10B981),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Most Played"
-                                selectedAutoPlaylistSongs = mostPlayed
                             }
                         )
                     }
@@ -344,7 +348,6 @@ fun PlaylistsScreen(
                             badgeColor = Color(0xFF8B5CF6),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Recently Added"
-                                selectedAutoPlaylistSongs = recentlyAdded
                             }
                         )
                     }
@@ -412,7 +415,6 @@ fun PlaylistsScreen(
                             borderColor = Color(0xFF4A2033),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Favorites"
-                                selectedAutoPlaylistSongs = favorites
                             }
                         )
                     }
@@ -427,7 +429,6 @@ fun PlaylistsScreen(
                             borderColor = Color(0xFF313740),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Recently Played"
-                                selectedAutoPlaylistSongs = recentlyPlayed
                             }
                         )
                     }
@@ -442,7 +443,6 @@ fun PlaylistsScreen(
                             borderColor = Color(0xFF1E4235),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Most Played"
-                                selectedAutoPlaylistSongs = mostPlayed
                             }
                         )
                     }
@@ -457,7 +457,6 @@ fun PlaylistsScreen(
                             borderColor = Color(0xFF342E59),
                             onClick = {
                                 selectedAutoPlaylistTitle = "Recently Added"
-                                selectedAutoPlaylistSongs = recentlyAdded
                             }
                         )
                     }
@@ -590,7 +589,7 @@ fun PlaylistsScreen(
         selectedAutoPlaylistTitle?.let { title ->
             PlaylistDetailOverlay(
                 title = title,
-                songs = selectedAutoPlaylistSongs,
+                songs = autoPlaylistSongs,
                 playlistEntity = null,
                 allSongs = allSongs,
                 currentPlayingSongId = currentPlayingSongId,

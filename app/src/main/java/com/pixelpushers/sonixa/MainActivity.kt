@@ -217,6 +217,7 @@ class MainActivity : ComponentActivity() {
                 appTheme = settings.theme,
                 materialDesignEnabled = settings.materialDesignEnabled,
                 materialYouEnabled = settings.materialYouEnabled,
+                highContrastTextEnabled = settings.highContrastTextEnabled,
                 dynamicAccentColor = settings.customPrimaryColor?.let { Color(it.toULong()) } ?: settings.customThemeColor?.let { Color(it.toULong()) },
                 secondaryAccentColor = settings.customSecondaryColor?.let { Color(it.toULong()) }
             ) {
@@ -778,50 +779,6 @@ fun MainAppContent(
                     }
                 }
 
-                // Global Glassmorphic OSD HUD Pill
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = osdMessage != null,
-                    enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
-                    exit = fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)),
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(bottom = 140.dp)
-                ) {
-                    osdMessage?.let { text ->
-                        Surface(
-                            shape = RoundedCornerShape(28.dp),
-                            color = Color.Black.copy(alpha = 0.82f),
-                            shadowElevation = 12.dp,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = when {
-                                        text.contains("Favorite", true) -> Icons.Default.Favorite
-                                        text.contains("Shuffle", true) -> Icons.Default.Shuffle
-                                        text.contains("Repeat", true) -> Icons.Default.Repeat
-                                        text.contains("Playlist", true) -> Icons.AutoMirrored.Filled.PlaylistAdd
-                                        else -> Icons.Default.Info
-                                    },
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = text,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // Fullscreen Congratulation Banner on Initial Scan Completion (2 seconds with glassmorphic settings)
                 CongratulationBanner(
                     visible = showCongratulationBanner,
@@ -1025,6 +982,50 @@ fun MainAppContent(
                         },
                         onDismiss = { showAddToPlaylistSheet = false }
                     )
+                }
+
+                // Global Glassmorphic OSD HUD Pill
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = osdMessage != null,
+                    enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
+                    exit = fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(bottom = 140.dp)
+                ) {
+                    osdMessage?.let { text ->
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = Color.Black.copy(alpha = 0.82f),
+                            shadowElevation = 12.dp,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        text.contains("Favorite", true) -> Icons.Default.Favorite
+                                        text.contains("Shuffle", true) -> Icons.Default.Shuffle
+                                        text.contains("Repeat", true) -> Icons.Default.Repeat
+                                        text.contains("Playlist", true) -> Icons.AutoMirrored.Filled.PlaylistAdd
+                                        else -> Icons.Default.Info
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = text,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
