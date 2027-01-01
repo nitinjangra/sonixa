@@ -41,7 +41,7 @@ class ChangelogTest {
                 }
             } else if (state.currentVersionCode > state.lastSeenVersionCode) {
                 showChangelog = true
-                notifTitle = "Sonixa v2.8.0 is updated successfully"
+                notifTitle = "Sonixa v2.9.0 is updated successfully"
                 newCode = state.currentVersionCode
             }
         }
@@ -57,9 +57,9 @@ class ChangelogTest {
     fun testChangelogProviderReturnsLatestReleaseNotes() {
         val latest = ChangelogProvider.getLatest()
         assertNotNull("Latest release notes should not be null", latest)
-        assertEquals("2.8.0", latest.versionName)
-        assertEquals(10, latest.versionCode)
-        assertTrue("Highlights should contain Ambient Bleed", latest.highlightBadges.contains("Ambient Bleed"))
+        assertEquals("2.9.0", latest.versionName)
+        assertEquals(11, latest.versionCode)
+        assertTrue("Highlights should contain MVI Reducer", latest.highlightBadges.contains("MVI Reducer"))
     }
 
     @Test

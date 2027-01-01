@@ -75,6 +75,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Check
@@ -161,7 +162,7 @@ fun LibraryScreen(
     currentPlayingSongId: Long?,
     notifications: List<AppNotification>,
     playlists: List<PlaylistEntity> = emptyList(),
-    onSongClick: (SongEntity) -> Unit,
+    onSongClick: (SongEntity, List<SongEntity>) -> Unit,
     onPlayAll: (List<SongEntity>) -> Unit,
     onShuffleAll: (List<SongEntity>) -> Unit,
     onClearNotifications: () -> Unit,
@@ -370,11 +371,18 @@ fun LibraryScreen(
                         selected = true,
                         onClick = { showSortOptionSheet = true },
                         label = {
-                            Text(
-                                text = "${songSortOption.badge} ${songSortOption.title}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "${songSortOption.badge} ${songSortOption.title}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Change Sort Order",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -854,7 +862,7 @@ fun LibraryScreen(
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
                             onSelectToggle = toggleSelectSong,
-                            onSongClick = onSongClick,
+                            onSongClick = { song -> onSongClick(song, sortedSongs) },
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
                             defaultSongThumbnailIndex = defaultSongThumbnailIndex,
@@ -868,7 +876,7 @@ fun LibraryScreen(
                             isSelectable = isBulkSelectActive,
                             selectedSongIds = selectedSongIds,
                             onSelectToggle = toggleSelectSong,
-                            onSongClick = onSongClick,
+                            onSongClick = { song -> onSongClick(song, sortedSongs) },
                             onRescanMusic = onRescanMusic,
                             onChooseFolders = onChooseFolders,
                             defaultSongThumbnailIndex = defaultSongThumbnailIndex,
@@ -1167,7 +1175,7 @@ fun LibraryScreen(
                                     isPlaying = song.id == currentPlayingSongId,
                                     defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                     customSongThumbnailUri = customSongThumbnailUri,
-                                    onClick = { onSongClick(song) }
+                                    onClick = { onSongClick(song, albumSongs) }
                                 )
                             }
                         }
@@ -1291,7 +1299,7 @@ fun LibraryScreen(
                                     isPlaying = song.id == currentPlayingSongId,
                                     defaultSongThumbnailIndex = defaultSongThumbnailIndex,
                                     customSongThumbnailUri = customSongThumbnailUri,
-                                    onClick = { onSongClick(song) }
+                                    onClick = { onSongClick(song, artistSongs) }
                                 )
                             }
                         }
@@ -1412,7 +1420,7 @@ fun LibraryScreen(
                                 SongRowItem(
                                     song = song,
                                     isPlaying = song.id == currentPlayingSongId,
-                                    onClick = { onSongClick(song) }
+                                    onClick = { onSongClick(song, folderSongs) }
                                 )
                             }
                         }
@@ -3536,7 +3544,7 @@ fun LibraryScreenPreview() {
             ),
             currentPlayingSongId = 1L,
             notifications = emptyList(),
-            onSongClick = {},
+            onSongClick = { _, _ -> },
             onPlayAll = {},
             onShuffleAll = {},
             onClearNotifications = {}
@@ -3580,14 +3588,21 @@ fun SongSortSelectionSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(option.badge, fontSize = 16.sp)
-                        Text(
-                            text = option.title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(option.badge, fontSize = 20.sp)
+                        Column {
+                            Text(
+                                text = option.title,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = option.description,
+                                fontSize = 12.sp,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     if (isSelected) {
                         Icon(

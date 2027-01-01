@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Primary SEO Meta Tags -->
+  <title>Sonixa – Open Source Android Music Player | Offline Hi-Fi Audio</title>
+  <meta name="title" content="Sonixa – Open Source Android Music Player | Offline Hi-Fi Audio" />
+  <meta name="description" content="Sonixa is a modern, open-source Android music player built with Kotlin and Jetpack Compose. Enjoy offline music playback, FLAC and high-resolution audio, 5-band equalizer, synced lyrics, and a beautiful Material 3 Liquid Glass UI." />
+  <meta name="keywords" content="Sonixa music player, open source Android music player, offline music player Android, Android music player with equalizer, Hi-Fi music player Android, FLAC music player Android, Jetpack Compose music player, privacy focused music player, local music player Android" />
+  <meta name="author" content="Nitin Jangra" />
+  <meta name="robots" content="index, follow" />
+  <meta name="google-site-verification" content="google4e5c873ce16f8a39" />
+  <link rel="canonical" href="https://nitinjangra.github.io/sonixa/" />
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nitinjangra.github.io/sonixa/" />
+  <meta property="og:title" content="Sonixa – Open Source Android Music Player | Offline Hi-Fi Audio" />
+  <meta property="og:description" content="Sonixa is a modern, open-source Android music player built with Kotlin and Jetpack Compose. Offline FLAC playback, 5-band equalizer, synced LRC lyrics, and Liquid Glass UI." />
+  <meta property="og:image" content="https://nitinjangra.github.io/sonixa/assets/app_logo.png" />
+
+  <!-- Twitter -->
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="https://nitinjangra.github.io/sonixa/" />
+  <meta property="twitter:title" content="Sonixa – Open Source Android Music Player" />
+  <meta property="twitter:description" content="Offline Hi-Fi audio player for Android built with Jetpack Compose. High-res FLAC playback, 5-band EQ, synced lyrics, and Liquid Glass UI." />
+  <meta property="twitter:image" content="https://nitinjangra.github.io/sonixa/assets/app_logo.png" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="assets/app_logo.png" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Structured Data JSON-LD for Google Indexing -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Sonixa",
+    "operatingSystem": "Android (Android 8.0+ / SDK 26+)",
+    "applicationCategory": "MultimediaApplication",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "Sonixa is a modern, open-source Android music player built with Kotlin and Jetpack Compose. Enjoy offline music playback, FLAC and high-resolution audio, customizable 5-band equalizer, playlists, and a beautiful Material 3 Liquid Glass UI.",
+    "downloadUrl": "https://github.com/nitinjangra/sonixa/releases",
+    "softwareVersion": "2.8.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "Nitin Jangra",
+      "url": "https://github.com/nitinjangra"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-dark: #0b0d12;
+      --bg-card: rgba(255, 255, 255, 0.035);
+      --bg-card-hover: rgba(255, 255, 255, 0.065);
+      --border-card: rgba(255, 255, 255, 0.08);
+      --accent-primary: #00f2fe;
+      --accent-secondary: #4facfe;
+      --accent-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-sub: #6b7280;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      --shadow-glow: 0 0 40px rgba(0, 242, 254, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(0, 242, 254, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(79, 172, 254, 0.08) 0%, transparent 40%);
+      background-attachment: fixed;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      background: rgba(11, 13, 18, 0.75);
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    .nav-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.5px;
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 242, 254, 0.3);
+    }
+
+    .brand span.badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--accent-primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      letter-spacing: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-primary);
+    }
+
+    .btn-github {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      padding: 8px 16px;
+      border-radius: 100px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    .btn-github:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(0, 242, 254, 0.4);
+      transform: translateY(-2px);
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 242, 254, 0.08);
+      border: 1px solid rgba(0, 242, 254, 0.25);
+      color: var(--accent-primary);
+      padding: 6px 16px;
+      border-radius: 100px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      margin-bottom: 20px;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero h1 span.gradient-text {
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p.subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto 36px;
+      font-weight: 500;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent-gradient);
+      color: #000;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 14px 28px;
+      border-radius: 100px;
+      box-shadow: 0 8px 24px rgba(0, 242, 254, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(0, 242, 254, 0.5);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 14px 28px;
+      border-radius: 100px;
+      backdrop-filter: blur(12px);
+      transition: all 0.25s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Badges Row */
+    .hero-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    .hero-badges span {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    /* App Preview Container */
+    .preview-container {
+      margin: 40px auto 80px;
+      max-width: 900px;
+      position: relative;
+    }
+
+    .preview-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow-glass);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+      text-align: left;
+    }
+
+    .preview-mockup {
+      background: #000;
+      border: 2px solid var(--border-card);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+      position: relative;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mockup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-bottom: 16px;
+    }
+
+    .mockup-artwork {
+      width: 100%;
+      height: 140px;
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(79, 172, 254, 0.05));
+      border-radius: 16px;
+      border: 1px solid rgba(0, 242, 254, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+      font-size: 2.5rem;
+    }
+
+    .mockup-info {
+      margin-top: 16px;
+    }
+
+    .mockup-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .mockup-artist {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .mockup-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: rgba(0, 242, 254, 0.15);
+      color: var(--accent-primary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 6px;
+    }
+
+    /* Features Grid */
+    .section-title {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .section-title h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 80px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      backdrop-filter: blur(16px);
+      transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(0, 242, 254, 0.3);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0, 242, 254, 0.12);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(0, 242, 254, 0.1);
+      border: 1px solid rgba(0, 242, 254, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: var(--accent-primary);
+    }
+
+    .feature-card h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Formats Table */
+    .table-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      backdrop-filter: blur(16px);
+      margin-bottom: 80px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    th {
+      font-weight: 700;
+      color: var(--accent-primary);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Code Block */
+    .code-box {
+      background: #000;
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: #38bdf8;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+
+    /* Topics / Keywords List */
+    .topics-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .topic-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--accent-primary);
+      padding: 6px 14px;
+      border-radius: 100px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-card);
+      padding: 48px 0;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .footer-wrapper {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text-main);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero h1 {
+        font-size: 2.2rem;
+      }
+      .hero p.subtitle {
+        font-size: 1rem;
+      }
+      .nav-links {
+        display: none;
+      }
+      .footer-wrapper {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Navigation -->
+  <header>
+    <div class="container">
+      <div class="nav-wrapper">
+        <a href="#" class="brand">
+          <img src="assets/app_logo.png" alt="Sonixa App Icon" />
+          <span>Sonixa</span>
+          <span class="badge">v2.8.0</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#formats">Formats</a>
+          <a href="#equalizer">Equalizer</a>
+          <a href="#tech">Architecture</a>
+          <a href="#download">Download</a>
+        </div>
+        <a href="https://github.com/nitinjangra/sonixa" class="btn-github" target="_blank" rel="noopener">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span>Star on GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <span>🎵 Open Source Android Music Player</span>
+      </div>
+      <h1>
+        Offline Hi-Fi Audio Player for Android<br />
+        <span class="gradient-text">Built with Jetpack Compose & Material 3</span>
+      </h1>
+      <p class="subtitle">
+        Sonixa is a modern, privacy-focused local music player for Android. Experience high-resolution FLAC playback, 5-band parametric equalizer, synchronized lyrics, playlists, and a breathtaking Liquid Glass design.
+      </p>
+
+      <div class="hero-actions">
+        <a href="https://github.com/nitinjangra/sonixa/releases" class="btn-primary" target="_blank" rel="noopener">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          <span>Download APK (v2.8.0)</span>
+        </a>
+        <a href="https://github.com/nitinjangra/sonixa" class="btn-secondary" target="_blank" rel="noopener">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span>View Source Code</span>
+        </a>
+      </div>
+
+      <div class="hero-badges">
+        <span>⚡ 100% Offline & Private</span>
+        <span>🎧 24-bit / 96 kHz High-Res</span>
+        <span>🎛️ 5-Band Equalizer</span>
+        <span>🛡️ MIT License</span>
+        <span>📲 Min SDK 26 (Android 8.0+)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Mockup Section -->
+  <section class="container">
+    <div class="preview-container">
+      <div class="preview-card">
+        <div class="preview-mockup">
+          <div class="mockup-header">
+            <span>NOW PLAYING</span>
+            <span>FLAC 24-BIT / 96KHZ</span>
+          </div>
+          <div class="mockup-artwork">
+            🎵
+          </div>
+          <div class="mockup-info">
+            <div class="mockup-title">Symphony No. 6 (1st Movement)</div>
+            <div class="mockup-artist">Ludwig van Beethoven • Master Recordings</div>
+            <div class="mockup-badge">REPLAYGAIN -2.4dB</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 16px;">Pure Local Audio Sovereign</h3>
+          <p style="color: var(--text-muted); margin-bottom: 16px;">
+            Sonixa reads directly from your device storage without external servers or cloud dependencies. Perfect for audiophiles who demand truebit-perfect playback for local FLAC, ALAC, WAV, and MP3 discographies.
+          </p>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 10px; color: var(--text-muted); font-size: 0.95rem;">
+            <li>✓ <b>Zero Telemetry</b>: No cloud analytics or tracking</li>
+            <li>✓ <b>Smart ReplayGain</b>: Consistent volume across tracks</li>
+            <li>✓ <b>Synced LRC Lyrics</b>: Dual-line translations & tap-to-seek</li>
+            <li>✓ <b>Liquid Glass Design</b>: Multi-stop translucent gradients</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="container">
+    <div class="section-title">
+      <h2>Engineered for Audiophiles</h2>
+      <p>Powerful local playback capabilities built with modern Android architecture</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🎧</div>
+        <h3>Hi-Fi FLAC Playback</h3>
+        <p>Direct lossless audio decoding for FLAC, ALAC <code>.m4a</code>, MP3, WAV, and AAC formats with native 24-bit / 96 kHz sample rate badge indicators.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🎛️</div>
+        <h3>5-Band Equalizer & DSP</h3>
+        <p>Custom frequency slider controls with presets (Flat, Rock, Pop, Jazz, Bass), A/B Comparison toggle, adjustable Bass Boost, and Spatial Virtualizer.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📜</div>
+        <h3>Dual-Line Synced Lyrics</h3>
+        <p>Synchronized timestamped <code>.lrc</code> lyrics supporting main lines and romanized/translated sub-lines with real-time tap-to-seek playback jumping.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <h3>Liquid Glass & Material 3</h3>
+        <p>Configurable frosted glassmorphism (levels 1-5), OLED Pure Black mode, dynamic album color extraction, and forced 120Hz high refresh rate support.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📁</div>
+        <h3>Smart Scanner & M3U Import</h3>
+        <p>MediaStore audio scanner with hidden folder filters, duration criteria, duplicate track cleaner, and automatic <code>.m3u</code> / <code>.m3u8</code> playlist importing.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>Privacy-Focused & Offline</h3>
+        <p>100% offline playback. No ads, no cloud sync required, no user tracking, and local JSON backup/restore functionality.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Formats Section -->
+  <section id="formats" class="container">
+    <div class="section-title">
+      <h2>Supported Audio Formats</h2>
+      <p>Comprehensive codec coverage for high-fidelity audio playback</p>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Format</th>
+            <th>File Extension</th>
+            <th>Bitrate / Bit-Depth</th>
+            <th>Hardware Acceleration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>FLAC</b></td>
+            <td><code>.flac</code></td>
+            <td>Up to 24-bit / 192 kHz</td>
+            <td>Native Lossless Decoding</td>
+          </tr>
+          <tr>
+            <td><b>ALAC</b></td>
+            <td><code>.m4a</code></td>
+            <td>Up to 24-bit / 96 kHz</td>
+            <td>Mp4Extractor Edit-List Fix</td>
+          </tr>
+          <tr>
+            <td><b>MP3</b></td>
+            <td><code>.mp3</code></td>
+            <td>32 kbps – 320 kbps (VBR/CBR)</td>
+            <td>Index & Constant Seeking</td>
+          </tr>
+          <tr>
+            <td><b>WAV</b></td>
+            <td><code>.wav</code></td>
+            <td>16-bit / 24-bit PCM</td>
+            <td>Uncompressed Linear PCM</td>
+          </tr>
+          <tr>
+            <td><b>AAC / M4A</b></td>
+            <td><code>.m4a</code>, <code>.aac</code></td>
+            <td>Up to 320 kbps</td>
+            <td>Native AAC-LC / HE-AAC</td>
+          </tr>
+          <tr>
+            <td><b>OGG Vorbis</b></td>
+            <td><code>.ogg</code></td>
+            <td>Up to 500 kbps</td>
+            <td>Native Ogg Decoding</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Equalizer Section -->
+  <section id="equalizer" class="container">
+    <div class="section-title">
+      <h2>Parametric Equalizer & Acoustic Shaping</h2>
+      <p>Precision frequency control and non-destructive A/B profile testing</p>
+    </div>
+
+    <div class="preview-card" style="margin-bottom: 80px;">
+      <div>
+        <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 12px; color: var(--accent-primary);">Frequency Band Spectrum</h3>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); font-size: 0.95rem;">
+          <li><b>60 Hz</b>: Deep sub-bass punch & rumble</li>
+          <li><b>230 Hz</b>: Warm bass & rhythm fundamentals</li>
+          <li><b>910 Hz</b>: Vocal body & instrument midrange</li>
+          <li><b>3.6 kHz</b>: Vocal presence & snare bite</li>
+          <li><b>14.0 kHz</b>: Treble air, cymbal shimmer & detail</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 12px; color: var(--accent-primary);">DSP Audio Engine</h3>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 12px;">
+          Attach audio session effects directly to AndroidX Media3 ExoPlayer for low-latency acoustic shaping without phase distortion or clipping.
+        </p>
+        <div style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; color: var(--accent-primary);">
+          ✨ Features A/B Comparison button for instant 1-tap Flat vs Custom DSP profile switching.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tech Stack Section -->
+  <section id="tech" class="container">
+    <div class="section-title">
+      <h2>Architecture & Technology Stack</h2>
+      <p>Modern Android development patterns enforcing Unidirectional Data Flow</p>
+    </div>
+
+    <div class="preview-card" style="margin-bottom: 80px; grid-template-columns: 1fr;">
+      <div class="code-box">
+┌────────────────────────────────────────────────────────┐
+│                        ui/                             │
+│         (Jetpack Compose Screens, ViewModels, Theme)   │
+└──────────────────────────┬─────────────────────────────┘
+                           │ controls / observes
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│                      service/                          │
+│     (Media3 ExoPlayer, PlaybackService, AudioFx)       │
+└──────────────────────────┬─────────────────────────────┘
+                           │ reads / writes
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│                      data/ & util/                     │
+│    (Room DB Paging, MediaStore Scanner, DataStore)     │
+└──────────────────────────┬─────────────────────────────┘
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+        <div><b>UI & State</b>: Jetpack Compose, Material 3, Navigation 3</div>
+        <div><b>Media Engine</b>: AndroidX Media3 ExoPlayer, MediaSessionService</div>
+        <div><b>Dependency Injection</b>: Dagger Hilt</div>
+        <div><b>Persistence</b>: Room Database (Paging 3), DataStore</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download Section -->
+  <section id="download" class="container" style="text-align: center; margin-bottom: 80px;">
+    <div class="preview-card" style="display: block; padding: 48px 24px;">
+      <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 16px;">Get Started with Sonixa</h2>
+      <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto 32px;">
+        Download the compiled release APK directly from GitHub, or build the app locally with Android Studio.
+      </p>
+
+      <div class="hero-actions" style="margin-bottom: 24px;">
+        <a href="https://github.com/nitinjangra/sonixa/releases" class="btn-primary" target="_blank" rel="noopener">
+          📥 Download APK (v2.8.0)
+        </a>
+        <a href="https://github.com/nitinjangra/sonixa" class="btn-secondary" target="_blank" rel="noopener">
+          ⭐ Star on GitHub
+        </a>
+      </div>
+
+      <div class="topics-wrapper">
+        <span class="topic-chip">android-music-player</span>
+        <span class="topic-chip">music-player</span>
+        <span class="topic-chip">offline-music-player</span>
+        <span class="topic-chip">open-source</span>
+        <span class="topic-chip">kotlin</span>
+        <span class="topic-chip">jetpack-compose</span>
+        <span class="topic-chip">material3</span>
+        <span class="topic-chip">flac-player</span>
+        <span class="topic-chip">hi-res-audio</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-wrapper">
+        <div>
+          © 2026 <b>Sonixa</b> by Nitin Jangra. Released under the MIT License.
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/nitinjangra/sonixa" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/nitinjangra/sonixa/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/nitinjangra/sonixa/issues" target="_blank" rel="noopener">Report Issue</a>
+          <a href="https://buymeacoffee.com/pixelpushers7" target="_blank" rel="noopener">Support</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

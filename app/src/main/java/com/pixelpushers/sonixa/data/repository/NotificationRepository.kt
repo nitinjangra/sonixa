@@ -1,5 +1,6 @@
 package com.pixelpushers.sonixa.data.repository
 
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.util.ChangelogProvider
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ enum class NotificationCategory(val displayName: String) {
     SYSTEM("System")
 }
 
+@Immutable
 data class AppNotification(
     val id: Long = System.currentTimeMillis() + (0..1000).random(),
     val title: String,
@@ -32,7 +34,7 @@ data class AppNotification(
 )
 
 @Singleton
-class NotificationRepository @Inject constructor(
+open class NotificationRepository @Inject constructor(
     private val settingsRepository: UserSettingsRepository
 ) {
 
@@ -64,7 +66,7 @@ class NotificationRepository @Inject constructor(
     private val _osdEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val osdEvent: SharedFlow<String> = _osdEvent.asSharedFlow()
 
-    fun showOsd(message: String) {
+    open fun showOsd(message: String) {
         _osdEvent.tryEmit(message)
     }
 
@@ -83,12 +85,13 @@ class NotificationRepository @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             settingsRepository.userSettingsFlow.collect { settings ->
                 val dismissed = settings.dismissedNotificationTitles
-                val filteredInitial = initialNotifications.filter { !dismissed.contains(it.title) }
                 _notifications.update { current ->
                     if (current.isEmpty()) {
-                        filteredInitial
+                        initialNotifications.filter { !dismissed.contains(it.title) }
                     } else {
-                        current.filter { !dismissed.contains(it.title) }
+                        current.filterNot { notif ->
+                            initialNotifications.any { it.title == notif.title } && dismissed.contains(notif.title)
+                        }
                     }
                 }
             }
@@ -99,6 +102,13 @@ class NotificationRepository @Inject constructor(
         val notif = AppNotification(title = title, message = message, category = category)
         _notifications.update { current ->
             listOf(notif) + current.filterNot { it.title == title }
+        }
+        CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                settingsRepository.undismissNotification(title)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
         }
     }
 
@@ -116,7 +126,11 @@ class NotificationRepository @Inject constructor(
 
         if (removedTitles.isNotEmpty()) {
             CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
-                settingsRepository.dismissAllNotifications(removedTitles)
+                try {
+                    settingsRepository.dismissAllNotifications(removedTitles)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                }
             }
         }
     }

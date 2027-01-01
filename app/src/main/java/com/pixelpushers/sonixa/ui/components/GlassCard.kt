@@ -8,13 +8,36 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+fun Modifier.focusIndicator(
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
+    focusedBorderColor: Color = Color(0xFF00F2FE),
+    focusedBorderWidth: Dp = 2.dp,
+    enabled: Boolean = true
+): Modifier = composed {
+    if (!enabled) return@composed this
+    var isFocused by remember { mutableStateOf(false) }
+    this
+        .onFocusChanged { isFocused = it.isFocused }
+        .border(
+            width = if (isFocused) focusedBorderWidth else 0.dp,
+            color = if (isFocused) focusedBorderColor else Color.Transparent,
+            shape = shape
+        )
+}
 
 @Composable
 fun GlassCard(
@@ -32,7 +55,7 @@ fun GlassCard(
             ElevatedCard(
                 onClick = onClick,
                 shape = shape,
-                modifier = modifier
+                modifier = modifier.focusIndicator(shape)
             ) {
                 content()
             }
@@ -60,7 +83,7 @@ fun GlassCard(
             .clip(shape)
             .background(solidColor)
         if (onClick != null) {
-            Box(modifier = solidModifier.clickable { onClick() }) { content() }
+            Box(modifier = solidModifier.focusIndicator(shape).clickable { onClick() }) { content() }
         } else {
             Box(modifier = solidModifier) { content() }
         }
@@ -128,7 +151,7 @@ fun GlassCard(
         .border(width = 1.dp, color = glassBorderColor, shape = shape)
 
     if (onClick != null) {
-        Box(modifier = boxModifier.clickable { onClick() }) { content() }
+        Box(modifier = boxModifier.focusIndicator(shape).clickable { onClick() }) { content() }
     } else {
         Box(modifier = boxModifier) { content() }
     }

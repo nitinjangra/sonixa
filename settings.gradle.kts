@@ -24,3 +24,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sonixa"
 include(":app")
+include(":core:model")
+include(":core:database")
+include(":core:audio")
+include(":feature:library")
+include(":feature:equalizer")
+include(":feature:nowplaying")
+include(":feature:playlists")
+include(":feature:settings")

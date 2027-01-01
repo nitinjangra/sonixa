@@ -8,6 +8,7 @@ import com.pixelpushers.sonixa.data.local.entity.PlaylistEntity
 import com.pixelpushers.sonixa.data.local.entity.PlaylistSongCrossRef
 import com.pixelpushers.sonixa.data.preferences.AppTheme
 import com.pixelpushers.sonixa.data.preferences.SongClickBehavior
+import com.pixelpushers.sonixa.data.preferences.SongSortOption
 import com.pixelpushers.sonixa.data.preferences.UserSettingsRepository
 import com.pixelpushers.sonixa.data.repository.NotificationCategory
 import com.pixelpushers.sonixa.data.repository.NotificationRepository
@@ -54,10 +55,22 @@ class BackupManager @Inject constructor(
                 put("vibrationEnabled", settings.vibrationEnabled)
                 put("materialDesignEnabled", settings.materialDesignEnabled)
                 put("materialYouEnabled", settings.materialYouEnabled)
+                put("songSortOption", settings.songSortOption.name)
+                put("highContrastTextEnabled", settings.highContrastTextEnabled)
                 if (settings.customThemeColor != null) {
                     put("customThemeColor", settings.customThemeColor)
                 } else {
                     put("customThemeColor", JSONObject.NULL)
+                }
+                if (settings.customPrimaryColor != null) {
+                    put("customPrimaryColor", settings.customPrimaryColor)
+                } else {
+                    put("customPrimaryColor", JSONObject.NULL)
+                }
+                if (settings.customSecondaryColor != null) {
+                    put("customSecondaryColor", settings.customSecondaryColor)
+                } else {
+                    put("customSecondaryColor", JSONObject.NULL)
                 }
 
                 // Folders & Pinned
@@ -138,12 +151,36 @@ class BackupManager @Inject constructor(
             if (json.has("vibrationEnabled")) settingsRepository.setVibrationEnabled(json.getBoolean("vibrationEnabled"))
             if (json.has("materialDesignEnabled")) settingsRepository.setMaterialDesignEnabled(json.getBoolean("materialDesignEnabled"))
             if (json.has("materialYouEnabled")) settingsRepository.setMaterialYouEnabled(json.getBoolean("materialYouEnabled"))
+            if (json.has("songSortOption")) {
+                try {
+                    settingsRepository.setSongSortOption(SongSortOption.valueOf(json.getString("songSortOption")))
+                } catch (_: Exception) {}
+            }
+            if (json.has("highContrastTextEnabled")) {
+                settingsRepository.setHighContrastTextEnabled(json.getBoolean("highContrastTextEnabled"))
+            }
             if (json.has("customThemeColor")) {
                 val colorVal = json.opt("customThemeColor")
                 if (colorVal == null || colorVal == JSONObject.NULL) {
                     settingsRepository.setCustomThemeColor(null)
                 } else if (colorVal is Number) {
                     settingsRepository.setCustomThemeColor(colorVal.toLong())
+                }
+            }
+            if (json.has("customPrimaryColor")) {
+                val colorVal = json.opt("customPrimaryColor")
+                if (colorVal == null || colorVal == JSONObject.NULL) {
+                    settingsRepository.setCustomPrimaryColor(null)
+                } else if (colorVal is Number) {
+                    settingsRepository.setCustomPrimaryColor(colorVal.toLong())
+                }
+            }
+            if (json.has("customSecondaryColor")) {
+                val colorVal = json.opt("customSecondaryColor")
+                if (colorVal == null || colorVal == JSONObject.NULL) {
+                    settingsRepository.setCustomSecondaryColor(null)
+                } else if (colorVal is Number) {
+                    settingsRepository.setCustomSecondaryColor(colorVal.toLong())
                 }
             }
 

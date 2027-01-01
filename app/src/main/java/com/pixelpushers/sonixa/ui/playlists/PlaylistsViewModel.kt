@@ -53,10 +53,7 @@ class PlaylistsViewModel @Inject constructor(
     fun createPlaylistWithSongs(name: String, songIds: List<Long>) {
         viewModelScope.launch(ioDispatcher) {
             if (name.isNotBlank()) {
-                val playlistId = playlistDao.insertPlaylist(PlaylistEntity(name = name.trim()))
-                songIds.forEachIndexed { index, songId ->
-                    playlistDao.addSongToPlaylist(PlaylistSongCrossRef(playlistId = playlistId, songId = songId, position = index))
-                }
+                playlistDao.createPlaylistWithSongs(name.trim(), songIds)
                 notificationRepository.showOsd("📁 Playlist created: ${name.trim()}")
             }
         }

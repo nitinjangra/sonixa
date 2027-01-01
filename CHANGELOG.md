@@ -7,17 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v1.0.0
 
 ---
 
+## [2.9.0] - 2026-12-21
+
+### Added
+- **Pure MVI State Reducer Architecture & Multi-Module Gradle Architecture**:
+  - Centralized deterministic `playerStateReducer` pattern for `NowPlayingViewModel` eliminating state race conditions.
+  - Multi-module project topology splitting core data models (`:core:model`), database (`:core:database`), audio engine (`:core:audio`), and feature screens (`:feature:*`).
+- **Audio Focus Governance & Transient Ducking**:
+  - Full adherence to Android audio focus loss, transient ducking, phone call focus callbacks, and `ACTION_AUDIO_BECOMING_NOISY` headphone disconnect protection.
+  - A/B comparison bypass edit preservation allowing custom equalizer curves to be adjusted without modifying live flat output.
+- **Material 3 & Accessibility Polish**:
+  - Material 3 conditional component enforcement and dynamic shape tokens across all screens when the M3 toggle is active.
+  - High-visibility neon focus indicator rings for Android TV D-pad and desktop keyboard navigation.
+  - Enhanced contrast ratios ($\ge 7.5:1$) and dynamic type text scaling across all compact UI views.
+- **Automated Room Migration Tests & Jetpack Baseline Profiles**:
+  - Automated Room schema migration test suite (`DatabaseMigrationTest`) validating v1 -> v2 -> v3 upgrades.
+  - Bundled Jetpack Baseline Profiles (`baseline-prof.txt`) for instant app startup and smooth 120Hz library scrolling.
+
+---
+
 ## [2.8.0] - 2026-12-07
 
 ### Added
 - **Ambient Chromatic Bleed & Color Stop Editor**:
   - Dynamic album accent color cross-fades over 800ms to background radial backlights and card shadow spot colors, paired with an in-app Visual Color Stop Editor for bespoke Liquid Glass themes.
 - **Power-Aware Rendering Engine & Library Purge**:
-  - Automatically scales down 120Hz refresh rates and pauses background visualizers during Android system Battery Saver mode, plus a standalone "Purge Library & Playlist" action.
+  - Automatically scales down 120Hz refresh rates during Android system Battery Saver mode, plus a standalone "Purge Library & Playlist" action.
 - **Accessibility & Ergonomics Polish**:
   - Accessible High Contrast Text toggle ($\ge 7:1$), Universal Hand Orientation layout mirroring in Equalizer and Queue, and a redesigned Settings header with 1-tap reset-to-defaults confirmation.
 - **Audiophile UX Enhancements**:
-  - Interactive Equalizer Spline Curve node dragging, A/B Comparison toggle between Flat and Custom DSP profiles, Listening Statistics & Codec Breakdown card, "Recently Added" auto playlist, and global Glassmorphic OSD feedback pills.
+  - A/B Comparison toggle between Flat and Custom DSP profiles, Listening Statistics & Codec Breakdown card, "Recently Added" auto playlist, and global Glassmorphic OSD feedback pills.
 
 ---
 

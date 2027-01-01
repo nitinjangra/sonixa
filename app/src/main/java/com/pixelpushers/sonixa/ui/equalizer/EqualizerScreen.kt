@@ -70,6 +70,7 @@ fun EqualizerScreen(
     onPresetSelect: (Int) -> Unit,
     onBassBoostChange: (Int) -> Unit,
     onVirtualizerChange: (Int) -> Unit,
+    onTransientBypassChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     glassmorphicLevel: Int = 3,
     materialDesignEnabled: Boolean = true,
@@ -161,16 +162,15 @@ fun EqualizerScreen(
             }
 
             // A/B Comparison Toggle
-            var isAbBypassed by remember { mutableStateOf(false) }
             if (state.isEnabled) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (isAbBypassed) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                        .background(if (state.isBypassed) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            isAbBypassed = !isAbBypassed
+                            onTransientBypassChange(!state.isBypassed)
                         }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -180,11 +180,11 @@ fun EqualizerScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.CompareArrows,
                             contentDescription = null,
-                            tint = if (isAbBypassed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            tint = if (state.isBypassed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
                         Column {
                             Text(
-                                text = if (isAbBypassed) "A/B Test: Comparing FLAT (Bypassed)" else "A/B Test: Custom DSP Active",
+                                text = if (state.isBypassed) "A/B Test: Comparing FLAT (Bypassed)" else "A/B Test: Custom DSP Active",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground
@@ -197,10 +197,10 @@ fun EqualizerScreen(
                         }
                     }
                     Text(
-                        text = if (isAbBypassed) "FLAT" else "CUSTOM",
+                        text = if (state.isBypassed) "FLAT" else "CUSTOM",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (isAbBypassed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        color = if (state.isBypassed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))

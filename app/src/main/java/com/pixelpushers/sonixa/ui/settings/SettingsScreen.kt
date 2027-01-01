@@ -1,8 +1,10 @@
 package com.pixelpushers.sonixa.ui.settings
 
 import com.pixelpushers.sonixa.ui.components.formatFolderNameAndPath
+import com.pixelpushers.sonixa.ui.components.focusIndicator
 import com.pixelpushers.sonixa.data.local.entity.SongEntity
 import com.pixelpushers.sonixa.util.ReplayGainMode
+import androidx.compose.runtime.Immutable
 import com.pixelpushers.sonixa.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -435,8 +437,10 @@ fun SettingsScreen(
             val showLibrarySection = showMusicScan || showM3uPlaylists || showDuplicateScanner || showLibraryViews
 
             val showCache = matches("Clear App Cache", "Images, thumbnails, and temporary files")
+            val showExportLogs = matches("Export Debug Logs", "Share Sonixa_Debug_Log.txt report via external share sheet")
+            val showPurge = matches("Purge Library & Playlist", "Clean up and remove missing tracks from library database, all playlists, and active playback queue")
 
-            val showStorageSection = showCache
+            val showStorageSection = showCache || showExportLogs || showPurge
 
             val showExport = matches("Export Backup", "Save playlists, settings, and pinned items to a JSON file")
             val showImport = matches("Import / Restore Backup", "Restore playlists, settings, and pinned items from a backup file")
@@ -449,7 +453,7 @@ fun SettingsScreen(
             val statsSubtitle = "${listeningHours}h total listening • $flacPercentage% FLAC Lossless (${songs.size} tracks)"
             val showListeningStats = matches("Listening Statistics", statsSubtitle)
 
-            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.8.0")
+            val showSonixaAbout = matches("Sonixa", "Hi-Res Music Player v2.9.0")
             val showCheckUpdates = matches("Check for updates", "Connect to internet & check GitHub for latest release")
             val showUpdateNotifications = matches("Update notifications", "Receive notifications when new app releases are found")
             val showUpdateFrequency = matches("Update check frequency", "Frequency: ${settings.updateCheckFrequency.title}")
@@ -860,43 +864,43 @@ fun SettingsScreen(
                     }
                     item {
                         SettingsCard(materialDesignEnabled = settings.materialDesignEnabled) {
-                            if (showCache) {
-                                val context = androidx.compose.ui.platform.LocalContext.current
-                                val coroutineScope = rememberCoroutineScope()
-                                var cacheSizeBytes by remember { mutableStateOf(0L) }
-                                var cacheClearCount by remember { mutableStateOf(0) }
-                                var storageSnapshot by remember { mutableStateOf(StorageSnapshot()) }
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val coroutineScope = rememberCoroutineScope()
+                            var cacheSizeBytes by remember { mutableStateOf(0L) }
+                            var cacheClearCount by remember { mutableStateOf(0) }
+                            var storageSnapshot by remember { mutableStateOf(StorageSnapshot()) }
 
-                                LaunchedEffect(context, songs, cacheClearCount) {
-                                    val snapshot = withContext(Dispatchers.IO) {
-                                        StorageSnapshot(
-                                            flacSize = com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs),
-                                            compSize = com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs),
-                                            dbSize = com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context),
-                                            artSize = com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context)
-                                        )
-                                    }
-                                    val size = withContext(Dispatchers.IO) {
-                                        com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
-                                    }
-                                    storageSnapshot = snapshot
-                                    cacheSizeBytes = size
+                            LaunchedEffect(context, songs, cacheClearCount) {
+                                val snapshot = withContext(Dispatchers.IO) {
+                                    StorageSnapshot(
+                                        flacSize = com.pixelpushers.sonixa.util.CacheManager.getFlacAudioSize(songs),
+                                        compSize = com.pixelpushers.sonixa.util.CacheManager.getCompressedAudioSize(songs),
+                                        dbSize = com.pixelpushers.sonixa.util.CacheManager.getDatabaseSize(context),
+                                        artSize = com.pixelpushers.sonixa.util.CacheManager.getArtworkCacheSize(context)
+                                    )
                                 }
+                                val size = withContext(Dispatchers.IO) {
+                                    com.pixelpushers.sonixa.util.CacheManager.getCacheSize(context)
+                                }
+                                storageSnapshot = snapshot
+                                cacheSizeBytes = size
+                            }
 
-                                val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
+                            val formattedCacheSize = remember(cacheSizeBytes) { com.pixelpushers.sonixa.util.CacheManager.formatSize(cacheSizeBytes) }
 
-                                val flacSize = storageSnapshot.flacSize
-                                val compSize = storageSnapshot.compSize
-                                val dbSize = storageSnapshot.dbSize
-                                val artSize = storageSnapshot.artSize
+                            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                if (showCache) {
+                                    val flacSize = storageSnapshot.flacSize
+                                    val compSize = storageSnapshot.compSize
+                                    val dbSize = storageSnapshot.dbSize
+                                    val artSize = storageSnapshot.artSize
 
-                                val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
-                                val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
-                                val compFraction = (compSize.toFloat() / totalStorage).coerceIn(0f, 1f)
-                                val artFraction = (artSize.toFloat() / totalStorage).coerceIn(0f, 1f)
-                                val dbFraction = (dbSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val totalStorage = (flacSize + compSize + dbSize + artSize).coerceAtLeast(1L)
+                                    val flacFraction = (flacSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val compFraction = (compSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val artFraction = (artSize.toFloat() / totalStorage).coerceIn(0f, 1f)
+                                    val dbFraction = (dbSize.toFloat() / totalStorage).coerceIn(0f, 1f)
 
-                                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                                     Text("Storage Distribution", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -935,9 +939,13 @@ fun SettingsScreen(
                                             }
                                         }
                                     )
+                                }
 
+                                if (showCache && (showExportLogs || showPurge)) {
                                     Spacer(modifier = Modifier.height(8.dp))
+                                }
 
+                                if (showExportLogs) {
                                     SettingsRowClickable(
                                         title = "Export Debug Logs 📤",
                                         subtitle = "Share Sonixa_Debug_Log.txt report via external share sheet",
@@ -956,9 +964,13 @@ fun SettingsScreen(
                                             }
                                         }
                                     )
+                                }
 
+                                if (showExportLogs && showPurge) {
                                     Spacer(modifier = Modifier.height(8.dp))
+                                }
 
+                                if (showPurge) {
                                     SettingsRowClickable(
                                         title = "Purge Library & Playlist 🧹",
                                         subtitle = "Clean up and remove missing tracks from library database, all playlists, and active playback queue. Note: This may take more time if there are a huge library or huge no of song to be updated.",
@@ -1026,7 +1038,7 @@ fun SettingsScreen(
                             if (showSonixaAbout) {
                                 SettingsRowClickable(
                                     title = "Sonixa",
-                                    subtitle = "Hi-Res Music Player\nv2.8.0",
+                                    subtitle = "Hi-Res Music Player\nv2.9.0",
                                     onClick = { }
                                 )
                             }
@@ -1106,7 +1118,7 @@ fun SettingsScreen(
                                                 putExtra(android.content.Intent.EXTRA_SUBJECT, "Sonixa Feedback & Support")
                                                 putExtra(
                                                     android.content.Intent.EXTRA_TEXT,
-                                                    "--- Device Info ---\nApp Version: v2.8.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
+                                                    "--- Device Info ---\nApp Version: v2.9.0\nAndroid: ${android.os.Build.VERSION.RELEASE} (${android.os.Build.MODEL})\n\n--- Your Feedback ---\n"
                                                 )
                                             }
                                             context.startActivity(intent)
@@ -2131,6 +2143,7 @@ fun SettingsRowClickable(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusIndicator(shape = RoundedCornerShape(12.dp), enabled = enabled)
             .then(pressModifier)
             .clickable(
                 enabled = enabled,
@@ -2183,6 +2196,7 @@ fun SettingsRowSwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusIndicator(shape = RoundedCornerShape(12.dp), enabled = enabled)
             .then(pressModifier)
             .clickable(
                 enabled = enabled,
@@ -3766,6 +3780,7 @@ fun LogDiagnosticsDialog(
     )
 }
 
+@Immutable
 private data class StorageSnapshot(
     val flacSize: Long = 0L,
     val compSize: Long = 0L,
@@ -4000,7 +4015,7 @@ fun UpdateCheckDialog(
 
     LaunchedEffect(checkCount) {
         isChecking = true
-        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.8.0")
+        resultState = com.pixelpushers.sonixa.util.UpdateChecker.checkForUpdates("2.9.0")
         isChecking = false
     }
 
@@ -4397,11 +4412,11 @@ fun CustomGradientBuilderSheet(
     onDismiss: () -> Unit
 ) {
     val presets = listOf(
-        Triple("Neon Cyberpunk", 0xFF00F2FE.toLong(), 0xFF4FACFE.toLong()),
-        Triple("Sunset Horizon", 0xFFFA709A.toLong(), 0xFFFEE140.toLong()),
-        Triple("Emerald Ocean", 0xFF0BA360.toLong(), 0xFF3CBA92.toLong()),
-        Triple("Deep Amethyst", 0xFF8A2387.toLong(), 0xFFE94057.toLong()),
-        Triple("Midnight Gold", 0xFF232526.toLong(), 0xFF414345.toLong())
+        Triple("Neon Cyberpunk", Color(0xFF00F2FE).value.toLong(), Color(0xFF4FACFE).value.toLong()),
+        Triple("Sunset Horizon", Color(0xFFFA709A).value.toLong(), Color(0xFFFEE140).value.toLong()),
+        Triple("Emerald Ocean", Color(0xFF0BA360).value.toLong(), Color(0xFF3CBA92).value.toLong()),
+        Triple("Deep Amethyst", Color(0xFF8A2387).value.toLong(), Color(0xFFE94057).value.toLong()),
+        Triple("Midnight Gold", Color(0xFF232526).value.toLong(), Color(0xFF414345).value.toLong())
     )
 
     ModalBottomSheet(onDismissRequest = onDismiss) {

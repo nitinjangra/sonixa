@@ -76,4 +76,13 @@ class EqualizerViewModel @Inject constructor(
         _state.value = _state.value.copy(virtualizerStrength = percent)
         audioFxController.setVirtualizer(percent)
     }
+
+    fun setTransientBypass(bypassed: Boolean) {
+        audioFxController.setTransientBypass(bypassed)
+        val levels = audioFxController.getCurrentBandLevels()
+        _state.value = _state.value.copy(
+            isBypassed = bypassed,
+            bandLevels = levels
+        )
+    }
 }
